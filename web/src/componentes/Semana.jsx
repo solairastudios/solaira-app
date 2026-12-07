@@ -1,0 +1,62 @@
+import { addDias, DIAS, hora, mesmoDia } from '../util'
+
+const H0 = 7, H1 = 23, PX = 36 // 07h às 23h, 36px por hora
+
+function tingir(hex, a) {
+  const n = parseInt((hex || '#9AA3AF').slice(1), 16)
+  return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`
+}
+
+export default function Semana({ inicio, jobs = [], tarefas = [], espacos = [], onJob }) {
+  const dias = Array.from({ length: 7 }, (_, i) => addDias(inicio, i))
+  const hoje = new Date()
+  const corDe = (id) => espacos.find((e) => e.id === id)?.cor || '#D9488A'
+  const nomeDe = (id) => espacos.find((e) => e.id === id)?.nome || ''
+  const altura = (H1 - H0) * PX
+  const pos = (d) => Math.max(0, Math.min(altura, ((d.getHours() + d.getMinutes() / 60) - H0) * PX))
+
+  return (
+    <div className="semana"><div className="semana-int">
+      <div className="sem-cab">
+        <span />
+        {dias.map((d) => (
+          <div key={d} style={{ padding: '6px 0' }}>
+            {DIAS[d.getDay()]}{' '}
+            <span style={mesmoDia(d, hoje) ? { display: 'inline-flex', width: 24, height: 24, borderRadius: '50%', background: '#F2994A', color: '#fff', alignItems: 'center', justifyContent: 'center' } : { color: '#191D23' }}>{d.getDate()}</span>
+          </div>
+        ))}
+      </div>
+      <div className="sem-corpo">
+        <div className="horas">{Array.from({ length: H1 - H0 }, (_, i) => <span key={i} style={{ height: PX }}>{H0 + i}h</span>)}</div>
+        {dias.map((d) => {
+          const doDia = jobs.filter((j) => mesmoDia(new Date(j.inicio), d) || (new Date(j.inicio) < d && new Date(j.fim) > d))
+          const tarefasDia = tarefas.filter((t) => t.prazo && mesmoDia(new Date(t.prazo), d) && t.status !== 'feita' && t.status !== 'cancelada')
+          return (
+            <div key={d} className={'dia' + (mesmoDia(d, hoje) ? ' hoje' : '')} style={{ height: altura }}>
+              {doDia.map((j) => {
+                const ini = new Date(j.inicio), fim = new Date(j.fim)
+                const top = mesmoDia(ini, d) ? pos(ini) : 0
+                const bot = mesmoDia(fim, d) ? pos(fim) : altura
+                const cor = corDe(j.espaco_id)
+                return (
+                  <div key={j.id} className="ev" onClick={() => onJob?.(j)}
+                    style={{ top, height: Math.max(22, bot - top - 2), background: tingir(cor, .14), borderColor: tingir(cor, .55), color: '#191D23' }}>
+                    <b>{j.titulo}</b>
+                    <span style={{ color: '#4A5463' }}>{hora(j.inicio)} · {j.local_externo || nomeDe(j.espaco_id)}</span>
+                    {j.equipe_toda && <div><span className="pill" style={{ background: '#D9488A', color: '#fff', marginTop: 3 }}>EQUIPE TODA</span></div>}
+                  </div>
+                )
+              })}
+              {tarefasDia.map((t) => (
+                <div key={t.id} className="ev" style={{ top: pos(new Date(t.prazo)), height: 22, color: '#5E4706', borderColor: '#D9B23A', borderStyle: 'dashed', background: 'repeating-linear-gradient(135deg,#FFF6D6 0 7px,#FDEDB5 7px 14px)' }}>
+                  <b>{t.titulo}</b>
+                </div>
+              ))}
+              {mesmoDia(d, hoje) && hoje.getHours() >= H0 && hoje.getHours() < H1 && <div className="agora" style={{ top: pos(hoje) }} />}
+            </div>
+          )
+        })}
+      </div>
+    </div></div>
+  )
+}

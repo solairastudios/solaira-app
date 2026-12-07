@@ -1,0 +1,40 @@
+import { supabase } from '../supabase'
+import { useDados } from '../dados'
+import { iniciais } from '../util'
+
+const PAPEIS = { pendente: 'Pendente (sem acesso)', equipe: 'Equipe', admin: 'Administrador', telao: 'Telão (só exibição)' }
+
+export default function Equipe() {
+  const pessoas = useDados(() => supabase.from('perfis').select('*').order('criado_em'), ['perfis']).dados || []
+  const pendentes = pessoas.filter((p) => p.papel === 'pendente')
+
+  async function muda(p, campo, valor) {
+    await supabase.from('perfis').update({ [campo]: valor }).eq('id', p.id)
+  }
+
+  return (
+    <>
+      <div className="topo"><div><div className="sub">Quem pode entrar e o que cada um vê</div><h1>Equipe e acessos</h1></div></div>
+      {!!pendentes.length && <div className="alerta"><span className="tag">AGUARDANDO</span><b>{pendentes.length} pessoa(s) esperando liberação</b></div>}
+      <div className="card" style={{ overflowX: 'auto' }}>
+        <table className="tabela">
+          <thead><tr><th>Pessoa</th><th>Função</th><th>Acesso</th><th>Turno</th><th>Cor</th></tr></thead>
+          <tbody>
+            {pessoas.map((p) => (
+              <tr key={p.id}>
+                <td><div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span className="av" style={{ background: p.cor }}>{iniciais(p.nome)}</span><div><input defaultValue={p.nome} onBlur={(e) => e.target.value !== p.nome && muda(p, 'nome', e.target.value)} style={{ border: 0, fontWeight: 700, fontSize: 14, padding: 0 }} /><div className="sub">{p.email}</div></div></div></td>
+                <td><input defaultValue={p.funcao || ''} placeholder="Ex.: Editor" onBlur={(e) => muda(p, 'funcao', e.target.value)} style={{ border: '1px solid #E5E7EB', borderRadius: 8, padding: '8px 10px' }} /></td>
+                <td><select value={p.papel} onChange={(e) => muda(p, 'papel', e.target.value)} style={{ border: '1px solid #E5E7EB', borderRadius: 8, padding: '8px 10px', minHeight: 40 }}>{Object.entries(PAPEIS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
+                <td style={{ whiteSpace: 'nowrap' }}>
+                  <input type="time" defaultValue={p.turno_inicio?.slice(0, 5)} onBlur={(e) => muda(p, 'turno_inicio', e.target.value)} /> – <input type="time" defaultValue={p.turno_fim?.slice(0, 5)} onBlur={(e) => muda(p, 'turno_fim', e.target.value)} />
+                </td>
+                <td><input type="color" defaultValue={p.cor} onBlur={(e) => muda(p, 'cor', e.target.value)} aria-label="Cor da pessoa" /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="sub">Só administradores veem valores. Quem entra pela primeira vez fica "Pendente" até ser liberado aqui.</div>
+    </>
+  )
+}

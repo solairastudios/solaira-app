@@ -1,0 +1,174 @@
+import { useState } from 'react'
+import { supabase } from '../supabase'
+import { useDados } from '../dados'
+import { useSessao } from '../sessao'
+import { dataCurta } from '../util'
+import { useBase } from './Agenda'
+
+const ST_CARTAO = {
+  livre: { txt: 'livre', bg: '#E3F6EE', cor: '#0D5C45' },
+  em_uso: { txt: 'em uso', bg: '#FEF0C7', cor: '#93370D' },
+  sem_backup: { txt: 'sem backup', bg: '#D92D20', cor: '#fff' },
+  backup_conferido: { txt: 'liberar', bg: '#E3EDFF', cor: '#1D3F8F' },
+}
+const ST_MAT = { pendente: ['Pendente', 'p-red'], hd: ['No HD', 'p-blu'], drive: ['No Drive', 'p-grn'], entregue: ['Entregue', 'p-gry'] }
+
+export default function Backups() {
+  const { perfil } = useSessao()
+  const { pessoas } = useBase()
+  const cartoes = useDados(() => supabase.from('cartoes').select('*, jobs(titulo)').order('numero'), ['cartoes']).dados || []
+  const materiais = useDados(() => supabase.from('materiais').select('*, cartoes(numero), responsavel:responsavel_id(nome), conferente:conferido_por(nome)').order('criado_em', { ascending: false }).limit(100), ['materiais']).dados || []
+  const jobs = useDados(() => supabase.from('jobs').select('id,titulo,inicio').neq('status', 'cancelado').gte('inicio', new Date(Date.now() - 30 * 86400000).toISOString()).order('inicio', { ascending: false }), ['jobs']).dados || []
+  const [cartao, setCartao] = useState(null)
+  const [material, setMaterial] = useState(null)
+
+  async function novoCartao() {
+    const n = prompt('Número do cartão (ex.: 009)')
+    if (n) await supabase.from('cartoes').insert({ numero: n.trim() })
+  }
+
+  return (
+    <>
+      <div className="topo">
+        <div><div className="sub">Nenhum cartão é formatado sem backup</div><h1>Backups e cartões</h1></div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="btn sec" onClick={novoCartao}>+ Cartão</button>
+          <button className="btn" onClick={() => setMaterial({})}>+ Registrar material</button>
+        </div>
+      </div>
+
+      <div className="card">
+        <h2>Cartões de memória</h2>
+        {!cartoes.length && <div className="vazio">Cadastre os cartões do estúdio (001, 002…) em "+ Cartão".</div>}
+        <div className="cartoes">
+          {cartoes.map((c) => {
+            const s = ST_CARTAO[c.status] || ST_CARTAO.livre
+            return (
+              <button key={c.id} className="cartao" style={{ background: s.bg, color: s.cor, borderColor: c.status === 'sem_backup' ? '#D92D20' : undefined }} onClick={() => setCartao(c)}>
+                <b>{c.numero}</b><span>{s.txt}</span>
+                {c.camera && <div style={{ fontSize: 10.5, opacity: .85 }}>{c.camera}</div>}
+              </button>
+            )
+          })}
+        </div>
+        <div className="pill p-red" style={{ marginTop: 12, whiteSpace: 'normal', padding: 10 }}>Regra: cartão só é liberado com cópia no HD + Drive e conferência de uma 2ª pessoa.</div>
+      </div>
+
+      <div className="card" style={{ overflowX: 'auto' }}>
+        <h2>Materiais</h2>
+        {!materiais.length && <div className="vazio">Nenhum material registrado ainda.</div>}
+        {!!materiais.length && (
+          <table className="tabela">
+            <thead><tr><th>Material</th><th>Cartão</th><th>Onde está</th><th>Link</th><th>Responsável</th><th></th></tr></thead>
+            <tbody>
+              {materiais.map((m) => (
+                <tr key={m.id}>
+                  <td><b>{m.titulo}</b><div className="sub">{m.tipo} · {dataCurta(m.criado_em)}</div></td>
+                  <td>{m.cartoes?.numero || '—'}</td>
+                  <td><span className={'pill ' + ST_MAT[m.status][1]}>{ST_MAT[m.status][0]}{m.hd ? ' · ' + m.hd : ''}</span>{m.conferente && <div className="sub">conferido: {m.conferente.nome}</div>}</td>
+                  <td>{m.link_drive ? <a href={m.link_drive} target="_blank" rel="noreferrer">Drive</a> : '—'}</td>
+                  <td>{m.responsavel?.nome || '—'}</td>
+                  <td><button className="btn sec peq" onClick={() => setMaterial(m)}>Atualizar</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      {cartao && <CartaoModal c={cartao} jobs={jobs} pessoas={pessoas} eu={perfil} materiais={materiais} onFechar={() => setCartao(null)} />}
+      {material && <MaterialModal m={material} jobs={jobs} cartoes={cartoes} pessoas={pessoas} eu={perfil} onFechar={() => setMaterial(null)} />}
+    </>
+  )
+}
+
+function CartaoModal({ c, jobs, pessoas, eu, materiais, onFechar }) {
+  const [f, setF] = useState({ job_id: c.job_id || '', camera: c.camera || '', conteudo: c.conteudo || '', responsavel_id: c.responsavel_id || '' })
+  const [erro, setErro] = useState('')
+  const muda = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  const pendente = materiais.filter((m) => m.cartao_id === c.id && m.status === 'pendente')
+
+  async function salvar(status) {
+    setErro('')
+    if (status === 'em_uso' && (c.status === 'sem_backup')) { setErro(`Este cartão tem material sem backup${c.conteudo ? ': ' + c.conteudo : ''}. Faça o backup antes de usar.`); return }
+    if (status === 'livre') {
+      if (pendente.length) { setErro('Ainda há material deste cartão marcado como pendente. Atualize o material primeiro.'); return }
+      if (!confirm('Confirma que o backup está no HD e no Drive e foi conferido? O cartão será liberado para formatar.')) return
+    }
+    const dados = status === 'livre'
+      ? { status, job_id: null, camera: null, conteudo: null, responsavel_id: null }
+      : { status, ...f, job_id: f.job_id || null, responsavel_id: f.responsavel_id || null }
+    await supabase.from('cartoes').update({ ...dados, atualizado_em: new Date().toISOString() }).eq('id', c.id)
+    if (status === 'sem_backup' && !materiais.some((m) => m.cartao_id === c.id && m.status === 'pendente')) {
+      const job = jobs.find((j) => j.id === f.job_id)
+      await supabase.from('materiais').insert({ titulo: f.conteudo || job?.titulo || `Cartão ${c.numero}`, cartao_id: c.id, job_id: f.job_id || null, responsavel_id: f.responsavel_id || null, tipo: 'video' })
+    }
+    onFechar()
+  }
+
+  return (
+    <div className="modal-fundo" onClick={onFechar}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <h2>Cartão {c.numero}</h2>
+        {c.status === 'sem_backup' && <div className="alerta"><span className="tag">NÃO FORMATAR</span><b>Material sem backup{c.conteudo ? ': ' + c.conteudo : ''}</b></div>}
+        <div className="form">
+          <label className="campo">Job<select value={f.job_id} onChange={muda('job_id')}><option value="">—</option>{jobs.map((j) => <option key={j.id} value={j.id}>{dataCurta(j.inicio)} · {j.titulo}</option>)}</select></label>
+          <label className="campo">Câmera<input value={f.camera} onChange={muda('camera')} placeholder="Ex.: A6400 nº3" /></label>
+          <label className="campo">O que tem nele<input value={f.conteudo} onChange={muda('conteudo')} placeholder="Ex.: Fotos GCMS Rosário" /></label>
+          <label className="campo">Responsável pelo backup<select value={f.responsavel_id} onChange={muda('responsavel_id')}><option value="">—</option>{pessoas.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select></label>
+        </div>
+        {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8 }}>{erro}</div>}
+        <div className="acoes">
+          <button className="btn sec" onClick={onFechar}>Fechar</button>
+          {c.status === 'livre' && <button className="btn" onClick={() => salvar('em_uso')}>Pegar para um serviço</button>}
+          {c.status === 'em_uso' && <button className="btn verm" onClick={() => salvar('sem_backup')}>Voltou com material</button>}
+          {c.status !== 'livre' && <button className="btn sec" onClick={() => salvar('livre')}>Backup conferido · liberar</button>}
+        </div>
+        <div className="sub">Responsável atual: {pessoas.find((p) => p.id === c.responsavel_id)?.nome || '—'} · você: {eu.nome}</div>
+      </div>
+    </div>
+  )
+}
+
+function MaterialModal({ m, jobs, cartoes, pessoas, eu, onFechar }) {
+  const novo = !m.id
+  const [f, setF] = useState({ titulo: m.titulo || '', tipo: m.tipo || 'video', job_id: m.job_id || '', cartao_id: m.cartao_id || '', tamanho: m.tamanho || '', status: m.status || 'pendente', hd: m.hd || '', link_drive: m.link_drive || '', responsavel_id: m.responsavel_id || eu.id })
+  const [erro, setErro] = useState('')
+  const muda = (k) => (e) => setF({ ...f, [k]: e.target.value })
+
+  async function salvar(e) {
+    e.preventDefault()
+    setErro('')
+    if (f.status === 'drive' && !f.link_drive) { setErro('Cole o link do Drive.'); return }
+    if (f.status === 'hd' && !f.hd) { setErro('Informe em qual HD está.'); return }
+    const dados = { ...f, job_id: f.job_id || null, cartao_id: f.cartao_id || null, responsavel_id: f.responsavel_id || null, atualizado_em: new Date().toISOString() }
+    if (!novo && f.status !== m.status && f.status !== 'pendente' && eu.id !== f.responsavel_id) dados.conferido_por = eu.id
+    const r = novo ? await supabase.from('materiais').insert(dados) : await supabase.from('materiais').update(dados).eq('id', m.id)
+    if (r.error) { setErro(r.error.message); return }
+    if (dados.cartao_id && f.status === 'drive' && f.hd) {
+      await supabase.from('cartoes').update({ status: 'backup_conferido' }).eq('id', dados.cartao_id).eq('status', 'sem_backup')
+    }
+    onFechar()
+  }
+
+  return (
+    <div className="modal-fundo" onClick={onFechar}>
+      <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={salvar}>
+        <h2>{novo ? 'Registrar material' : 'Atualizar material'}</h2>
+        <div className="form">
+          <label className="campo" style={{ gridColumn: '1 / -1' }}>Material<input required value={f.titulo} onChange={muda('titulo')} placeholder="Ex.: Fotos GCMS Rosário" /></label>
+          <label className="campo">Tipo<select value={f.tipo} onChange={muda('tipo')}><option value="video">Vídeo</option><option value="audio">Áudio</option><option value="foto">Foto</option><option value="outro">Outro</option></select></label>
+          <label className="campo">Job<select value={f.job_id} onChange={muda('job_id')}><option value="">—</option>{jobs.map((j) => <option key={j.id} value={j.id}>{dataCurta(j.inicio)} · {j.titulo}</option>)}</select></label>
+          <label className="campo">Cartão<select value={f.cartao_id} onChange={muda('cartao_id')}><option value="">—</option>{cartoes.map((c) => <option key={c.id} value={c.id}>{c.numero}</option>)}</select></label>
+          <label className="campo">Tamanho<input value={f.tamanho} onChange={muda('tamanho')} placeholder="Ex.: 212 GB" /></label>
+          <label className="campo">Onde está<select value={f.status} onChange={muda('status')}><option value="pendente">Pendente (só no cartão)</option><option value="hd">No HD</option><option value="drive">No HD + Drive</option><option value="entregue">Entregue / postado</option></select></label>
+          <label className="campo">Qual HD<input value={f.hd} onChange={muda('hd')} placeholder="HD 1, HD 2, HD 3…" /></label>
+          <label className="campo" style={{ gridColumn: '1 / -1' }}>Link do Drive<input value={f.link_drive} onChange={muda('link_drive')} placeholder="https://drive.google.com/…" /></label>
+          <label className="campo">Responsável<select value={f.responsavel_id} onChange={muda('responsavel_id')}><option value="">—</option>{pessoas.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select></label>
+        </div>
+        {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8 }}>{erro}</div>}
+        <div className="acoes"><button type="button" className="btn sec" onClick={onFechar}>Fechar</button><button className="btn">Salvar</button></div>
+      </form>
+    </div>
+  )
+}
