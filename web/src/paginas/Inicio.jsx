@@ -41,13 +41,14 @@ export default function Inicio() {
   const minhasHoje = minhasTodas.filter((t) => t.prazo && new Date(t.prazo) < amanha).length
   const pos = usePosProducao().filter((g) => g.aberta)
 
-  const trabalho = jobs.filter((j) => j.tipo !== 'pessoal')
+  const ePessoal = (j) => j.tipo === 'pessoal' || j.espacos?.tipo === 'pessoal'
+  const trabalho = jobs.filter((j) => !ePessoal(j))
   const grande = (j) => j.destaque || j.equipe_toda || j.espacos?.tipo === 'externo' || ['podcast', 'evento_externo', 'transmissao'].includes(j.tipo)
   const hojeJobs = trabalho.filter((j) => new Date(j.inicio) < amanha).sort((x, y) => grande(y) - grande(x))
   const destaque = hojeJobs[0] || trabalho.find(grande) || trabalho[0]
   const camarim = base.espacos.find((e) => /camarim/i.test(e.nome))
   const camarimOcupado = destaque && camarim && jobs.find((j) => j.id !== destaque.id && j.espaco_id === camarim.id && new Date(j.inicio) < new Date(destaque.fim) && new Date(j.fim) > new Date(destaque.montagem_inicio || destaque.inicio))
-  const mostraApoio = destaque && (destaque.espacos?.tipo === 'sala' || destaque.apoio?.length)
+  const mostraApoio = !!destaque && (destaque.espacos?.tipo === 'sala' || destaque.apoio?.length > 0)
   const eHoje = destaque && new Date(destaque.inicio) < amanha
   const separar = destaque?.tarefas?.filter((t) => /separar/i.test(t.titulo)).sort((a, b) => a.prazo?.localeCompare(b.prazo))[0]
   const salas = base.espacos.filter((e) => e.tipo === 'sala' && !e.nome.startsWith('Estúdio inteiro'))
@@ -141,8 +142,8 @@ export default function Inicio() {
             return (
               <button key={j.id} className="linha" onClick={() => setAberto(j)} style={{ all: 'unset', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, padding: '9px 0', borderTop: '1px solid var(--line2)', width: '100%' }}>
                 <b style={{ width: 62, fontSize: 13 }}>{DIAS[d.getDay()]} {d.getDate()}</b>
-                <span style={{ flex: 1, color: j.tipo === 'pessoal' ? 'var(--muted)' : undefined }}>{j.titulo}{j.tipo === 'pessoal' ? ' · pessoal' : ''}</span>
-                {j.tipo !== 'pessoal' && grande(j) && <span className="pill" style={{ background: '#F4F2EE', color: '#0B0C0E' }}>★</span>}
+                <span style={{ flex: 1, color: ePessoal(j) ? 'var(--muted)' : undefined }}>{j.titulo}{ePessoal(j) ? ' · pessoal' : ''}</span>
+                {!ePessoal(j) && grande(j) && <span className="pill" style={{ background: '#F4F2EE', color: '#0B0C0E' }}>★</span>}
                 {j.equipe_toda && <span className="pill" style={{ background: '#D9488A', color: '#fff' }}>EQUIPE</span>}
               </button>
             )
