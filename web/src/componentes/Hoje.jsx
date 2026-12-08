@@ -14,9 +14,17 @@ export default function Hoje({ onJob }) {
     .neq('status', 'cancelado').lt('inicio', fim.toISOString()).gt('fim', ini.toISOString()).order('inicio'),
   ['jobs', 'cartoes', 'materiais', 'job_equipe'], [ini.toDateString()]).dados || []
 
-  if (!jobs.length) return null
+  const pessoais = jobs.filter((j) => j.tipo === 'pessoal')
+  const trabalho = jobs.filter((j) => j.tipo !== 'pessoal')
+  const linhaPessoal = pessoais.length > 0 && (
+    <div className="sub" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+      <span style={{ fontWeight: 700 }}>Compromissos pessoais hoje:</span>
+      {pessoais.map((j) => <button key={j.id} className="pill p-gry" style={{ border: 0, cursor: 'pointer', font: 'inherit', fontSize: 12 }} onClick={() => onJob?.(j)}>{j.titulo} · {hora(j.inicio)}–{hora(j.fim)}</button>)}
+    </div>
+  )
+  if (!trabalho.length) return linhaPessoal || null
 
-  return jobs.map((j) => {
+  return [linhaPessoal, ...trabalho.map((j) => {
     const cor = j.espacos?.cor || '#D9488A'
     const linhas = (j.necessidades || '').split('\n').filter(Boolean)
     return (
@@ -73,5 +81,5 @@ export default function Hoje({ onJob }) {
         </div>
       </div>
     )
-  })
+  })]
 }

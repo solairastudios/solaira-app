@@ -61,7 +61,7 @@ export default function Inicio() {
       <Hoje onJob={setAberto} />
 
       <div className="kpis">
-        <div className="card kpi"><span>Jobs na semana</span><b>{jobs.length}</b><small>{jobs.filter((j) => j.equipe_toda).length} com a equipe toda</small></div>
+        <div className="card kpi"><span>Jobs na semana</span><b>{jobs.filter((j) => j.tipo !== 'pessoal').length}</b><small>{jobs.filter((j) => j.equipe_toda).length} com a equipe toda</small></div>
         <div className="card kpi"><span>Atrasados</span><b style={{ color: atrasadas.length ? '#D92D20' : undefined }}>{atrasadas.length}</b><small>tarefas fora do prazo</small></div>
         <div className="card kpi"><span>Backups pendentes</span><b style={{ color: materiais.length ? '#B54708' : undefined }}>{materiais.length}</b><small>{cartoes.length} cartões bloqueados</small></div>
         <div className="card kpi"><span>Minhas tarefas</span><b>{minhas.length}</b><small>em aberto</small></div>
