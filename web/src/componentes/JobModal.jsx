@@ -5,25 +5,37 @@ import { paraInput, TIPOS_JOB } from '../util'
 import { useSessao } from '../sessao'
 import Checklist from './Checklist'
 
+export const APOIO = { camarim: 'Camarim pronto', cafe: 'Café', coffee_break: 'Coffee break', agua: 'Água', recepcao: 'Recepção do cliente' }
+const GRANDES = ['podcast', 'evento_externo', 'transmissao']
+
 export default function JobModal({ job, espacos = [], clientes = [], pessoas = [], onFechar }) {
-  const { admin } = useSessao()
+  const { admin, perfil } = useSessao()
   const novo = !job?.id
   const agora = new Date(); agora.setMinutes(0, 0, 0); agora.setHours(agora.getHours() + 1)
   const [f, setF] = useState({
     titulo: job?.titulo || '',
     tipo: job?.tipo || 'gravacao_video',
     cliente_id: job?.cliente_id || '',
+    contato_id: job?.contato_id || '',
     espaco_id: job?.espaco_id || espacos[0]?.id || '',
     local_externo: job?.local_externo || '',
     inicio: paraInput(job?.inicio || agora),
     fim: paraInput(job?.fim || new Date(agora.getTime() + 3 * 3600000)),
     montagem_inicio: job?.montagem_inicio ? paraInput(job.montagem_inicio) : '',
+    reuniao_em: job?.reuniao_em ? paraInput(job.reuniao_em) : '',
     equipe_toda: job?.equipe_toda || false,
     necessidades: job?.necessidades || '',
     observacoes: job?.observacoes || '',
     responsavel_backup: job?.responsavel_backup || '',
+    destaque: job?.destaque || false,
+    apoio: job?.apoio || [],
   })
   const [equipe, setEquipe] = useState(job?.job_equipe?.map((e) => e.perfil_id) || [])
+  const [contatos, setContatos] = useState([])
+  useEffect(() => {
+    if (!f.cliente_id) { setContatos([]); return }
+    supabase.from('cliente_contatos').select('id,nome,cargo,demanda').eq('cliente_id', f.cliente_id).order('nome').then(({ data }) => setContatos(data || []))
+  }, [f.cliente_id])
   const [cams, setCams] = useState([])
   const [cartoes, setCartoes] = useState([])
   useEffect(() => {
@@ -39,10 +51,12 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
   const externo = tipoEspaco === 'externo'
   const pessoal = tipoEspaco === 'pessoal' || f.tipo === 'pessoal'
   const salas = espacos.filter((e) => e.tipo === 'sala')
-  const [rep, setRep] = useState({ tipo: '', ate: '' })
+  const [rep, setRep] = useState({ tipo: '', ate: '', dias: [] })
+  const inteiro = espacos.find((e) => e.id === f.espaco_id)?.nome?.startsWith('Estúdio inteiro')
+  const aguardando = job?.status === 'aguardando_aprovacao'
   function escolherOnde(t) {
     const alvo = t === 'sala' ? (salas.find((e) => e.id === f.espaco_id) || salas[0]) : espacos.find((e) => e.tipo === t)
-    setF({ ...f, espaco_id: alvo?.id || '', tipo: t === 'pessoal' ? 'pessoal' : (f.tipo === 'pessoal' ? 'outro' : f.tipo) })
+    setF({ ...f, destaque: t === 'externo' ? true : f.destaque, espaco_id: alvo?.id || '', tipo: t === 'pessoal' ? 'pessoal' : (f.tipo === 'pessoal' ? 'outro' : f.tipo) })
   }
 
   async function salvar(e) {
@@ -51,19 +65,26 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     const dados = {
       ...f,
       cliente_id: f.cliente_id || null,
+      contato_id: f.contato_id || null,
       espaco_id: f.espaco_id || null,
       responsavel_backup: f.responsavel_backup || null,
       inicio: new Date(f.inicio).toISOString(),
       fim: new Date(f.fim).toISOString(),
       montagem_inicio: f.montagem_inicio ? new Date(f.montagem_inicio).toISOString() : null,
+      reuniao_em: f.reuniao_em ? new Date(f.reuniao_em).toISOString() : null,
     }
     const bloqueado = cams.map((c) => cartoes.find((x) => x.id === c.cartao_id)).find((x) => x && x.status === 'sem_backup' && x.job_id !== job?.id)
     if (bloqueado) { setErro(`O cartão ${bloqueado.numero} tem material sem backup (${bloqueado.conteudo || ''}). Faça o backup antes de usar.`); setSalvando(false); return }
     if (new Date(dados.fim) <= new Date(dados.inicio)) { setErro('O fim precisa ser depois do início.'); setSalvando(false); return }
 
-    // conflito de sala
+    if (inteiro && !admin && !f.reuniao_em) { setErro('Evento com o estúdio inteiro precisa de uma reunião de alinhamento marcada.'); setSalvando(false); return }
+    if (novo) dados.status = inteiro && !admin ? 'aguardando_aprovacao' : 'confirmado'
+
+    // conflito de sala (estúdio inteiro conflita com qualquer sala)
     if (tipoEspaco === 'sala' && dados.espaco_id) {
-      let q = supabase.from('jobs').select('id,titulo').eq('espaco_id', dados.espaco_id).neq('status', 'cancelado')
+      const idInteiro = espacos.find((e) => e.nome?.startsWith('Estúdio inteiro'))?.id
+      const alvo = inteiro ? salas.map((e) => e.id) : [dados.espaco_id, idInteiro].filter(Boolean)
+      let q = supabase.from('jobs').select('id,titulo').in('espaco_id', alvo).neq('status', 'cancelado')
         .lt('inicio', dados.fim).gt('fim', dados.inicio)
       if (!novo) q = q.neq('id', job.id)
       const { data: conflito } = await q
@@ -87,19 +108,33 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
       await supabase.from('cartoes').update({ status, job_id: salvo.id, camera: u.camera, conteudo: salvo.titulo, responsavel_id: u.responsavel_id || null, atualizado_em: new Date().toISOString() }).eq('id', u.cartao_id)
     }
     if (novo && !pessoal) await gerarRotinas(salvo)
+    if (!pessoal && f.apoio.length) {
+      const { data: ja } = await supabase.from('checklist_itens').select('texto').eq('job_id', salvo.id).eq('grupo', 'Recepção e apoio')
+      const faltam = f.apoio.map((k) => APOIO[k]).filter((t) => !(ja || []).some((x) => x.texto === t))
+      if (faltam.length) await supabase.from('checklist_itens').insert(faltam.map((texto, k) => ({ job_id: salvo.id, grupo: 'Recepção e apoio', texto, ordem: 100 + k })))
+    }
 
     // repetição: cria as próximas ocorrências
     if (novo && rep.tipo && rep.ate) {
       const limite = new Date(rep.ate + 'T23:59')
       const serie = crypto.randomUUID()
-      await supabase.from('jobs').update({ serie_id: serie, repeticao: rep.tipo }).eq('id', salvo.id)
-      const passo = (d, n) => { const x = new Date(d); if (rep.tipo === 'mensal') x.setMonth(x.getMonth() + n); else x.setDate(x.getDate() + n * (rep.tipo === 'quinzenal' ? 14 : 7)); return x }
-      const copias = []
-      for (let n = 1; n <= 104; n++) {
-        const ini = passo(dados.inicio, n)
-        if (ini > limite) break
-        copias.push({ ...dados, inicio: ini.toISOString(), fim: passo(dados.fim, n).toISOString(), montagem_inicio: dados.montagem_inicio ? passo(dados.montagem_inicio, n).toISOString() : null, serie_id: serie, repeticao: rep.tipo })
+      const ini0 = new Date(dados.inicio), dur = new Date(dados.fim) - ini0
+      const antesMont = dados.montagem_inicio ? ini0 - new Date(dados.montagem_inicio) : null
+      const dias = rep.tipo === 'mensal' ? [] : (rep.dias.length ? rep.dias : [ini0.getDay()])
+      await supabase.from('jobs').update({ serie_id: serie, repeticao: rep.tipo, dias_semana: dias.length ? dias : null }).eq('id', salvo.id)
+      const datas = []
+      if (rep.tipo === 'mensal') {
+        for (let n = 1; n <= 36; n++) { const x = new Date(ini0); x.setMonth(x.getMonth() + n); if (x > limite) break; datas.push(x) }
+      } else {
+        const semana0 = Math.floor((ini0 - new Date(2026, 0, 4)) / (7 * 86400000))
+        for (let n = 1; n <= 400; n++) {
+          const x = new Date(ini0); x.setDate(x.getDate() + n)
+          if (x > limite) break
+          const semana = Math.floor((x - new Date(2026, 0, 4)) / (7 * 86400000))
+          if (dias.includes(x.getDay()) && (rep.tipo !== 'quinzenal' || (semana - semana0) % 2 === 0)) datas.push(x)
+        }
       }
+      const copias = datas.map((x) => ({ ...dados, inicio: x.toISOString(), fim: new Date(x.getTime() + dur).toISOString(), montagem_inicio: antesMont !== null ? new Date(x.getTime() - antesMont).toISOString() : null, serie_id: serie, repeticao: rep.tipo, dias_semana: dias.length ? dias : null }))
       if (copias.length) {
         const { data: criados } = await supabase.from('jobs').insert(copias).select()
         for (const c of criados || []) {
@@ -108,6 +143,11 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
         }
       }
     }
+    onFechar(true)
+  }
+
+  async function decidir(ok) {
+    await supabase.from('jobs').update(ok ? { status: 'confirmado', aprovado_por: perfil.id, aprovado_em: new Date().toISOString() } : { status: 'cancelado' }).eq('id', job.id)
     onFechar(true)
   }
 
@@ -121,16 +161,21 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     <div className="modal-fundo" onClick={() => onFechar(false)}>
       <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={salvar}>
         <h2>{novo ? 'Novo agendamento' : 'Editar agendamento'}</h2>
+        {aguardando && <div className="alerta" style={{ background: '#B54708' }}><span className="tag" style={{ color: '#B54708' }}>AGUARDANDO APROVAÇÃO</span><b style={{ flex: 1 }}>Uso do estúdio inteiro{job.reuniao_em ? ` · reunião ${new Date(job.reuniao_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}</b>
+          {admin && <><button type="button" className="btn peq" onClick={() => decidir(true)}>Aprovar</button><button type="button" className="btn sec peq" onClick={() => decidir(false)}>Recusar</button></>}</div>}
         <div className="form">
           <label className="campo" style={{ gridColumn: '1 / -1' }}>Título
             <input required value={f.titulo} onChange={muda('titulo')} placeholder="Ex.: Podcast Carlitos ep. 13" />
           </label>
           <label className="campo">Tipo
-            <select value={f.tipo} onChange={muda('tipo')}>{Object.entries(TIPOS_JOB).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+            <select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value, destaque: GRANDES.includes(e.target.value) ? true : f.destaque })}>{Object.entries(TIPOS_JOB).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
           </label>
           <label className="campo">Cliente
-            <select value={f.cliente_id} onChange={muda('cliente_id')}><option value="">—</option>{clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select>
+            <select value={f.cliente_id} onChange={(e) => setF({ ...f, cliente_id: e.target.value, contato_id: '' })}><option value="">—</option>{clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select>
           </label>
+          {contatos.length > 0 && <label className="campo">Contato (quem pediu)
+            <select value={f.contato_id} onChange={muda('contato_id')}><option value="">—</option>{contatos.map((k) => <option key={k.id} value={k.id}>{k.nome}{k.cargo ? ` · ${k.cargo}` : ''}{k.demanda ? ` · ${k.demanda}` : ''}</option>)}</select>
+          </label>}
           <div className="campo" style={{ gridColumn: '1 / -1' }}>Onde
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {[['sala', 'Estúdio'], ['externo', 'Externo'], ['pessoal', 'Pessoal']].map(([k, v]) => (
@@ -141,6 +186,8 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
           {tipoEspaco === 'sala' && <label className="campo">Qual sala
             <select value={f.espaco_id} onChange={muda('espaco_id')}>{salas.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select>
           </label>}
+          {inteiro && <div className="campo" style={{ gridColumn: '1 / -1' }}><div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 10 }}>Usa todas as salas: {admin ? 'como você é administrador, fica confirmado direto.' : 'vai para aprovação da administração. Marque a reunião de alinhamento.'}</div></div>}
+          {inteiro && <label className="campo">Reunião de alinhamento<input type="datetime-local" value={f.reuniao_em} onChange={muda('reuniao_em')} /></label>}
           {externo && <label className="campo">Endereço / local externo<input value={f.local_externo} onChange={muda('local_externo')} placeholder="Ex.: Teatro Maestro Franklin" /></label>}
           {pessoal && <label className="campo">Onde (opcional)<input value={f.local_externo} onChange={muda('local_externo')} placeholder="Ex.: médico, escola do filho" /></label>}
           <label className="campo">Chegada / montagem (opcional)<input type="datetime-local" value={f.montagem_inicio} onChange={muda('montagem_inicio')} /></label>
@@ -151,6 +198,15 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
               <option value="">Não repete</option><option value="semanal">Toda semana</option><option value="quinzenal">A cada 2 semanas</option><option value="mensal">Todo mês</option>
             </select>
           </label>}
+          {novo && (rep.tipo === 'semanal' || rep.tipo === 'quinzenal') && <div className="campo" style={{ gridColumn: '1 / -1' }}>Em quais dias
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((d, i) => {
+                const on = rep.dias.includes(i) || (!rep.dias.length && new Date(f.inicio).getDay() === i)
+                return <button type="button" key={d} className={'btn peq ' + (on ? '' : 'sec')} onClick={() => { const base = rep.dias.length ? rep.dias : [new Date(f.inicio).getDay()]; setRep({ ...rep, dias: base.includes(i) ? base.filter((x) => x !== i) : [...base, i] }) }}>{d}</button>
+              })}
+            </div>
+          </div>}
+          {novo && rep.tipo === 'mensal' && <div className="campo">Repete<span className="sub">todo dia {new Date(f.inicio).getDate()} de cada mês</span></div>}
           {novo && rep.tipo && <label className="campo">Repetir até<input type="date" required value={rep.ate} onChange={(e) => setRep({ ...rep, ate: e.target.value })} /></label>}
           {!novo && job?.repeticao && <div className="campo">Repetição<span className="pill p-blu" style={{ alignSelf: 'flex-start' }}>evento recorrente · {job.repeticao}</span></div>}
           <label className="campo">Responsável pelo backup
@@ -159,6 +215,15 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
           <label className="campo" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <input type="checkbox" checked={f.equipe_toda} onChange={muda('equipe_toda')} style={{ minHeight: 0, width: 18, height: 18 }} /> Equipe toda
           </label>
+          {!pessoal && <label className="campo" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, gridColumn: '1 / -1' }}>
+            <input type="checkbox" checked={f.destaque} onChange={muda('destaque')} style={{ minHeight: 0, width: 18, height: 18 }} /> <span><b>Em destaque no dashboard</b> <span className="sub">· externo, podcast ou gravação grande que pede mais cuidado</span></span>
+          </label>}
+          {!pessoal && <div className="campo" style={{ gridColumn: '1 / -1' }}>Recepção e apoio
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {Object.entries(APOIO).map(([k, v]) => { const on = f.apoio.includes(k); return <button type="button" key={k} className={'btn peq ' + (on ? '' : 'sec')} onClick={() => setF({ ...f, apoio: on ? f.apoio.filter((x) => x !== k) : [...f.apoio, k] })}>{v}</button> })}
+            </div>
+            <span className="sub">Vira item no checklist do evento e aparece no dashboard.</span>
+          </div>}
         </div>
         <div className="campo">Equipe escalada
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>

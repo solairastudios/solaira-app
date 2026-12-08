@@ -39,8 +39,8 @@ export default function Agenda() {
         </div>
       </div>
       <div className="ev-lista">
-        {!(jobs || []).length && <div className="vazio">Nenhum evento nesta semana. Clique num horário do calendário para agendar.</div>}
-        {(jobs || []).map((j) => {
+        {!(jobs || []).filter((j) => j.tipo !== 'pessoal').length && <div className="vazio">Nenhum evento nesta semana. Clique num horário do calendário para agendar.</div>}
+        {(jobs || []).filter((j) => j.tipo !== 'pessoal').map((j) => {
           const d = new Date(j.inicio)
           const esp = base.espacos.find((e) => e.id === j.espaco_id)
           return (

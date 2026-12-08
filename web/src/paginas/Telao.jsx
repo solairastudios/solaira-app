@@ -28,7 +28,7 @@ export default function Telao() {
   const a = alertas[i % Math.max(1, alertas.length)]
 
   const hojeJobs = jobs.filter((j) => new Date(j.inicio) < addDias(hoje0, 1))
-  const proximos = Array.from({ length: 6 }, (_, k) => addDias(hoje0, k + 1)).map((d) => ({ d, jobs: jobs.filter((j) => mesmoDia(new Date(j.inicio), d)) }))
+  const proximos = Array.from({ length: 6 }, (_, k) => addDias(hoje0, k + 1)).map((d) => ({ d, jobs: jobs.filter((j) => j.tipo !== 'pessoal' && mesmoDia(new Date(j.inicio), d)) }))
   const pct = (d) => Math.max(0, Math.min(100, ((d.getHours() + d.getMinutes() / 60) - H0) / (H1 - H0) * 100))
 
   return (
