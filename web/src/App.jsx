@@ -12,6 +12,7 @@ import Equipe from './paginas/Equipe'
 import Telao from './paginas/Telao'
 import Orcamentos from './paginas/Orcamentos'
 import Financeiro from './paginas/Financeiro'
+import Online from './componentes/Online'
 
 const PAPEL = { admin: 'Administrador', financeiro: 'Gestão', equipe: 'Equipe', telao: 'Telão' }
 
@@ -33,6 +34,7 @@ function Layout({ children }) {
           <NavLink className="nav" to="/telao">Modo telão</NavLink>
         </>}
         {admin && <><div className="secao">ADMIN</div><NavLink className="nav" to="/equipe">Equipe e acessos</NavLink></>}
+        <Online />
         <div className="usuario">
           <span className="av" style={{ background: perfil?.cor || '#191D23' }}>{iniciais(perfil?.nome)}</span>
           <div style={{ flex: 1, minWidth: 0 }}>

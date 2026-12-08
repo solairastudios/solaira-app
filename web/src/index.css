@@ -154,3 +154,18 @@ button, input, select, textarea { font: inherit; }
   .imprimir { position: absolute; left: 0; top: 0; width: 100%; }
   .nao-imprimir { display: none !important; }
 }
+
+/* ===== Quem está online ===== */
+.online { margin-top: auto; padding: 12px 8px 4px; border-top: 1px solid var(--line2); display: flex; flex-direction: column; gap: 8px; }
+.online-tit { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 800; letter-spacing: .8px; color: #6B7584; text-transform: uppercase; }
+.online-lista { display: flex; flex-direction: column; gap: 6px; max-height: 210px; overflow-y: auto; }
+.online-pessoa { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.online-nome { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ponto { width: 9px; height: 9px; border-radius: 50%; background: #C9CDD3; flex-shrink: 0; display: inline-block; }
+.ponto.on { background: #12B76A; box-shadow: 0 0 0 3px rgba(18,183,106,.18); }
+.lado .usuario { margin-top: 0; }
+@media (max-width: 860px) {
+  .lado .online { display: flex; flex-direction: row; align-items: center; border-top: 0; margin: 0; padding: 0 6px; }
+  .lado .online-lista { flex-direction: row; max-height: none; }
+  .lado .online-nome { display: none; }
+}
