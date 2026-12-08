@@ -1,33 +1,42 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 import { useDados } from '../dados'
 
+const CATS = { recorrente: ['Recorrente', 'p-grn'], esporadico: ['Esporádico', 'p-amb'], avulso: ['Avulso', 'p-gry'] }
+
 export default function Clientes() {
   const [busca, setBusca] = useState('')
+  const [cat, setCat] = useState('')
   const [aberto, setAberto] = useState(null)
-  const clientes = useDados(() => supabase.from('clientes').select('*').order('nome'), ['clientes']).dados || []
-  const lista = clientes.filter((c) => c.nome.toLowerCase().includes(busca.toLowerCase()))
+  const clientes = useDados(() => supabase.from('clientes').select('*, cliente_contatos(id, nome, cargo, demanda, principal)').order('nome'), ['clientes', 'cliente_contatos']).dados || []
+  const lista = clientes.filter((c) => (!cat || c.categoria === cat) && [c.nome, c.razao_social, ...(c.cliente_contatos || []).map((k) => k.nome)].join(' ').toLowerCase().includes(busca.toLowerCase()))
 
   return (
     <>
       <div className="topo">
-        <div><div className="sub">{clientes.length} clientes</div><h1>Clientes</h1></div>
+        <div><div className="sub">{clientes.length} clientes · empresa, dados da nota e contatos de cada demanda</div><h1>Clientes</h1></div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <input className="campo" style={{ border: '1px solid var(--line)', borderRadius: 10, padding: '10px 12px', minHeight: 44 }} placeholder="Buscar…" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <label><span className="sr">Buscar</span><input placeholder="Buscar empresa ou contato…" value={busca} onChange={(e) => setBusca(e.target.value)} style={{ border: '1px solid var(--line)', borderRadius: 10, padding: '10px 12px', minHeight: 44 }} /></label>
           <button className="btn" onClick={() => setAberto({})}>+ Novo cliente</button>
         </div>
       </div>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <button className={'btn peq ' + (cat === '' ? '' : 'sec')} onClick={() => setCat('')}>Todos</button>
+        {Object.entries(CATS).map(([k, v]) => <button key={k} className={'btn peq ' + (cat === k ? '' : 'sec')} onClick={() => setCat(k)}>{v[0]} · {clientes.filter((c) => c.categoria === k).length}</button>)}
+      </div>
       <div className="card" style={{ overflowX: 'auto' }}>
-        {!lista.length && <div className="vazio">Nenhum cliente ainda.</div>}
+        {!lista.length && <div className="vazio">Nenhum cliente aqui.</div>}
         {!!lista.length && (
           <table className="tabela">
-            <thead><tr><th>Cliente</th><th>Contato</th><th>Telefone</th><th>E-mail</th><th></th></tr></thead>
+            <thead><tr><th>Empresa</th><th>Categoria</th><th>Contatos</th><th>Telefone</th><th></th></tr></thead>
             <tbody>
               {lista.map((c) => (
                 <tr key={c.id}>
-                  <td><b>{c.nome}</b> {c.recorrente && <span className="pill p-blu">recorrente</span>}{c.documento && <div className="sub">{c.documento}</div>}</td>
-                  <td>{c.contato || '—'}</td><td>{c.telefone || '—'}</td><td>{c.email || '—'}</td>
-                  <td><button className="btn sec peq" onClick={() => setAberto(c)}>Editar</button></td>
+                  <td><b>{c.nome}</b>{c.documento && <div className="sub">CNPJ/CPF {c.documento}</div>}</td>
+                  <td><span className={'pill ' + (CATS[c.categoria] || CATS.avulso)[1]}>{(CATS[c.categoria] || CATS.avulso)[0]}</span></td>
+                  <td>{(c.cliente_contatos || []).length ? (c.cliente_contatos || []).map((k) => <div key={k.id} style={{ fontSize: 13 }}><b>{k.nome}</b>{k.cargo ? ` · ${k.cargo}` : ''}{k.demanda ? <span className="sub"> · {k.demanda}</span> : ''}</div>) : <span className="sub">—</span>}</td>
+                  <td>{c.telefone || '—'}</td>
+                  <td><button className="btn sec peq" onClick={() => setAberto(c)}>Abrir</button></td>
                 </tr>
               ))}
             </tbody>
@@ -40,27 +49,62 @@ export default function Clientes() {
 }
 
 function ClienteModal({ c, onFechar }) {
-  const [f, setF] = useState({ nome: c.nome || '', documento: c.documento || '', contato: c.contato || '', telefone: c.telefone || '', email: c.email || '', recorrente: c.recorrente || false, observacoes: c.observacoes || '' })
-  const muda = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
+  const [f, setF] = useState({ nome: c.nome || '', razao_social: c.razao_social || '', documento: c.documento || '', endereco: c.endereco || '', telefone: c.telefone || '', email: c.email || '', categoria: c.categoria || 'recorrente', observacoes: c.observacoes || '' })
+  const [contatos, setContatos] = useState([])
+  const [removidos, setRemovidos] = useState([])
+  const [erro, setErro] = useState('')
+  useEffect(() => {
+    if (c.id) supabase.from('cliente_contatos').select('*').eq('cliente_id', c.id).order('criado_em').then(({ data }) => setContatos(data || []))
+  }, [c.id])
+  const muda = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  const mudaC = (i, k) => (e) => setContatos(contatos.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)))
+
   async function salvar(e) {
     e.preventDefault()
-    if (c.id) await supabase.from('clientes').update(f).eq('id', c.id)
-    else await supabase.from('clientes').insert(f)
+    setErro('')
+    const dados = { ...f, recorrente: f.categoria === 'recorrente' }
+    const r = c.id ? await supabase.from('clientes').update(dados).eq('id', c.id).select().single() : await supabase.from('clientes').insert(dados).select().single()
+    if (r.error) { setErro(r.error.message); return }
+    for (const id of removidos) await supabase.from('cliente_contatos').delete().eq('id', id)
+    for (const k of contatos.filter((x) => x.nome?.trim())) {
+      const linha = { cliente_id: r.data.id, nome: k.nome, cargo: k.cargo || null, demanda: k.demanda || null, telefone: k.telefone || null, email: k.email || null }
+      if (k.id) await supabase.from('cliente_contatos').update(linha).eq('id', k.id)
+      else await supabase.from('cliente_contatos').insert(linha)
+    }
     onFechar()
   }
+
+  const inp = { border: '1px solid var(--line)', borderRadius: 8, padding: '8px 10px', width: '100%' }
   return (
     <div className="modal-fundo" onClick={onFechar}>
-      <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={salvar}>
-        <h2>{c.id ? 'Editar cliente' : 'Novo cliente'}</h2>
+      <form className="modal" style={{ width: 'min(820px, 100%)' }} onClick={(e) => e.stopPropagation()} onSubmit={salvar}>
+        <h2>{c.id ? c.nome : 'Novo cliente'}</h2>
+        <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1, color: 'var(--muted)' }}>EMPRESA · DADOS PARA NOTA FISCAL</div>
         <div className="form">
-          <label className="campo" style={{ gridColumn: '1 / -1' }}>Nome<input required value={f.nome} onChange={muda('nome')} /></label>
-          <label className="campo">CPF / CNPJ<input value={f.documento} onChange={muda('documento')} /></label>
-          <label className="campo">Pessoa de contato<input value={f.contato} onChange={muda('contato')} /></label>
-          <label className="campo">Telefone / WhatsApp<input value={f.telefone} onChange={muda('telefone')} /></label>
-          <label className="campo">E-mail<input type="email" value={f.email} onChange={muda('email')} /></label>
-          <label className="campo" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><input type="checkbox" checked={f.recorrente} onChange={muda('recorrente')} style={{ minHeight: 0, width: 18, height: 18 }} /> Cliente recorrente</label>
-          <label className="campo" style={{ gridColumn: '1 / -1' }}>Observações<textarea value={f.observacoes} onChange={muda('observacoes')} /></label>
+          <label className="campo">Nome (como vocês chamam)<input required value={f.nome} onChange={muda('nome')} placeholder="Ex.: Royal" /></label>
+          <label className="campo">Razão social<input value={f.razao_social} onChange={muda('razao_social')} /></label>
+          <label className="campo">CNPJ / CPF<input value={f.documento} onChange={muda('documento')} /></label>
+          <label className="campo">Categoria<select value={f.categoria} onChange={muda('categoria')}><option value="recorrente">Recorrente</option><option value="esporadico">Esporádico</option><option value="avulso">Avulso</option></select></label>
+          <label className="campo" style={{ gridColumn: '1 / -1' }}>Endereço<input value={f.endereco} onChange={muda('endereco')} /></label>
+          <label className="campo">Telefone da empresa<input value={f.telefone} onChange={muda('telefone')} /></label>
+          <label className="campo">E-mail da empresa / financeiro<input type="email" value={f.email} onChange={muda('email')} /></label>
         </div>
+
+        <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1, color: 'var(--muted)', marginTop: 6 }}>CONTATOS · QUEM PEDE CADA DEMANDA</div>
+        {contatos.map((k, i) => (
+          <div key={k.id || i} className="card" style={{ background: 'var(--soft)', padding: 12, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
+            <input aria-label="Nome do contato" placeholder="Nome (ex.: Silvia)" value={k.nome || ''} onChange={mudaC(i, 'nome')} style={inp} />
+            <input aria-label="Cargo" placeholder="Cargo (ex.: gerente de marketing)" value={k.cargo || ''} onChange={mudaC(i, 'cargo')} style={inp} />
+            <input aria-label="Demanda" placeholder="Demanda (ex.: vídeos institucionais)" value={k.demanda || ''} onChange={mudaC(i, 'demanda')} style={inp} />
+            <input aria-label="Telefone" placeholder="Telefone / WhatsApp" value={k.telefone || ''} onChange={mudaC(i, 'telefone')} style={inp} />
+            <input aria-label="E-mail" placeholder="E-mail" value={k.email || ''} onChange={mudaC(i, 'email')} style={inp} />
+            <button type="button" className="btn sec peq" onClick={() => { if (k.id) setRemovidos([...removidos, k.id]); setContatos(contatos.filter((_, j) => j !== i)) }}>Remover</button>
+          </div>
+        ))}
+        <button type="button" className="btn sec peq" style={{ alignSelf: 'flex-start' }} onClick={() => setContatos([...contatos, { nome: '' }])}>+ Contato</button>
+
+        <label className="campo">Observações<textarea value={f.observacoes} onChange={muda('observacoes')} /></label>
+        {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8 }}>{erro}</div>}
         <div className="acoes"><button type="button" className="btn sec" onClick={onFechar}>Fechar</button><button className="btn">Salvar</button></div>
       </form>
     </div>

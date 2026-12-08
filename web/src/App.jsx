@@ -13,6 +13,7 @@ import Telao from './paginas/Telao'
 import Orcamentos from './paginas/Orcamentos'
 import Financeiro from './paginas/Financeiro'
 import Online from './componentes/Online'
+import Equipamentos from './paginas/Equipamentos'
 
 const PAPEL = { admin: 'Administrador', financeiro: 'Gestão', equipe: 'Equipe', telao: 'Telão' }
 
@@ -24,6 +25,7 @@ function Layout({ children }) {
         <div className="marca"><i>S</i><div><b>Solaira Hub</b><div className="sub">Solaira Studios</div></div></div>
         <NavLink className="nav" to="/" end>Dashboard</NavLink>
         <NavLink className="nav" to="/agendamentos">Agendamentos</NavLink>
+        <NavLink className="nav" to="/equipamentos">Equipamentos</NavLink>
         {gestao && <>
           <NavLink className="nav" to="/tarefas">Tarefas</NavLink>
           <NavLink className="nav" to="/backups">Backups e cartões</NavLink>
@@ -67,6 +69,7 @@ export default function App() {
             <Route path="/agenda" element={<Navigate to="/agendamentos" />} />
             <Route path="/tarefas" element={<Tarefas />} />
             <Route path="/backups" element={<Backups />} />
+            <Route path="/equipamentos" element={<Equipamentos />} />
             <Route path="/clientes" element={gestao ? <Clientes /> : <Navigate to="/" />} />
             <Route path="/orcamentos" element={gestao ? <Orcamentos /> : <Navigate to="/" />} />
             <Route path="/financeiro" element={gestao ? <Financeiro /> : <Navigate to="/" />} />

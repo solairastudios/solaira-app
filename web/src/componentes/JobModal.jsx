@@ -13,6 +13,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     titulo: job?.titulo || '',
     tipo: job?.tipo || 'gravacao_video',
     cliente_id: job?.cliente_id || '',
+    contato_id: job?.contato_id || '',
     espaco_id: job?.espaco_id || espacos[0]?.id || '',
     local_externo: job?.local_externo || '',
     inicio: paraInput(job?.inicio || agora),
@@ -25,6 +26,11 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     responsavel_backup: job?.responsavel_backup || '',
   })
   const [equipe, setEquipe] = useState(job?.job_equipe?.map((e) => e.perfil_id) || [])
+  const [contatos, setContatos] = useState([])
+  useEffect(() => {
+    if (!f.cliente_id) { setContatos([]); return }
+    supabase.from('cliente_contatos').select('id,nome,cargo,demanda').eq('cliente_id', f.cliente_id).order('nome').then(({ data }) => setContatos(data || []))
+  }, [f.cliente_id])
   const [cams, setCams] = useState([])
   const [cartoes, setCartoes] = useState([])
   useEffect(() => {
@@ -54,6 +60,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     const dados = {
       ...f,
       cliente_id: f.cliente_id || null,
+      contato_id: f.contato_id || null,
       espaco_id: f.espaco_id || null,
       responsavel_backup: f.responsavel_backup || null,
       inicio: new Date(f.inicio).toISOString(),
@@ -154,8 +161,11 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
             <select value={f.tipo} onChange={muda('tipo')}>{Object.entries(TIPOS_JOB).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
           </label>
           <label className="campo">Cliente
-            <select value={f.cliente_id} onChange={muda('cliente_id')}><option value="">—</option>{clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select>
+            <select value={f.cliente_id} onChange={(e) => setF({ ...f, cliente_id: e.target.value, contato_id: '' })}><option value="">—</option>{clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select>
           </label>
+          {contatos.length > 0 && <label className="campo">Contato (quem pediu)
+            <select value={f.contato_id} onChange={muda('contato_id')}><option value="">—</option>{contatos.map((k) => <option key={k.id} value={k.id}>{k.nome}{k.cargo ? ` · ${k.cargo}` : ''}{k.demanda ? ` · ${k.demanda}` : ''}</option>)}</select>
+          </label>}
           <div className="campo" style={{ gridColumn: '1 / -1' }}>Onde
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {[['sala', 'Estúdio'], ['externo', 'Externo'], ['pessoal', 'Pessoal']].map(([k, v]) => (
