@@ -207,3 +207,4 @@ button, input, select, textarea { font: inherit; }
 .pos-item { display: flex; align-items: center; gap: 8px; font-size: 13.5px; flex-wrap: wrap; }
 .pos-detalhe { border-top: 1px solid var(--line2); margin-top: 10px; }
 @media (max-width: 520px) { .trilha-passo { width: 54px; } .trilha-linha { width: 54px; } }
+.link-btn { all: unset; cursor: pointer; text-decoration: underline; color: var(--ink); }
