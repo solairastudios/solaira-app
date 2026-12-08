@@ -36,7 +36,7 @@ function Layout({ children }) {
         {admin && <><div className="secao">ADMIN</div><NavLink className="nav" to="/equipe">Equipe e acessos</NavLink></>}
         <Online />
         <div className="usuario">
-          <span className="av" style={{ background: perfil?.cor || '#191D23' }}>{iniciais(perfil?.nome)}</span>
+          <span className="av" style={{ background: perfil?.cor || 'var(--ink)' }}>{iniciais(perfil?.nome)}</span>
           <div style={{ flex: 1, minWidth: 0 }}>
             <b style={{ fontSize: 13 }}>{perfil?.nome}</b>
             <div className="sub" style={{ fontSize: 11.5 }}>{perfil?.funcao || PAPEL[perfil?.papel]}</div>

@@ -3,6 +3,7 @@ import { supabase } from '../supabase'
 import { gerarRotinas } from '../dados'
 import { paraInput, TIPOS_JOB } from '../util'
 import { useSessao } from '../sessao'
+import Checklist from './Checklist'
 
 export default function JobModal({ job, espacos = [], clientes = [], pessoas = [], onFechar }) {
   const { admin } = useSessao()
@@ -129,12 +130,12 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
             const opcoes = cartoes.filter((x) => x.status === 'livre' || x.job_id === job?.id || x.id === c.cartao_id)
             return (
               <div key={i} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,2fr) minmax(0,1fr) minmax(0,1.3fr) auto', gap: 8 }}>
-                <input placeholder="Câmera e lente (ex.: A6400 · 18-135)" value={c.camera} onChange={(e) => setCams(cams.map((x, j) => j === i ? { ...x, camera: e.target.value } : x))} style={{ border: '1px solid #E5E7EB', borderRadius: 10, padding: '10px 12px' }} />
-                <select value={c.cartao_id} onChange={(e) => setCams(cams.map((x, j) => j === i ? { ...x, cartao_id: e.target.value } : x))} style={{ border: '1px solid #E5E7EB', borderRadius: 10, padding: '10px 8px' }} aria-label="Cartão">
+                <input placeholder="Câmera e lente (ex.: A6400 · 18-135)" value={c.camera} onChange={(e) => setCams(cams.map((x, j) => j === i ? { ...x, camera: e.target.value } : x))} style={{ border: '1px solid var(--line)', borderRadius: 10, padding: '10px 12px' }} />
+                <select value={c.cartao_id} onChange={(e) => setCams(cams.map((x, j) => j === i ? { ...x, cartao_id: e.target.value } : x))} style={{ border: '1px solid var(--line)', borderRadius: 10, padding: '10px 8px' }} aria-label="Cartão">
                   <option value="">Cartão…</option>
                   {opcoes.map((x) => <option key={x.id} value={x.id}>{x.numero}{x.status === 'sem_backup' ? ' (sem backup!)' : ''}</option>)}
                 </select>
-                <select value={c.responsavel_id} onChange={(e) => setCams(cams.map((x, j) => j === i ? { ...x, responsavel_id: e.target.value } : x))} style={{ border: '1px solid #E5E7EB', borderRadius: 10, padding: '10px 8px' }} aria-label="Quem opera">
+                <select value={c.responsavel_id} onChange={(e) => setCams(cams.map((x, j) => j === i ? { ...x, responsavel_id: e.target.value } : x))} style={{ border: '1px solid var(--line)', borderRadius: 10, padding: '10px 8px' }} aria-label="Quem opera">
                   <option value="">Quem opera…</option>
                   {pessoas.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
                 </select>
@@ -147,6 +148,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
         <label className="campo">Outros equipamentos e checklist
           <textarea value={f.necessidades} onChange={muda('necessidades')} placeholder="Ex.: A6400 nº3 + 17-135, Blackmagic, laptop, 2 tripés, cartões livres" />
         </label>
+        {!novo && <div className="card" style={{ background: 'var(--soft)' }}><Checklist jobId={job.id} /></div>}
         <label className="campo">Observações<textarea value={f.observacoes} onChange={muda('observacoes')} /></label>
         {novo && <div className="sub">Ao salvar, as rotinas automáticas deste tipo de job (backup, fundo infinito, checklist…) são criadas sozinhas.</div>}
         {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8 }}>{erro}</div>}

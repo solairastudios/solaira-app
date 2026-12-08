@@ -23,7 +23,7 @@ export default function Semana({ inicio, jobs = [], tarefas = [], espacos = [], 
         {dias.map((d) => (
           <div key={d} style={{ padding: '6px 0' }}>
             {DIAS[d.getDay()]}{' '}
-            <span style={mesmoDia(d, hoje) ? { display: 'inline-flex', width: 24, height: 24, borderRadius: '50%', background: '#F2994A', color: '#fff', alignItems: 'center', justifyContent: 'center' } : { color: '#191D23' }}>{d.getDate()}</span>
+            <span style={mesmoDia(d, hoje) ? { display: 'inline-flex', width: 24, height: 24, borderRadius: '50%', background: '#F4F2EE', color: '#0B0C0E', alignItems: 'center', justifyContent: 'center' } : { color: 'var(--ink)' }}>{d.getDate()}</span>
           </div>
         ))}
       </div>
@@ -49,17 +49,17 @@ export default function Semana({ inicio, jobs = [], tarefas = [], espacos = [], 
                 const cor = corDe(j.espaco_id)
                 const mont = j.montagem_inicio && mesmoDia(new Date(j.montagem_inicio), d) ? new Date(j.montagem_inicio) : null
                 return (<Fragment key={j.id}>
-                  {mont && mont < ini && <div key={j.id + 'm'} className="ev" style={{ top: pos(mont), height: Math.max(20, top - pos(mont) - 2), background: tingir(cor, .06), borderColor: tingir(cor, .55), borderStyle: 'dashed', color: '#4A5463' }}><b>Montagem · {hora(mont)}</b></div>}
+                  {mont && mont < ini && <div key={j.id + 'm'} className="ev" style={{ top: pos(mont), height: Math.max(20, top - pos(mont) - 2), background: tingir(cor, .06), borderColor: tingir(cor, .55), borderStyle: 'dashed', color: 'var(--muted2)' }}><b>Montagem · {hora(mont)}</b></div>}
                   <div key={j.id} className="ev" onClick={(e) => { e.stopPropagation(); onJob?.(j) }}
-                    style={{ top, height: Math.max(22, bot - top - 2), background: tingir(cor, .14), borderColor: tingir(cor, .55), color: '#191D23' }}>
+                    style={{ top, height: Math.max(22, bot - top - 2), background: tingir(cor, .14), borderColor: tingir(cor, .55), color: 'var(--ink)' }}>
                     <b>{j.titulo}</b>
-                    <span style={{ color: '#4A5463' }}>{hora(j.inicio)} · {j.local_externo || nomeDe(j.espaco_id)}</span>
+                    <span style={{ color: 'var(--muted2)' }}>{hora(j.inicio)} · {j.local_externo || nomeDe(j.espaco_id)}</span>
                     {j.equipe_toda && <div><span className="pill" style={{ background: '#D9488A', color: '#fff', marginTop: 3 }}>EQUIPE TODA</span></div>}
                   </div>
                 </Fragment>)
               })}
               {tarefasDia.map((t) => (
-                <div key={t.id} className="ev" style={{ top: pos(new Date(t.prazo)), height: 22, color: '#5E4706', borderColor: '#D9B23A', borderStyle: 'dashed', background: 'repeating-linear-gradient(135deg,#FFF6D6 0 7px,#FDEDB5 7px 14px)' }}>
+                <div key={t.id} className="ev" style={{ top: pos(new Date(t.prazo)), height: 22, color: '#F2D57A', borderColor: 'rgba(232,197,71,.6)', borderStyle: 'dashed', background: 'repeating-linear-gradient(135deg,rgba(232,197,71,.16) 0 7px,rgba(232,197,71,.07) 7px 14px)' }}>
                   <b>{t.titulo}</b>
                 </div>
               ))}

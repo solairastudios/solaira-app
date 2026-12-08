@@ -120,9 +120,9 @@ function Editor({ orc, onFechar }) {
             <tbody>
               {itens.map((it, i) => (
                 <tr key={i}>
-                  <td><input value={it.descricao} onChange={mudaItem(i, 'descricao')} style={{ width: '100%', border: '1px solid #E5E7EB', borderRadius: 8, padding: 8 }} /><input value={it.detalhe || ''} onChange={mudaItem(i, 'detalhe')} placeholder="detalhe" style={{ width: '100%', border: 0, fontSize: 12.5, color: '#5F6B7A', padding: '4px 8px' }} /></td>
-                  <td><input type="number" min="0" step="1" value={it.quantidade} onChange={mudaItem(i, 'quantidade')} style={{ width: 70, border: '1px solid #E5E7EB', borderRadius: 8, padding: 8 }} /></td>
-                  <td><input type="number" min="0" step="0.01" value={it.valor_unitario} onChange={mudaItem(i, 'valor_unitario')} style={{ width: 110, border: '1px solid #E5E7EB', borderRadius: 8, padding: 8 }} /></td>
+                  <td><input value={it.descricao} onChange={mudaItem(i, 'descricao')} style={{ width: '100%', border: '1px solid var(--line)', borderRadius: 8, padding: 8 }} /><input value={it.detalhe || ''} onChange={mudaItem(i, 'detalhe')} placeholder="detalhe" style={{ width: '100%', border: 0, fontSize: 12.5, color: 'var(--muted)', padding: '4px 8px' }} /></td>
+                  <td><input type="number" min="0" step="1" value={it.quantidade} onChange={mudaItem(i, 'quantidade')} style={{ width: 70, border: '1px solid var(--line)', borderRadius: 8, padding: 8 }} /></td>
+                  <td><input type="number" min="0" step="0.01" value={it.valor_unitario} onChange={mudaItem(i, 'valor_unitario')} style={{ width: 110, border: '1px solid var(--line)', borderRadius: 8, padding: 8 }} /></td>
                   <td style={{ textAlign: 'right', fontWeight: 700 }}>{brl(it.quantidade * it.valor_unitario)}</td>
                   <td><button className="btn sec peq" onClick={() => setItens(itens.filter((_, j) => j !== i))} aria-label="Remover item">×</button></td>
                 </tr>
@@ -219,9 +219,9 @@ function Servicos({ onFechar }) {
         <table className="tabela"><thead><tr><th>Serviço</th><th>Detalhe</th><th>Preço (R$)</th><th>Ativo</th></tr></thead>
           <tbody>{servicos.map((s) => (
             <tr key={s.id}>
-              <td><input defaultValue={s.nome} onBlur={(e) => muda(s, 'nome', e.target.value)} style={{ border: '1px solid #E5E7EB', borderRadius: 8, padding: 8, width: '100%' }} /></td>
-              <td><input defaultValue={s.descricao || ''} onBlur={(e) => muda(s, 'descricao', e.target.value)} style={{ border: '1px solid #E5E7EB', borderRadius: 8, padding: 8, width: '100%' }} /></td>
-              <td><input type="number" defaultValue={s.preco} onBlur={(e) => muda(s, 'preco', e.target.value)} style={{ border: '1px solid #E5E7EB', borderRadius: 8, padding: 8, width: 110 }} /></td>
+              <td><input defaultValue={s.nome} onBlur={(e) => muda(s, 'nome', e.target.value)} style={{ border: '1px solid var(--line)', borderRadius: 8, padding: 8, width: '100%' }} /></td>
+              <td><input defaultValue={s.descricao || ''} onBlur={(e) => muda(s, 'descricao', e.target.value)} style={{ border: '1px solid var(--line)', borderRadius: 8, padding: 8, width: '100%' }} /></td>
+              <td><input type="number" defaultValue={s.preco} onBlur={(e) => muda(s, 'preco', e.target.value)} style={{ border: '1px solid var(--line)', borderRadius: 8, padding: 8, width: 110 }} /></td>
               <td><input type="checkbox" defaultChecked={s.ativo} onChange={(e) => muda(s, 'ativo', e.target.checked)} aria-label="Serviço ativo" /></td>
             </tr>))}</tbody>
         </table>

@@ -6,10 +6,10 @@ import { dataCurta } from '../util'
 import { useBase } from './Agenda'
 
 const ST_CARTAO = {
-  livre: { txt: 'livre', bg: '#E3F6EE', cor: '#0D5C45' },
-  em_uso: { txt: 'em uso', bg: '#FEF0C7', cor: '#93370D' },
+  livre: { txt: 'livre', bg: 'rgba(18,183,106,.14)', cor: '#5FD3A8' },
+  em_uso: { txt: 'em uso', bg: 'rgba(247,144,9,.16)', cor: '#FDB462' },
   sem_backup: { txt: 'sem backup', bg: '#D92D20', cor: '#fff' },
-  backup_conferido: { txt: 'liberar', bg: '#E3EDFF', cor: '#1D3F8F' },
+  backup_conferido: { txt: 'liberar', bg: 'rgba(76,125,240,.18)', cor: '#9DB8FF' },
 }
 const ST_MAT = { pendente: ['Pendente', 'p-red'], hd: ['No HD', 'p-blu'], drive: ['No Drive', 'p-grn'], entregue: ['Entregue', 'p-gry'] }
 

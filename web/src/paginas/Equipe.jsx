@@ -23,8 +23,8 @@ export default function Equipe() {
             {pessoas.map((p) => (
               <tr key={p.id}>
                 <td><div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span className="av" style={{ background: p.cor }}>{iniciais(p.nome)}</span><div><input defaultValue={p.nome} onBlur={(e) => e.target.value !== p.nome && muda(p, 'nome', e.target.value)} style={{ border: 0, fontWeight: 700, fontSize: 14, padding: 0 }} /><div className="sub">{p.email}</div></div></div></td>
-                <td><input defaultValue={p.funcao || ''} placeholder="Ex.: Editor" onBlur={(e) => muda(p, 'funcao', e.target.value)} style={{ border: '1px solid #E5E7EB', borderRadius: 8, padding: '8px 10px' }} /></td>
-                <td><select value={p.papel} onChange={(e) => muda(p, 'papel', e.target.value)} style={{ border: '1px solid #E5E7EB', borderRadius: 8, padding: '8px 10px', minHeight: 40 }}>{Object.entries(PAPEIS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
+                <td><input defaultValue={p.funcao || ''} placeholder="Ex.: Editor" onBlur={(e) => muda(p, 'funcao', e.target.value)} style={{ border: '1px solid var(--line)', borderRadius: 8, padding: '8px 10px' }} /></td>
+                <td><select value={p.papel} onChange={(e) => muda(p, 'papel', e.target.value)} style={{ border: '1px solid var(--line)', borderRadius: 8, padding: '8px 10px', minHeight: 40 }}>{Object.entries(PAPEIS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
                 <td style={{ whiteSpace: 'nowrap' }}>
                   <input type="time" defaultValue={p.turno_inicio?.slice(0, 5)} onBlur={(e) => muda(p, 'turno_inicio', e.target.value)} /> – <input type="time" defaultValue={p.turno_fim?.slice(0, 5)} onBlur={(e) => muda(p, 'turno_fim', e.target.value)} />
                 </td>

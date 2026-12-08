@@ -13,7 +13,7 @@ export default function Clientes() {
       <div className="topo">
         <div><div className="sub">{clientes.length} clientes</div><h1>Clientes</h1></div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <input className="campo" style={{ border: '1px solid #E5E7EB', borderRadius: 10, padding: '10px 12px', minHeight: 44 }} placeholder="Buscar…" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <input className="campo" style={{ border: '1px solid var(--line)', borderRadius: 10, padding: '10px 12px', minHeight: 44 }} placeholder="Buscar…" value={busca} onChange={(e) => setBusca(e.target.value)} />
           <button className="btn" onClick={() => setAberto({})}>+ Novo cliente</button>
         </div>
       </div>

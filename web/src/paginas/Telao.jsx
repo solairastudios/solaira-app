@@ -32,10 +32,10 @@ export default function Telao() {
   const pct = (d) => Math.max(0, Math.min(100, ((d.getHours() + d.getMinutes() / 60) - H0) / (H1 - H0) * 100))
 
   return (
-    <div style={{ minHeight: '100vh', background: 'linear-gradient(180deg,#F7F4EF 0%,#F2F3F6 100%)', padding: '2vw 2.2vw', display: 'flex', flexDirection: 'column', gap: '1.2vw', fontSize: 'clamp(13px, 0.95vw, 22px)' }}>
+    <div style={{ minHeight: '100vh', background: '#07080A', padding: '2vw 2.2vw', display: 'flex', flexDirection: 'column', gap: '1.2vw', fontSize: 'clamp(13px, 0.95vw, 22px)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 14, textDecoration: 'none' }}>
-          <span style={{ width: '3em', height: '3em', borderRadius: '.9em', background: '#F2994A', color: '#fff', fontWeight: 900, fontSize: '1.4em', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>S</span>
+          <span style={{ width: '3em', height: '3em', borderRadius: '.9em', border: '1.5px solid var(--ink)', color: 'var(--ink)', borderRadius: '50%', fontWeight: 800, fontSize: '1.4em', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>S</span>
           <div><div style={{ fontSize: '1.7em', fontWeight: 900 }}>Solaira Studios</div><div style={{ color: '#6A7280', fontWeight: 600 }}>Planner do estúdio · todo mundo por dentro</div></div>
         </Link>
         <div style={{ display: 'flex', alignItems: 'center', gap: '1.5em' }}>
@@ -61,7 +61,7 @@ export default function Telao() {
             </div>
             <div style={{ position: 'relative' }}>
               {espacos.map((e) => (
-                <div key={e.id} style={{ display: 'flex', height: '4.4em', borderTop: '1px solid #F0EEEA' }}>
+                <div key={e.id} style={{ display: 'flex', height: '4.4em', borderTop: '1px solid var(--line2)' }}>
                   <div style={{ width: '9em', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}><b style={{ color: e.cor, fontSize: '1.1em' }}>{e.nome}</b><span style={{ color: '#6A7280', fontSize: '.8em' }}>{e.formacao_padrao || ''}</span></div>
                   <div style={{ position: 'relative', flex: 1 }}>
                     {hojeJobs.filter((j) => j.espaco_id === e.id).map((j) => {
@@ -71,7 +71,7 @@ export default function Telao() {
                       return (
                         <div key={j.id} style={{ position: 'absolute', top: '.45em', bottom: '.45em', left: l + '%', width: w + '%', borderRadius: '.7em', padding: '.4em .7em', background: tingir(e.cor, .16), border: '1px solid ' + tingir(e.cor, .5), overflow: 'hidden', zIndex: 2 }}>
                           <b style={{ display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{j.titulo}</b>
-                          <span style={{ fontSize: '.82em', color: '#4A5463' }}>{hora(j.inicio)}–{hora(j.fim)}{j.local_externo ? ' · ' + j.local_externo : ''}</span>
+                          <span style={{ fontSize: '.82em', color: 'var(--muted2)' }}>{hora(j.inicio)}–{hora(j.fim)}{j.local_externo ? ' · ' + j.local_externo : ''}</span>
                         </div>
                       )
                     })}
@@ -86,7 +86,7 @@ export default function Telao() {
             <h2 style={{ fontSize: '1.4em' }}>Próximos dias</h2>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0,1fr))', gap: '.8em' }}>
               {proximos.map(({ d, jobs: js }) => (
-                <div key={d} style={{ background: js.some((j) => j.equipe_toda) ? '#151A21' : '#F7F8FA', color: js.some((j) => j.equipe_toda) ? '#fff' : undefined, borderRadius: '1em', padding: '.9em' }}>
+                <div key={d} style={{ background: js.some((j) => j.equipe_toda) ? '#2A1E14' : 'var(--soft)', color: js.some((j) => j.equipe_toda) ? '#fff' : undefined, borderRadius: '1em', padding: '.9em' }}>
                   <div style={{ fontSize: '.8em', fontWeight: 800, letterSpacing: 1, color: js.some((j) => j.equipe_toda) ? '#F2B27A' : '#6A7280' }}>{DIAS[d.getDay()]} {d.getDate()}</div>
                   {!js.length && <div style={{ color: '#8A919C', marginTop: 6 }}>livre</div>}
                   {js.slice(0, 3).map((j) => <div key={j.id} style={{ marginTop: 6 }}><b>{j.titulo}</b><div style={{ fontSize: '.85em', opacity: .8 }}>{hora(j.inicio)}{j.equipe_toda ? ' · EQUIPE TODA' : ''}</div></div>)}
@@ -104,7 +104,7 @@ export default function Telao() {
             {ordens.map((t) => {
               const atrasada = new Date(t.prazo) < agora
               return (
-                <div key={t.id} style={{ display: 'flex', gap: '.8em', padding: '.7em 0', borderTop: '1px solid #F0EEEA' }}>
+                <div key={t.id} style={{ display: 'flex', gap: '.8em', padding: '.7em 0', borderTop: '1px solid var(--line2)' }}>
                   <span className="av" style={{ width: '2.4em', height: '2.4em', background: t.responsavel?.cor || '#9AA3AF', fontSize: '.95em' }}>{iniciais(t.responsavel?.nome || '?')}</span>
                   <div><b>{t.responsavel?.nome || 'Sem responsável'}</b><div><span className={'pill ' + (atrasada ? 'p-red' : 'p-amb')} style={{ marginRight: 6 }}>{atrasada ? 'ATRASADO' : 'HOJE'}</span>{t.titulo}</div><div style={{ color: '#6A7280', fontSize: '.85em' }}>prazo {dataCurta(t.prazo)} {hora(t.prazo)}</div></div>
                 </div>
@@ -115,7 +115,7 @@ export default function Telao() {
             <h2 style={{ fontSize: '1.4em' }}>Cartões de memória</h2>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '.6em' }}>
               {cartoes.map((c) => {
-                const s = { livre: ['#E3F6EE', '#0D5C45', 'livre'], em_uso: ['#FEF0C7', '#93370D', 'em uso'], sem_backup: ['#D92D20', '#fff', 'sem backup'], backup_conferido: ['#E3EDFF', '#1D3F8F', 'liberar'] }[c.status] || ['#eee', '#333', c.status]
+                const s = { livre: ['rgba(18,183,106,.14)', '#5FD3A8', 'livre'], em_uso: ['rgba(247,144,9,.16)', '#FDB462', 'em uso'], sem_backup: ['#D92D20', '#fff', 'sem backup'], backup_conferido: ['rgba(76,125,240,.18)', '#9DB8FF', 'liberar'] }[c.status] || ['#eee', '#333', c.status]
                 return <div key={c.id} style={{ background: s[0], color: s[1], borderRadius: '.8em', padding: '.6em', textAlign: 'center' }}><b style={{ fontSize: '1.3em' }}>{c.numero}</b><div style={{ fontSize: '.75em', fontWeight: 700 }}>{s[2]}</div></div>
               })}
             </div>

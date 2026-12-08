@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '../supabase'
 import { useDados } from '../dados'
-import { addDias, inicioSemana, MESES } from '../util'
+import { addDias, DIAS, hora, inicioSemana, MESES } from '../util'
 import Semana from '../componentes/Semana'
 import JobModal from '../componentes/JobModal'
 
@@ -38,7 +38,25 @@ export default function Agenda() {
           <button className="btn" onClick={() => setAberto({})}>+ Novo job</button>
         </div>
       </div>
-      <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 12.5, fontWeight: 600, color: '#4A5463' }}>
+      <div className="ev-lista">
+        {!(jobs || []).length && <div className="vazio">Nenhum evento nesta semana. Clique num horário do calendário para agendar.</div>}
+        {(jobs || []).map((j) => {
+          const d = new Date(j.inicio)
+          const esp = base.espacos.find((e) => e.id === j.espaco_id)
+          return (
+            <button key={j.id} className="ev-card" onClick={() => setAberto(j)} style={{ borderLeft: `3px solid ${esp?.cor || '#D9488A'}` }}>
+              <div className="ev-data"><small>{DIAS[d.getDay()]}</small><b>{d.getDate()}</b></div>
+              <div style={{ minWidth: 0 }}>
+                <b style={{ fontSize: 15 }}>{j.titulo}</b>
+                <div className="sub">{j.montagem_inicio ? `montagem ${hora(j.montagem_inicio)} · ` : ''}{hora(j.inicio)}–{hora(j.fim)}</div>
+                <div className="sub">{j.local_externo || esp?.nome}</div>
+                {j.equipe_toda && <span className="pill" style={{ background: '#D9488A', color: '#fff', marginTop: 6 }}>EQUIPE TODA</span>}
+              </div>
+            </button>
+          )
+        })}
+      </div>
+      <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 12.5, fontWeight: 600, color: 'var(--muted2)' }}>
         {base.espacos.map((e) => <span key={e.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><i style={{ width: 11, height: 11, borderRadius: 3, background: e.cor }} />{e.nome}</span>)}
         <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><i style={{ width: 11, height: 11, borderRadius: 3, background: '#E8C547' }} />Rotina</span>
       </div>
