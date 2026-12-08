@@ -4,7 +4,7 @@ import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { useSessao } from '../sessao'
 import { addDias, dataCurta, dataLonga, DIAS, hora, iniciais } from '../util'
-import JobModal from '../componentes/JobModal'
+import JobModal, { APOIO } from '../componentes/JobModal'
 import Checklist from '../componentes/Checklist'
 import { useOnline } from '../componentes/Online'
 import { useBase } from './Agenda'
@@ -37,8 +37,12 @@ export default function Inicio() {
   const minhas = useDados(() => supabase.from('tarefas').select('*').eq('responsavel_id', perfil.id).in('status', ['a_fazer', 'fazendo', 'aguardando']).order('prazo', { nullsFirst: false }).limit(6), ['tarefas'], [perfil.id]).dados || []
 
   const trabalho = jobs.filter((j) => j.tipo !== 'pessoal')
-  const hojeJobs = trabalho.filter((j) => new Date(j.inicio) < amanha)
-  const destaque = hojeJobs[0] || trabalho[0]
+  const grande = (j) => j.destaque || j.equipe_toda || j.espacos?.tipo === 'externo' || ['podcast', 'evento_externo', 'transmissao'].includes(j.tipo)
+  const hojeJobs = trabalho.filter((j) => new Date(j.inicio) < amanha).sort((x, y) => grande(y) - grande(x))
+  const destaque = hojeJobs[0] || trabalho.find(grande) || trabalho[0]
+  const camarim = base.espacos.find((e) => /camarim/i.test(e.nome))
+  const camarimOcupado = destaque && camarim && jobs.find((j) => j.id !== destaque.id && j.espaco_id === camarim.id && new Date(j.inicio) < new Date(destaque.fim) && new Date(j.fim) > new Date(destaque.montagem_inicio || destaque.inicio))
+  const mostraApoio = destaque && (destaque.espacos?.tipo === 'sala' || destaque.apoio?.length)
   const eHoje = destaque && new Date(destaque.inicio) < amanha
   const separar = destaque?.tarefas?.filter((t) => /separar/i.test(t.titulo)).sort((a, b) => a.prazo?.localeCompare(b.prazo))[0]
   const salas = base.espacos.filter((e) => e.tipo === 'sala' && !e.nome.startsWith('Estúdio inteiro'))
@@ -78,6 +82,7 @@ export default function Inicio() {
           <div style={{ padding: '24px 26px', background: `linear-gradient(120deg, ${(destaque.espacos?.cor || '#D9488A')}24, transparent 60%)` }}>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <span className="pill" style={{ background: destaque.espacos?.cor || '#D9488A', color: '#fff' }}>{(destaque.espacos?.tipo === 'externo' ? 'EXTERNO' : destaque.espacos?.nome || '').toUpperCase()} · {eHoje ? 'HOJE' : `${DIAS[new Date(destaque.inicio).getDay()]} ${new Date(destaque.inicio).getDate()}`}</span>
+              {grande(destaque) && <span className="pill" style={{ background: '#F4F2EE', color: '#0B0C0E' }}>★ DESTAQUE</span>}
               {destaque.equipe_toda && <span className="pill" style={{ background: 'rgba(255,255,255,.1)', color: '#fff' }}>EQUIPE TODA</span>}
               {destaque.status === 'aguardando_aprovacao' && <span className="pill p-amb">AGUARDANDO APROVAÇÃO</span>}
             </div>
@@ -89,7 +94,15 @@ export default function Inicio() {
               <Hora rot={eHoje ? 'EVENTO' : 'INÍCIO'} h={hora(destaque.inicio)} forte />
               <Hora rot="FIM" h={hora(destaque.fim)} />
             </div>
-            {hojeJobs.length > 1 && <div className="sub" style={{ marginTop: 14 }}>Também hoje: {hojeJobs.slice(1).map((j) => <button key={j.id} className="pill p-gry" style={{ border: 0, cursor: 'pointer', font: 'inherit', fontSize: 12, marginRight: 6 }} onClick={() => setAberto(j)}>{j.titulo} · {hora(j.inicio)}</button>)}</div>}
+            {mostraApoio && (
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 16 }}>
+                <span className="sub" style={{ fontWeight: 700, letterSpacing: 1 }}>APOIO</span>
+                {destaque.espacos?.tipo === 'sala' && camarim && <span className={'pill ' + (camarimOcupado ? 'p-red' : 'p-grn')}>Camarim {camarimOcupado ? `ocupado · ${camarimOcupado.titulo}` : 'livre'}</span>}
+                {(destaque.apoio || []).map((k) => <span key={k} className="pill p-blu">{APOIO[k] || k}</span>)}
+                {!destaque.apoio?.length && <button className="pill p-gry" style={{ border: 0, cursor: 'pointer', font: 'inherit', fontSize: 12 }} onClick={() => setAberto(destaque)}>+ café, coffee break…</button>}
+              </div>
+            )}
+            {hojeJobs.length > 1 && <div className="sub" style={{ marginTop: 14 }}>Também hoje: {hojeJobs.slice(1).map((j) => <button key={j.id} className="pill p-gry" style={{ border: 0, cursor: 'pointer', font: 'inherit', fontSize: 12, marginRight: 6 }} onClick={() => setAberto(j)}>{grande(j) ? '★ ' : ''}{j.titulo} · {hora(j.inicio)}</button>)}</div>}
           </div>
           <div className="hero-lado" style={{ padding: '22px 24px' }}>
             <Checklist jobId={destaque.id} compacto />
@@ -124,6 +137,7 @@ export default function Inicio() {
               <button key={j.id} className="linha" onClick={() => setAberto(j)} style={{ all: 'unset', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, padding: '9px 0', borderTop: '1px solid var(--line2)', width: '100%' }}>
                 <b style={{ width: 62, fontSize: 13 }}>{DIAS[d.getDay()]} {d.getDate()}</b>
                 <span style={{ flex: 1, color: j.tipo === 'pessoal' ? 'var(--muted)' : undefined }}>{j.titulo}{j.tipo === 'pessoal' ? ' · pessoal' : ''}</span>
+                {j.tipo !== 'pessoal' && grande(j) && <span className="pill" style={{ background: '#F4F2EE', color: '#0B0C0E' }}>★</span>}
                 {j.equipe_toda && <span className="pill" style={{ background: '#D9488A', color: '#fff' }}>EQUIPE</span>}
               </button>
             )

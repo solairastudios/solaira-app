@@ -194,3 +194,4 @@ button, input, select, textarea { font: inherit; }
 .hero { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
 .hero-lado { border-left: 1px solid var(--line); }
 @media (max-width: 900px) { .hero { grid-template-columns: 1fr; } .hero-lado { border-left: 0; border-top: 1px solid var(--line); } }
+.previa-barra { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; width: min(794px, 100%); background: var(--card); border: 1px solid var(--line); border-radius: 0 0 14px 14px; padding: 10px 12px; }

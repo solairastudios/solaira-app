@@ -5,6 +5,9 @@ import { paraInput, TIPOS_JOB } from '../util'
 import { useSessao } from '../sessao'
 import Checklist from './Checklist'
 
+export const APOIO = { camarim: 'Camarim pronto', cafe: 'Café', coffee_break: 'Coffee break', agua: 'Água', recepcao: 'Recepção do cliente' }
+const GRANDES = ['podcast', 'evento_externo', 'transmissao']
+
 export default function JobModal({ job, espacos = [], clientes = [], pessoas = [], onFechar }) {
   const { admin, perfil } = useSessao()
   const novo = !job?.id
@@ -24,6 +27,8 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     necessidades: job?.necessidades || '',
     observacoes: job?.observacoes || '',
     responsavel_backup: job?.responsavel_backup || '',
+    destaque: job?.destaque || false,
+    apoio: job?.apoio || [],
   })
   const [equipe, setEquipe] = useState(job?.job_equipe?.map((e) => e.perfil_id) || [])
   const [contatos, setContatos] = useState([])
@@ -51,7 +56,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
   const aguardando = job?.status === 'aguardando_aprovacao'
   function escolherOnde(t) {
     const alvo = t === 'sala' ? (salas.find((e) => e.id === f.espaco_id) || salas[0]) : espacos.find((e) => e.tipo === t)
-    setF({ ...f, espaco_id: alvo?.id || '', tipo: t === 'pessoal' ? 'pessoal' : (f.tipo === 'pessoal' ? 'outro' : f.tipo) })
+    setF({ ...f, destaque: t === 'externo' ? true : f.destaque, espaco_id: alvo?.id || '', tipo: t === 'pessoal' ? 'pessoal' : (f.tipo === 'pessoal' ? 'outro' : f.tipo) })
   }
 
   async function salvar(e) {
@@ -103,6 +108,11 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
       await supabase.from('cartoes').update({ status, job_id: salvo.id, camera: u.camera, conteudo: salvo.titulo, responsavel_id: u.responsavel_id || null, atualizado_em: new Date().toISOString() }).eq('id', u.cartao_id)
     }
     if (novo && !pessoal) await gerarRotinas(salvo)
+    if (!pessoal && f.apoio.length) {
+      const { data: ja } = await supabase.from('checklist_itens').select('texto').eq('job_id', salvo.id).eq('grupo', 'Recepção e apoio')
+      const faltam = f.apoio.map((k) => APOIO[k]).filter((t) => !(ja || []).some((x) => x.texto === t))
+      if (faltam.length) await supabase.from('checklist_itens').insert(faltam.map((texto, k) => ({ job_id: salvo.id, grupo: 'Recepção e apoio', texto, ordem: 100 + k })))
+    }
 
     // repetição: cria as próximas ocorrências
     if (novo && rep.tipo && rep.ate) {
@@ -158,7 +168,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
             <input required value={f.titulo} onChange={muda('titulo')} placeholder="Ex.: Podcast Carlitos ep. 13" />
           </label>
           <label className="campo">Tipo
-            <select value={f.tipo} onChange={muda('tipo')}>{Object.entries(TIPOS_JOB).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+            <select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value, destaque: GRANDES.includes(e.target.value) ? true : f.destaque })}>{Object.entries(TIPOS_JOB).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
           </label>
           <label className="campo">Cliente
             <select value={f.cliente_id} onChange={(e) => setF({ ...f, cliente_id: e.target.value, contato_id: '' })}><option value="">—</option>{clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select>
@@ -205,6 +215,15 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
           <label className="campo" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <input type="checkbox" checked={f.equipe_toda} onChange={muda('equipe_toda')} style={{ minHeight: 0, width: 18, height: 18 }} /> Equipe toda
           </label>
+          {!pessoal && <label className="campo" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, gridColumn: '1 / -1' }}>
+            <input type="checkbox" checked={f.destaque} onChange={muda('destaque')} style={{ minHeight: 0, width: 18, height: 18 }} /> <span><b>Em destaque no dashboard</b> <span className="sub">· externo, podcast ou gravação grande que pede mais cuidado</span></span>
+          </label>}
+          {!pessoal && <div className="campo" style={{ gridColumn: '1 / -1' }}>Recepção e apoio
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {Object.entries(APOIO).map(([k, v]) => { const on = f.apoio.includes(k); return <button type="button" key={k} className={'btn peq ' + (on ? '' : 'sec')} onClick={() => setF({ ...f, apoio: on ? f.apoio.filter((x) => x !== k) : [...f.apoio, k] })}>{v}</button> })}
+            </div>
+            <span className="sub">Vira item no checklist do evento e aparece no dashboard.</span>
+          </div>}
         </div>
         <div className="campo">Equipe escalada
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
