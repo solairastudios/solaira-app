@@ -1,0 +1,2 @@
+-- Pré-liberação por nome (ver migração aplicada "convites_por_nome" no projeto Solaira Hub)
+-- Rafaela Alberton e Débora Alberton: Gestão · Camila Alberton, Summer Nascimento, Gustavo Malachini: Equipe
