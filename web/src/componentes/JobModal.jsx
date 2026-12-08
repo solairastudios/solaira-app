@@ -35,7 +35,15 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState('')
   const muda = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
-  const externo = espacos.find((e) => e.id === f.espaco_id)?.tipo === 'externo'
+  const tipoEspaco = espacos.find((e) => e.id === f.espaco_id)?.tipo || 'sala'
+  const externo = tipoEspaco === 'externo'
+  const pessoal = tipoEspaco === 'pessoal' || f.tipo === 'pessoal'
+  const salas = espacos.filter((e) => e.tipo === 'sala')
+  const [rep, setRep] = useState({ tipo: '', ate: '' })
+  function escolherOnde(t) {
+    const alvo = t === 'sala' ? (salas.find((e) => e.id === f.espaco_id) || salas[0]) : espacos.find((e) => e.tipo === t)
+    setF({ ...f, espaco_id: alvo?.id || '', tipo: t === 'pessoal' ? 'pessoal' : (f.tipo === 'pessoal' ? 'outro' : f.tipo) })
+  }
 
   async function salvar(e) {
     e.preventDefault()
@@ -54,7 +62,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     if (new Date(dados.fim) <= new Date(dados.inicio)) { setErro('O fim precisa ser depois do início.'); setSalvando(false); return }
 
     // conflito de sala
-    if (!externo && dados.espaco_id) {
+    if (tipoEspaco === 'sala' && dados.espaco_id) {
       let q = supabase.from('jobs').select('id,titulo').eq('espaco_id', dados.espaco_id).neq('status', 'cancelado')
         .lt('inicio', dados.fim).gt('fim', dados.inicio)
       if (!novo) q = q.neq('id', job.id)
@@ -78,7 +86,28 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
       const status = atual?.status === 'sem_backup' && atual.job_id === salvo.id ? 'sem_backup' : 'em_uso'
       await supabase.from('cartoes').update({ status, job_id: salvo.id, camera: u.camera, conteudo: salvo.titulo, responsavel_id: u.responsavel_id || null, atualizado_em: new Date().toISOString() }).eq('id', u.cartao_id)
     }
-    if (novo) await gerarRotinas(salvo)
+    if (novo && !pessoal) await gerarRotinas(salvo)
+
+    // repetição: cria as próximas ocorrências
+    if (novo && rep.tipo && rep.ate) {
+      const limite = new Date(rep.ate + 'T23:59')
+      const serie = crypto.randomUUID()
+      await supabase.from('jobs').update({ serie_id: serie, repeticao: rep.tipo }).eq('id', salvo.id)
+      const passo = (d, n) => { const x = new Date(d); if (rep.tipo === 'mensal') x.setMonth(x.getMonth() + n); else x.setDate(x.getDate() + n * (rep.tipo === 'quinzenal' ? 14 : 7)); return x }
+      const copias = []
+      for (let n = 1; n <= 104; n++) {
+        const ini = passo(dados.inicio, n)
+        if (ini > limite) break
+        copias.push({ ...dados, inicio: ini.toISOString(), fim: passo(dados.fim, n).toISOString(), montagem_inicio: dados.montagem_inicio ? passo(dados.montagem_inicio, n).toISOString() : null, serie_id: serie, repeticao: rep.tipo })
+      }
+      if (copias.length) {
+        const { data: criados } = await supabase.from('jobs').insert(copias).select()
+        for (const c of criados || []) {
+          if (equipe.length) await supabase.from('job_equipe').insert(equipe.map((p) => ({ job_id: c.id, perfil_id: p })))
+          if (!pessoal) await gerarRotinas(c)
+        }
+      }
+    }
     onFechar(true)
   }
 
@@ -91,7 +120,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
   return (
     <div className="modal-fundo" onClick={() => onFechar(false)}>
       <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={salvar}>
-        <h2>{novo ? 'Novo job' : 'Editar job'}</h2>
+        <h2>{novo ? 'Novo agendamento' : 'Editar agendamento'}</h2>
         <div className="form">
           <label className="campo" style={{ gridColumn: '1 / -1' }}>Título
             <input required value={f.titulo} onChange={muda('titulo')} placeholder="Ex.: Podcast Carlitos ep. 13" />
@@ -102,13 +131,28 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
           <label className="campo">Cliente
             <select value={f.cliente_id} onChange={muda('cliente_id')}><option value="">—</option>{clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select>
           </label>
-          <label className="campo">Sala ou local
-            <select value={f.espaco_id} onChange={muda('espaco_id')}>{espacos.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select>
-          </label>
+          <div className="campo" style={{ gridColumn: '1 / -1' }}>Onde
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {[['sala', 'Estúdio'], ['externo', 'Externo'], ['pessoal', 'Pessoal']].map(([k, v]) => (
+                <button type="button" key={k} className={'btn peq ' + (tipoEspaco === k ? '' : 'sec')} onClick={() => escolherOnde(k)}>{v}</button>
+              ))}
+            </div>
+          </div>
+          {tipoEspaco === 'sala' && <label className="campo">Qual sala
+            <select value={f.espaco_id} onChange={muda('espaco_id')}>{salas.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select>
+          </label>}
           {externo && <label className="campo">Endereço / local externo<input value={f.local_externo} onChange={muda('local_externo')} placeholder="Ex.: Teatro Maestro Franklin" /></label>}
+          {pessoal && <label className="campo">Onde (opcional)<input value={f.local_externo} onChange={muda('local_externo')} placeholder="Ex.: médico, escola do filho" /></label>}
           <label className="campo">Chegada / montagem (opcional)<input type="datetime-local" value={f.montagem_inicio} onChange={muda('montagem_inicio')} /></label>
           <label className="campo">Início<input type="datetime-local" required value={f.inicio} onChange={muda('inicio')} /></label>
           <label className="campo">Fim<input type="datetime-local" required value={f.fim} onChange={muda('fim')} /></label>
+          {novo && <label className="campo">Repetir
+            <select value={rep.tipo} onChange={(e) => setRep({ ...rep, tipo: e.target.value })}>
+              <option value="">Não repete</option><option value="semanal">Toda semana</option><option value="quinzenal">A cada 2 semanas</option><option value="mensal">Todo mês</option>
+            </select>
+          </label>}
+          {novo && rep.tipo && <label className="campo">Repetir até<input type="date" required value={rep.ate} onChange={(e) => setRep({ ...rep, ate: e.target.value })} /></label>}
+          {!novo && job?.repeticao && <div className="campo">Repetição<span className="pill p-blu" style={{ alignSelf: 'flex-start' }}>evento recorrente · {job.repeticao}</span></div>}
           <label className="campo">Responsável pelo backup
             <select value={f.responsavel_backup} onChange={muda('responsavel_backup')}><option value="">—</option>{pessoas.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select>
           </label>
@@ -125,7 +169,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
             {!pessoas.length && <span className="vazio">Libere a equipe em "Equipe e acessos" para escalar pessoas.</span>}
           </div>
         </div>
-        <div className="campo">Câmeras e cartões
+        {!pessoal && <div className="campo">Câmeras e cartões
           {cams.map((c, i) => {
             const opcoes = cartoes.filter((x) => x.status === 'livre' || x.job_id === job?.id || x.id === c.cartao_id)
             return (
@@ -144,7 +188,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
             )
           })}
           <button type="button" className="btn sec peq" style={{ alignSelf: 'flex-start' }} onClick={() => setCams([...cams, { camera: '', cartao_id: '', responsavel_id: '' }])}>+ Câmera / cartão</button>
-        </div>
+        </div>}
         <label className="campo">Outros equipamentos e checklist
           <textarea value={f.necessidades} onChange={muda('necessidades')} placeholder="Ex.: A6400 nº3 + 17-135, Blackmagic, laptop, 2 tripés, cartões livres" />
         </label>

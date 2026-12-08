@@ -20,7 +20,7 @@ export default function Telao() {
   const hoje0 = new Date(agora); hoje0.setHours(0, 0, 0, 0)
   const fimSemana = addDias(hoje0, 7)
   const dia0 = hoje0.toDateString()
-  const espacos = useDados(() => supabase.from('espacos').select('*').order('ordem'), ['espacos']).dados || []
+  const espacos = (useDados(() => supabase.from('espacos').select('*').order('ordem'), ['espacos']).dados || []).filter((e) => e.tipo !== 'pessoal')
   const jobs = useDados(() => supabase.from('jobs').select('*').neq('status', 'cancelado').lt('inicio', fimSemana.toISOString()).gt('fim', hoje0.toISOString()).order('inicio'), ['jobs'], [dia0]).dados || []
   const ordens = useDados(() => supabase.from('tarefas').select('*, responsavel:responsavel_id(nome,cor)').in('status', ['a_fazer', 'fazendo', 'aguardando']).lt('prazo', addDias(hoje0, 1).toISOString()).order('prazo').limit(7), ['tarefas'], [dia0]).dados || []
   const cartoes = useDados(() => supabase.from('cartoes').select('*').order('numero'), ['cartoes']).dados || []

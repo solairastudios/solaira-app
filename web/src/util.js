@@ -13,6 +13,7 @@ export const TIPOS_JOB = {
   mixagem: 'Mixagem',
   edicao: 'Edição',
   reuniao: 'Reunião',
+  pessoal: 'Pessoal',
   outro: 'Outro',
 }
 
