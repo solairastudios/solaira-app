@@ -8,10 +8,11 @@ import JobModal, { APOIO } from '../componentes/JobModal'
 import Checklist from '../componentes/Checklist'
 import { useOnline } from '../componentes/Online'
 import { useBase } from './Agenda'
+import { PosCard, usePosProducao } from '../componentes/PosProducao'
 
 export function useAlertas() {
   const cartoes = useDados(() => supabase.from('cartoes').select('*').eq('status', 'sem_backup'), ['cartoes']).dados || []
-  const atrasadas = useDados(() => supabase.from('tarefas').select('*, perfis:responsavel_id(nome)').in('status', ['a_fazer', 'fazendo', 'aguardando']).lt('prazo', new Date().toISOString()).order('prazo'), ['tarefas']).dados || []
+  const atrasadas = (useDados(() => supabase.from('tarefas').select('*, perfis:responsavel_id(nome), bloqueio:depende_de(status)').in('status', ['a_fazer', 'fazendo', 'aguardando']).lt('prazo', new Date().toISOString()).order('prazo'), ['tarefas']).dados || []).filter((t) => !t.bloqueio || t.bloqueio.status === 'feita')
   const materiais = useDados(() => supabase.from('materiais').select('*').eq('status', 'pendente'), ['materiais']).dados || []
   const alertas = [
     ...cartoes.map((c) => ({ tag: 'NÃO FORMATAR', titulo: `Cartão ${c.numero} com material sem backup${c.conteudo ? ' · ' + c.conteudo : ''}`, sub: 'Bloqueado até cópia no HD + Drive e conferência de uma 2ª pessoa' })),
@@ -34,7 +35,11 @@ export default function Inicio() {
   const emUso = useDados(() => supabase.from('cartoes').select('numero,status,responsavel:responsavel_id(nome)').neq('status', 'livre').order('numero'), ['cartoes']).dados || []
   const fora = useDados(() => supabase.from('equipamentos').select('nome,fora_destino').eq('situacao', 'fora'), ['equipamentos']).dados || []
   const orcs = useDados(() => gestao ? supabase.from('orcamentos').select('pedido_em').in('status', ['pedido', 'montando']).order('pedido_em') : Promise.resolve({ data: [] }), ['orcamentos'], [gestao]).dados || []
-  const minhas = useDados(() => supabase.from('tarefas').select('*').eq('responsavel_id', perfil.id).in('status', ['a_fazer', 'fazendo', 'aguardando']).order('prazo', { nullsFirst: false }).limit(6), ['tarefas'], [perfil.id]).dados || []
+  const minhasTodas = (useDados(() => supabase.from('tarefas').select('*, bloqueio:depende_de(status)').eq('responsavel_id', perfil.id).in('status', ['a_fazer', 'fazendo', 'aguardando']).order('prazo', { nullsFirst: false }), ['tarefas'], [perfil.id]).dados || []).filter((t) => !t.bloqueio || t.bloqueio.status === 'feita')
+  const minhas = minhasTodas.slice(0, 5)
+  const minhasAtrasadas = minhasTodas.filter((t) => t.prazo && new Date(t.prazo) < new Date()).length
+  const minhasHoje = minhasTodas.filter((t) => t.prazo && new Date(t.prazo) < amanha).length
+  const pos = usePosProducao().filter((g) => g.aberta)
 
   const trabalho = jobs.filter((j) => j.tipo !== 'pessoal')
   const grande = (j) => j.destaque || j.equipe_toda || j.espacos?.tipo === 'externo' || ['podcast', 'evento_externo', 'transmissao'].includes(j.tipo)
@@ -145,12 +150,13 @@ export default function Inicio() {
         </div>
         <div className="card">
           <h2 className="rotulo">Minhas ordens do dia</h2>
+          {!!minhasTodas.length && <div className="sub" style={{ marginBottom: 6 }}>{perfil.nome?.split(' ')[0]}, {minhasHoje ? `${minhasHoje} pra hoje` : 'nada vence hoje'}{minhasAtrasadas ? ` · ${minhasAtrasadas} atrasada${minhasAtrasadas > 1 ? 's' : ''}` : ''}{minhasTodas.length > 5 ? ` · mostrando as 5 mais urgentes de ${minhasTodas.length}` : ''}</div>}
           {!minhas.length && <div className="vazio">Nada pendente com você.</div>}
           {minhas.map((t) => {
             const atrasada = t.prazo && new Date(t.prazo) < new Date()
             return (
               <div className="linha" key={t.id}>
-                {t.prazo && <span className={'pill ' + (atrasada ? 'p-red' : 'p-amb')}>{hora(t.prazo)}</span>}
+                {t.prazo && <span className={'pill ' + (atrasada ? 'p-red' : new Date(t.prazo) < amanha ? 'p-amb' : 'p-gry')}>{new Date(t.prazo) < amanha && !atrasada ? hora(t.prazo) : atrasada ? 'atrasada' : `${DIAS[new Date(t.prazo).getDay()]} ${new Date(t.prazo).getDate()}`}</span>}
                 <span style={{ flex: 1, fontSize: 13.5 }}>{t.titulo}</span>
                 <button className="btn sec peq" onClick={() => concluir(t)} aria-label="Marcar como feita">✓</button>
               </div>
@@ -159,6 +165,15 @@ export default function Inicio() {
           <Link to="/tarefas" className="sub" style={{ display: 'block', marginTop: 8 }}>Ver todas as tarefas</Link>
         </div>
       </div>
+      {!!pos.length && (
+        <div className="card">
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
+            <h2 className="rotulo">Pós-produção</h2>
+            <Link to="/pos-producao" className="sub">Ver tudo ({pos.length})</Link>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>{pos.slice(0, 3).map((g) => <PosCard key={g.job.id} g={g} compacto />)}</div>
+        </div>
+      )}
       {aberto && <JobModal job={aberto} {...base} onFechar={() => setAberto(null)} />}
     </>
   )

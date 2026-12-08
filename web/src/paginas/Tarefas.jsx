@@ -4,7 +4,7 @@ import { useDados } from '../dados'
 import { dataCurta, hora, paraInput } from '../util'
 import { useBase } from './Agenda'
 
-const CATEGORIAS = { geral: 'Geral', job: 'Job', backup: 'Backup', montagem: 'Montagem', manutencao: 'Manutenção', limpeza: 'Limpeza', social: 'Social media', cobranca: 'Cobrança' }
+const CATEGORIAS = { geral: 'Geral', job: 'Job', backup: 'Backup', edicao: 'Edição', entrega: 'Entrega ao cliente', montagem: 'Montagem', manutencao: 'Manutenção', limpeza: 'Limpeza', social: 'Social media', cobranca: 'Cobrança' }
 
 export default function Tarefas() {
   const { pessoas } = useBase()
