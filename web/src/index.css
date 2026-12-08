@@ -189,3 +189,8 @@ button, input, select, textarea { font: inherit; }
 .ev-data { width: 54px; flex-shrink: 0; text-align: center; border-radius: 12px; background: var(--soft); padding: 8px 0; }
 .ev-data b { display: block; font-size: 22px; line-height: 1; }
 .ev-data small { font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--muted); }
+
+.rotulo { font-size: 12.5px !important; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; }
+.hero { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+.hero-lado { border-left: 1px solid var(--line); }
+@media (max-width: 900px) { .hero { grid-template-columns: 1fr; } .hero-lado { border-left: 0; border-top: 1px solid var(--line); } }
