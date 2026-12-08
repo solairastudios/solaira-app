@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 import { gerarRotinas } from '../dados'
 import { paraInput, TIPOS_JOB } from '../util'
@@ -22,6 +22,14 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     responsavel_backup: job?.responsavel_backup || '',
   })
   const [equipe, setEquipe] = useState(job?.job_equipe?.map((e) => e.perfil_id) || [])
+  const [cams, setCams] = useState([])
+  const [cartoes, setCartoes] = useState([])
+  useEffect(() => {
+    supabase.from('cartoes').select('*').order('numero').then(({ data }) => {
+      setCartoes(data || [])
+      if (job?.id) setCams((data || []).filter((c) => c.job_id === job.id && c.status !== 'livre').map((c) => ({ cartao_id: c.id, camera: c.camera || '', responsavel_id: c.responsavel_id || '' })))
+    })
+  }, [job?.id])
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState('')
   const muda = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
@@ -38,6 +46,8 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
       inicio: new Date(f.inicio).toISOString(),
       fim: new Date(f.fim).toISOString(),
     }
+    const bloqueado = cams.map((c) => cartoes.find((x) => x.id === c.cartao_id)).find((x) => x && x.status === 'sem_backup' && x.job_id !== job?.id)
+    if (bloqueado) { setErro(`O cartão ${bloqueado.numero} tem material sem backup (${bloqueado.conteudo || ''}). Faça o backup antes de usar.`); setSalvando(false); return }
     if (new Date(dados.fim) <= new Date(dados.inicio)) { setErro('O fim precisa ser depois do início.'); setSalvando(false); return }
 
     // conflito de sala
@@ -56,6 +66,15 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     const salvo = r.data
     await supabase.from('job_equipe').delete().eq('job_id', salvo.id)
     if (equipe.length) await supabase.from('job_equipe').insert(equipe.map((p) => ({ job_id: salvo.id, perfil_id: p })))
+    // câmeras e cartões
+    const usados = cams.filter((c) => c.cartao_id)
+    const antes = cartoes.filter((c) => c.job_id === salvo.id && c.status === 'em_uso' && !usados.some((u) => u.cartao_id === c.id))
+    for (const c of antes) await supabase.from('cartoes').update({ status: 'livre', job_id: null, camera: null, conteudo: null, responsavel_id: null }).eq('id', c.id)
+    for (const u of usados) {
+      const atual = cartoes.find((c) => c.id === u.cartao_id)
+      const status = atual?.status === 'sem_backup' && atual.job_id === salvo.id ? 'sem_backup' : 'em_uso'
+      await supabase.from('cartoes').update({ status, job_id: salvo.id, camera: u.camera, conteudo: salvo.titulo, responsavel_id: u.responsavel_id || null, atualizado_em: new Date().toISOString() }).eq('id', u.cartao_id)
+    }
     if (novo) await gerarRotinas(salvo)
     onFechar(true)
   }
@@ -102,7 +121,27 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
             {!pessoas.length && <span className="vazio">Libere a equipe em "Equipe e acessos" para escalar pessoas.</span>}
           </div>
         </div>
-        <label className="campo">O que precisa (checklist, equipamentos, formação da sala)
+        <div className="campo">Câmeras e cartões
+          {cams.map((c, i) => {
+            const opcoes = cartoes.filter((x) => x.status === 'livre' || x.job_id === job?.id || x.id === c.cartao_id)
+            return (
+              <div key={i} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,2fr) minmax(0,1fr) minmax(0,1.3fr) auto', gap: 8 }}>
+                <input placeholder="Câmera e lente (ex.: A6400 · 18-135)" value={c.camera} onChange={(e) => setCams(cams.map((x, j) => j === i ? { ...x, camera: e.target.value } : x))} style={{ border: '1px solid #E5E7EB', borderRadius: 10, padding: '10px 12px' }} />
+                <select value={c.cartao_id} onChange={(e) => setCams(cams.map((x, j) => j === i ? { ...x, cartao_id: e.target.value } : x))} style={{ border: '1px solid #E5E7EB', borderRadius: 10, padding: '10px 8px' }} aria-label="Cartão">
+                  <option value="">Cartão…</option>
+                  {opcoes.map((x) => <option key={x.id} value={x.id}>{x.numero}{x.status === 'sem_backup' ? ' (sem backup!)' : ''}</option>)}
+                </select>
+                <select value={c.responsavel_id} onChange={(e) => setCams(cams.map((x, j) => j === i ? { ...x, responsavel_id: e.target.value } : x))} style={{ border: '1px solid #E5E7EB', borderRadius: 10, padding: '10px 8px' }} aria-label="Quem opera">
+                  <option value="">Quem opera…</option>
+                  {pessoas.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+                </select>
+                <button type="button" className="btn sec peq" onClick={() => setCams(cams.filter((_, j) => j !== i))} aria-label="Remover câmera">×</button>
+              </div>
+            )
+          })}
+          <button type="button" className="btn sec peq" style={{ alignSelf: 'flex-start' }} onClick={() => setCams([...cams, { camera: '', cartao_id: '', responsavel_id: '' }])}>+ Câmera / cartão</button>
+        </div>
+        <label className="campo">Outros equipamentos e checklist
           <textarea value={f.necessidades} onChange={muda('necessidades')} placeholder="Ex.: A6400 nº3 + 17-135, Blackmagic, laptop, 2 tripés, cartões livres" />
         </label>
         <label className="campo">Observações<textarea value={f.observacoes} onChange={muda('observacoes')} /></label>
