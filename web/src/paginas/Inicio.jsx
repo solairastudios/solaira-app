@@ -21,7 +21,7 @@ export function useAlertas() {
 }
 
 export default function Inicio() {
-  const { perfil, gestao } = useSessao()
+  const { perfil, gestao, admin } = useSessao()
   const [aberto, setAberto] = useState(null)
   const [i, setI] = useState(0)
   const inicio = inicioSemana()
@@ -57,6 +57,7 @@ export default function Inicio() {
         </div>
       )}
 
+      {admin && <Aprovar onJob={setAberto} />}
       <Hoje onJob={setAberto} />
 
       <div className="kpis">
@@ -103,5 +104,17 @@ export default function Inicio() {
       </div>
       {aberto && <JobModal job={aberto} {...base} onFechar={() => setAberto(null)} />}
     </>
+  )
+}
+
+function Aprovar({ onJob }) {
+  const pend = useDados(() => supabase.from('jobs').select('*, job_equipe(perfil_id)').eq('status', 'aguardando_aprovacao').order('inicio'), ['jobs']).dados || []
+  if (!pend.length) return null
+  return (
+    <div className="alerta" style={{ background: '#B54708' }}>
+      <span className="tag" style={{ color: '#B54708' }}>APROVAR</span>
+      <div style={{ flex: 1 }}><b>{pend.length} agendamento(s) com o estúdio inteiro esperando sua aprovação</b><div style={{ fontSize: 13, opacity: .9 }}>{pend.map((j) => `${j.titulo} (${new Date(j.inicio).toLocaleDateString('pt-BR')})`).join(' · ')}</div></div>
+      <button className="btn peq" style={{ background: '#fff', color: '#B54708' }} onClick={() => onJob(pend[0])}>Ver</button>
+    </div>
   )
 }

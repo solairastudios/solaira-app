@@ -55,6 +55,7 @@ export default function Semana({ inicio, jobs = [], tarefas = [], espacos = [], 
                     <b>{j.titulo}</b>
                     <span style={{ color: 'var(--muted2)' }}>{hora(j.inicio)} · {j.local_externo || nomeDe(j.espaco_id)}</span>
                     {j.equipe_toda && <div><span className="pill" style={{ background: '#D9488A', color: '#fff', marginTop: 3 }}>EQUIPE TODA</span></div>}
+                    {j.status === 'aguardando_aprovacao' && <div><span className="pill p-amb" style={{ marginTop: 3 }}>AGUARDANDO APROVAÇÃO</span></div>}
                   </div>
                 </Fragment>)
               })}
