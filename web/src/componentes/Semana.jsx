@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { addDias, DIAS, hora, mesmoDia } from '../util'
 
 const H0 = 7, H1 = 23, PX = 36 // 07h às 23h, 36px por hora
@@ -46,14 +47,16 @@ export default function Semana({ inicio, jobs = [], tarefas = [], espacos = [], 
                 const top = mesmoDia(ini, d) ? pos(ini) : 0
                 const bot = mesmoDia(fim, d) ? pos(fim) : altura
                 const cor = corDe(j.espaco_id)
-                return (
+                const mont = j.montagem_inicio && mesmoDia(new Date(j.montagem_inicio), d) ? new Date(j.montagem_inicio) : null
+                return (<Fragment key={j.id}>
+                  {mont && mont < ini && <div key={j.id + 'm'} className="ev" style={{ top: pos(mont), height: Math.max(20, top - pos(mont) - 2), background: tingir(cor, .06), borderColor: tingir(cor, .55), borderStyle: 'dashed', color: '#4A5463' }}><b>Montagem · {hora(mont)}</b></div>}
                   <div key={j.id} className="ev" onClick={(e) => { e.stopPropagation(); onJob?.(j) }}
                     style={{ top, height: Math.max(22, bot - top - 2), background: tingir(cor, .14), borderColor: tingir(cor, .55), color: '#191D23' }}>
                     <b>{j.titulo}</b>
                     <span style={{ color: '#4A5463' }}>{hora(j.inicio)} · {j.local_externo || nomeDe(j.espaco_id)}</span>
                     {j.equipe_toda && <div><span className="pill" style={{ background: '#D9488A', color: '#fff', marginTop: 3 }}>EQUIPE TODA</span></div>}
                   </div>
-                )
+                </Fragment>)
               })}
               {tarefasDia.map((t) => (
                 <div key={t.id} className="ev" style={{ top: pos(new Date(t.prazo)), height: 22, color: '#5E4706', borderColor: '#D9B23A', borderStyle: 'dashed', background: 'repeating-linear-gradient(135deg,#FFF6D6 0 7px,#FDEDB5 7px 14px)' }}>

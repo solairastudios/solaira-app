@@ -6,6 +6,7 @@ import { useSessao } from '../sessao'
 import { addDias, dataCurta, dataLonga, hora, iniciais, inicioSemana } from '../util'
 import Semana from '../componentes/Semana'
 import JobModal from '../componentes/JobModal'
+import Hoje from '../componentes/Hoje'
 import { useBase } from './Agenda'
 
 export function useAlertas() {
@@ -55,6 +56,8 @@ export default function Inicio() {
           {alertas.length > 1 && <button className="btn peq" style={{ background: '#fff', color: '#B42318' }} onClick={() => setI(i + 1)}>{(i % alertas.length) + 1} de {alertas.length} ›</button>}
         </div>
       )}
+
+      <Hoje onJob={setAberto} />
 
       <div className="kpis">
         <div className="card kpi"><span>Jobs na semana</span><b>{jobs.length}</b><small>{jobs.filter((j) => j.equipe_toda).length} com a equipe toda</small></div>

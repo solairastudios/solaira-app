@@ -16,6 +16,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     local_externo: job?.local_externo || '',
     inicio: paraInput(job?.inicio || agora),
     fim: paraInput(job?.fim || new Date(agora.getTime() + 3 * 3600000)),
+    montagem_inicio: job?.montagem_inicio ? paraInput(job.montagem_inicio) : '',
     equipe_toda: job?.equipe_toda || false,
     necessidades: job?.necessidades || '',
     observacoes: job?.observacoes || '',
@@ -45,6 +46,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
       responsavel_backup: f.responsavel_backup || null,
       inicio: new Date(f.inicio).toISOString(),
       fim: new Date(f.fim).toISOString(),
+      montagem_inicio: f.montagem_inicio ? new Date(f.montagem_inicio).toISOString() : null,
     }
     const bloqueado = cams.map((c) => cartoes.find((x) => x.id === c.cartao_id)).find((x) => x && x.status === 'sem_backup' && x.job_id !== job?.id)
     if (bloqueado) { setErro(`O cartão ${bloqueado.numero} tem material sem backup (${bloqueado.conteudo || ''}). Faça o backup antes de usar.`); setSalvando(false); return }
@@ -103,6 +105,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
             <select value={f.espaco_id} onChange={muda('espaco_id')}>{espacos.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select>
           </label>
           {externo && <label className="campo">Endereço / local externo<input value={f.local_externo} onChange={muda('local_externo')} placeholder="Ex.: Teatro Maestro Franklin" /></label>}
+          <label className="campo">Chegada / montagem (opcional)<input type="datetime-local" value={f.montagem_inicio} onChange={muda('montagem_inicio')} /></label>
           <label className="campo">Início<input type="datetime-local" required value={f.inicio} onChange={muda('inicio')} /></label>
           <label className="campo">Fim<input type="datetime-local" required value={f.fim} onChange={muda('fim')} /></label>
           <label className="campo">Responsável pelo backup
