@@ -7,7 +7,7 @@ function tingir(hex, a) {
   return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`
 }
 
-export default function Semana({ inicio, jobs = [], tarefas = [], espacos = [], onJob }) {
+export default function Semana({ inicio, jobs = [], tarefas = [], espacos = [], onJob, onNovo }) {
   const dias = Array.from({ length: 7 }, (_, i) => addDias(inicio, i))
   const hoje = new Date()
   const corDe = (id) => espacos.find((e) => e.id === id)?.cor || '#D9488A'
@@ -32,14 +32,22 @@ export default function Semana({ inicio, jobs = [], tarefas = [], espacos = [], 
           const doDia = jobs.filter((j) => mesmoDia(new Date(j.inicio), d) || (new Date(j.inicio) < d && new Date(j.fim) > d))
           const tarefasDia = tarefas.filter((t) => t.prazo && mesmoDia(new Date(t.prazo), d) && t.status !== 'feita' && t.status !== 'cancelada')
           return (
-            <div key={d} className={'dia' + (mesmoDia(d, hoje) ? ' hoje' : '')} style={{ height: altura }}>
+            <div key={d} className={'dia' + (mesmoDia(d, hoje) ? ' hoje' : '')} style={{ height: altura, cursor: onNovo ? 'copy' : undefined }}
+              title={onNovo ? 'Clique para agendar neste horário' : undefined}
+              onClick={(e) => {
+                if (!onNovo || e.target !== e.currentTarget) return
+                const y = e.nativeEvent.offsetY
+                const h = Math.floor(H0 + y / PX)
+                const ini = new Date(d); ini.setHours(h, 0, 0, 0)
+                onNovo(ini)
+              }}>
               {doDia.map((j) => {
                 const ini = new Date(j.inicio), fim = new Date(j.fim)
                 const top = mesmoDia(ini, d) ? pos(ini) : 0
                 const bot = mesmoDia(fim, d) ? pos(fim) : altura
                 const cor = corDe(j.espaco_id)
                 return (
-                  <div key={j.id} className="ev" onClick={() => onJob?.(j)}
+                  <div key={j.id} className="ev" onClick={(e) => { e.stopPropagation(); onJob?.(j) }}
                     style={{ top, height: Math.max(22, bot - top - 2), background: tingir(cor, .14), borderColor: tingir(cor, .55), color: '#191D23' }}>
                     <b>{j.titulo}</b>
                     <span style={{ color: '#4A5463' }}>{hora(j.inicio)} · {j.local_externo || nomeDe(j.espaco_id)}</span>

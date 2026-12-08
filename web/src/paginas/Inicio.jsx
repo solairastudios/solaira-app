@@ -20,7 +20,7 @@ export function useAlertas() {
 }
 
 export default function Inicio() {
-  const { perfil } = useSessao()
+  const { perfil, gestao } = useSessao()
   const [aberto, setAberto] = useState(null)
   const [i, setI] = useState(0)
   const inicio = inicioSemana()
@@ -43,7 +43,7 @@ export default function Inicio() {
       <div className="topo">
         <div><div className="sub">{dataLonga()}</div><h1>{saudacao}, {perfil.nome.split(' ')[0]}</h1></div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <Link className="btn sec" to="/telao" style={{ textDecoration: 'none' }}>Modo telão</Link>
+          {gestao && <Link className="btn sec" to="/telao" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>Modo telão</Link>}
           <button className="btn" onClick={() => setAberto({})}>+ Novo job</button>
         </div>
       </div>
@@ -66,7 +66,7 @@ export default function Inicio() {
       <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', alignItems: 'flex-start' }}>
         <div className="card" style={{ flex: '999 1 640px', minWidth: 0 }}>
           <h2>Esta semana</h2>
-          <Semana inicio={inicio} jobs={jobs} tarefas={tarefasSemana} espacos={base.espacos} onJob={setAberto} />
+          <Semana inicio={inicio} jobs={jobs} tarefas={tarefasSemana} espacos={base.espacos} onJob={setAberto} onNovo={(ini) => setAberto({ inicio: ini.toISOString(), fim: new Date(ini.getTime() + 2 * 3600000).toISOString() })} />
         </div>
         <div style={{ flex: '1 1 300px', display: 'flex', flexDirection: 'column', gap: 18 }}>
           <div className="card">
@@ -83,6 +83,12 @@ export default function Inicio() {
               )
             })}
             <Link to="/tarefas" className="sub" style={{ display: 'block', marginTop: 8 }}>Ver todas as tarefas</Link>
+          </div>
+          <div className="card">
+            <h2>Cartões de memória</h2>
+            {!cartoes.length && <div className="vazio">Nenhum cartão bloqueado. Tudo com backup.</div>}
+            {cartoes.map((c) => <div className="linha" key={c.id}><span className="pill p-red">{c.numero}</span><b style={{ fontSize: 13.5, flex: 1 }}>{c.conteudo || 'sem backup'}</b></div>)}
+            <Link to="/backups" className="sub" style={{ display: 'block', marginTop: 8 }}>Pegar ou devolver cartão · backups</Link>
           </div>
           <div className="card">
             <h2>Equipe</h2>

@@ -25,6 +25,7 @@ export function SessaoProvider({ children }) {
     perfil,
     carregando: sessao === undefined || (sessao && !perfil),
     admin: papel === 'admin',
+    gestao: ['financeiro', 'admin'].includes(papel),
     equipe: ['equipe', 'financeiro', 'admin', 'telao'].includes(papel),
     sair: () => supabase.auth.signOut(),
   }

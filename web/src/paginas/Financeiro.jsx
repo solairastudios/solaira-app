@@ -1,0 +1,116 @@
+import { useState } from 'react'
+import { supabase } from '../supabase'
+import { useDados } from '../dados'
+import { dataCurta, MESES } from '../util'
+import { useBase } from './Agenda'
+
+const brl = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+const TIPOS = { despesa: 'Despesa / conta', receita: 'Recebimento de cliente', pagamento_equipe: 'Pagamento da equipe' }
+const CATS = ['Conta de consumo', 'Manutenção', 'Equipamento', 'Materiais', 'Transporte', 'Salário', 'Extra de evento', 'Serviço', 'Outros']
+
+export default function Financeiro() {
+  const hoje = new Date()
+  const [mes, setMes] = useState(new Date(hoje.getFullYear(), hoje.getMonth(), 1))
+  const [aberto, setAberto] = useState(null)
+  const ini = mes.toISOString().slice(0, 10)
+  const fim = new Date(mes.getFullYear(), mes.getMonth() + 1, 1).toISOString().slice(0, 10)
+  const lanc = useDados(() => supabase.from('lancamentos').select('*, perfis:perfil_id(nome), clientes(nome)').gte('vencimento', ini).lt('vencimento', fim).order('vencimento'), ['lancamentos'], [ini]).dados || []
+  const atrasados = useDados(() => supabase.from('lancamentos').select('id').eq('status', 'a_pagar').lt('vencimento', hoje.toISOString().slice(0, 10)), ['lancamentos']).dados || []
+
+  const soma = (f) => lanc.filter(f).reduce((s, l) => s + Number(l.valor), 0)
+  const entradas = soma((l) => l.tipo === 'receita')
+  const saidas = soma((l) => l.tipo !== 'receita')
+  const aPagar = soma((l) => l.tipo !== 'receita' && l.status === 'a_pagar')
+
+  async function marcar(l) {
+    const novo = l.tipo === 'receita' ? (l.status === 'recebido' ? 'a_receber' : 'recebido') : (l.status === 'pago' ? 'a_pagar' : 'pago')
+    await supabase.from('lancamentos').update({ status: novo, pago_em: ['pago', 'recebido'].includes(novo) ? new Date().toISOString().slice(0, 10) : null }).eq('id', l.id)
+  }
+
+  return (
+    <>
+      <div className="topo">
+        <div><div className="sub">Só gestão vê esta página</div><h1>Financeiro · {MESES[mes.getMonth()]} {mes.getFullYear()}</h1></div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button className="btn sec" onClick={() => setMes(new Date(mes.getFullYear(), mes.getMonth() - 1, 1))} aria-label="Mês anterior">‹</button>
+          <button className="btn sec" onClick={() => setMes(new Date(mes.getFullYear(), mes.getMonth() + 1, 1))} aria-label="Próximo mês">›</button>
+          <button className="btn" onClick={() => setAberto({ tipo: 'despesa' })}>+ Lançamento</button>
+        </div>
+      </div>
+      {!!atrasados.length && <div className="alerta"><span className="tag">VENCIDO</span><b>{atrasados.length} conta(s) a pagar já vencida(s)</b></div>}
+      <div className="kpis">
+        <div className="card kpi"><span>Entradas do mês</span><b style={{ color: '#0E7A5F' }}>{brl(entradas)}</b></div>
+        <div className="card kpi"><span>Saídas do mês</span><b>{brl(saidas)}</b></div>
+        <div className="card kpi"><span>Ainda a pagar</span><b style={{ color: aPagar ? '#B54708' : undefined }}>{brl(aPagar)}</b></div>
+        <div className="card kpi"><span>Resultado</span><b style={{ color: entradas - saidas < 0 ? '#D92D20' : '#0E7A5F' }}>{brl(entradas - saidas)}</b></div>
+      </div>
+      <div className="card" style={{ overflowX: 'auto' }}>
+        {!lanc.length && <div className="vazio">Nenhum lançamento neste mês.</div>}
+        {!!lanc.length && (
+          <table className="tabela">
+            <thead><tr><th>Vencimento</th><th>Descrição</th><th>Tipo</th><th style={{ textAlign: 'right' }}>Valor</th><th>Status</th><th></th></tr></thead>
+            <tbody>{lanc.map((l) => {
+              const ok = ['pago', 'recebido'].includes(l.status)
+              const vencido = !ok && l.vencimento < hoje.toISOString().slice(0, 10)
+              return (
+                <tr key={l.id}>
+                  <td>{l.vencimento ? dataCurta(l.vencimento + 'T12:00') : '—'}</td>
+                  <td><b>{l.descricao}</b><div className="sub">{[l.categoria, l.perfis?.nome, l.clientes?.nome].filter(Boolean).join(' · ')}</div></td>
+                  <td><span className="pill p-gry">{TIPOS[l.tipo]}</span></td>
+                  <td style={{ textAlign: 'right', fontWeight: 700, color: l.tipo === 'receita' ? '#0E7A5F' : undefined }}>{l.tipo === 'receita' ? '+' : '−'} {brl(l.valor)}</td>
+                  <td><span className={'pill ' + (ok ? 'p-grn' : vencido ? 'p-red' : 'p-amb')}>{ok ? (l.tipo === 'receita' ? 'Recebido' : 'Pago') : vencido ? 'Vencido' : (l.tipo === 'receita' ? 'A receber' : 'A pagar')}</span></td>
+                  <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
+                    <button className="btn sec peq" onClick={() => marcar(l)}>{ok ? 'Desfazer' : l.tipo === 'receita' ? 'Recebi' : 'Paguei'}</button>{' '}
+                    <button className="btn sec peq" onClick={() => setAberto(l)}>Editar</button>
+                  </td>
+                </tr>
+              )
+            })}</tbody>
+          </table>
+        )}
+      </div>
+      <div className="sub">Dica: mande a foto da conta de luz pro Claude no chat que ele lê e lança aqui pra você.</div>
+      {aberto && <Lancamento l={aberto} onFechar={() => setAberto(null)} />}
+    </>
+  )
+}
+
+function Lancamento({ l, onFechar }) {
+  const { pessoas, clientes } = useBase()
+  const [f, setF] = useState({ tipo: l.tipo || 'despesa', categoria: l.categoria || '', descricao: l.descricao || '', valor: l.valor || '', vencimento: l.vencimento || new Date().toISOString().slice(0, 10), status: l.status || 'a_pagar', codigo_barras: l.codigo_barras || '', perfil_id: l.perfil_id || '', cliente_id: l.cliente_id || '' })
+  const muda = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  async function salvar(e) {
+    e.preventDefault()
+    const status = f.tipo === 'receita' ? (['recebido', 'a_receber'].includes(f.status) ? f.status : 'a_receber') : (['pago', 'a_pagar'].includes(f.status) ? f.status : 'a_pagar')
+    const dados = { ...f, status, valor: Number(f.valor) || 0, perfil_id: f.perfil_id || null, cliente_id: f.cliente_id || null }
+    if (l.id) await supabase.from('lancamentos').update(dados).eq('id', l.id)
+    else await supabase.from('lancamentos').insert(dados)
+    onFechar()
+  }
+  async function apagar() {
+    if (!confirm('Apagar este lançamento?')) return
+    await supabase.from('lancamentos').delete().eq('id', l.id)
+    onFechar()
+  }
+  return (
+    <div className="modal-fundo" onClick={onFechar}>
+      <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={salvar}>
+        <h2>{l.id ? 'Editar lançamento' : 'Novo lançamento'}</h2>
+        <div className="form">
+          <label className="campo">Tipo<select value={f.tipo} onChange={muda('tipo')}>{Object.entries(TIPOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+          <label className="campo">Categoria<select value={f.categoria} onChange={muda('categoria')}><option value="">—</option>{CATS.map((c) => <option key={c}>{c}</option>)}</select></label>
+          <label className="campo" style={{ gridColumn: '1 / -1' }}>Descrição<input required value={f.descricao} onChange={muda('descricao')} placeholder="Ex.: Conta de luz dezembro" /></label>
+          <label className="campo">Valor (R$)<input required type="number" step="0.01" min="0" value={f.valor} onChange={muda('valor')} /></label>
+          <label className="campo">Vencimento<input type="date" value={f.vencimento} onChange={muda('vencimento')} /></label>
+          {f.tipo === 'pagamento_equipe' && <label className="campo">Pessoa<select value={f.perfil_id} onChange={muda('perfil_id')}><option value="">—</option>{pessoas.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select></label>}
+          {f.tipo === 'receita' && <label className="campo">Cliente<select value={f.cliente_id} onChange={muda('cliente_id')}><option value="">—</option>{clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>}
+          {f.tipo === 'despesa' && <label className="campo" style={{ gridColumn: '1 / -1' }}>Código de barras<input value={f.codigo_barras} onChange={muda('codigo_barras')} /></label>}
+        </div>
+        <div className="acoes">
+          {l.id && <button type="button" className="btn sec" onClick={apagar} style={{ marginRight: 'auto', color: '#B42318' }}>Apagar</button>}
+          <button type="button" className="btn sec" onClick={onFechar}>Fechar</button><button className="btn">Salvar</button>
+        </div>
+      </form>
+    </div>
+  )
+}

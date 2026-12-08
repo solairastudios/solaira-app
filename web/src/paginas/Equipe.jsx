@@ -2,7 +2,7 @@ import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { iniciais } from '../util'
 
-const PAPEIS = { pendente: 'Pendente (sem acesso)', equipe: 'Equipe', admin: 'Administrador', telao: 'Telão (só exibição)' }
+const PAPEIS = { pendente: 'Pendente (sem acesso)', equipe: 'Equipe · dashboard e agendamentos', financeiro: 'Gestão · + orçamentos e financeiro', admin: 'Administrador · tudo', telao: 'Telão (só exibição)' }
 
 export default function Equipe() {
   const pessoas = useDados(() => supabase.from('perfis').select('*').order('criado_em'), ['perfis']).dados || []
@@ -34,7 +34,7 @@ export default function Equipe() {
           </tbody>
         </table>
       </div>
-      <div className="sub">Só administradores veem valores. Quem entra pela primeira vez fica "Pendente" até ser liberado aqui.</div>
+      <div className="sub">Equipe vê dashboard e agendamentos. Gestão (ex.: Rafa, Débora) vê também orçamentos e financeiro. Quem entra pela primeira vez fica "Pendente" até ser liberado aqui.</div>
     </>
   )
 }

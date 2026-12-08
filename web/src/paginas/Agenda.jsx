@@ -30,7 +30,7 @@ export default function Agenda() {
   return (
     <>
       <div className="topo">
-        <div><div className="sub">Agenda do estúdio</div><h1>{titulo}</h1></div>
+        <div><div className="sub">Agendamentos do estúdio</div><h1>{titulo}</h1></div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button className="btn sec" onClick={() => setInicio(addDias(inicio, -7))} aria-label="Semana anterior">‹</button>
           <button className="btn sec" onClick={() => setInicio(inicioSemana())}>Hoje</button>
@@ -43,7 +43,7 @@ export default function Agenda() {
         <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><i style={{ width: 11, height: 11, borderRadius: 3, background: '#E8C547' }} />Rotina</span>
       </div>
       <div className="card">
-        <Semana inicio={inicio} jobs={jobs || []} tarefas={tarefas || []} espacos={base.espacos} onJob={setAberto} />
+        <Semana inicio={inicio} jobs={jobs || []} tarefas={tarefas || []} espacos={base.espacos} onJob={setAberto} onNovo={(ini) => setAberto({ inicio: ini.toISOString(), fim: new Date(ini.getTime() + 2 * 3600000).toISOString() })} />
       </div>
       {aberto && <JobModal job={aberto} {...base} onFechar={() => setAberto(null)} />}
     </>
