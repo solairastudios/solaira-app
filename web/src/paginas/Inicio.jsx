@@ -33,7 +33,7 @@ export function useAlertas() {
   const campo = useDados(() => supabase.from('tarefas').select('id,titulo,descricao,criado_em').eq('categoria', 'campo').neq('status', 'feita').order('criado_em', { ascending: false }), ['tarefas']).dados || []
   const semLocal = materiais.filter((m) => !m.hd && !m.link_drive && (!m.jobs?.fim || new Date(m.jobs.fim) < new Date(Date.now() - 86400000)))
   const alertas = [
-    ...campo.map((t) => ({ tag: 'EM CAMPO', titulo: t.titulo.replace(/^Resolver em campo: /, ''), sub: `${t.descricao || ''} · ${hora(t.criado_em)}` })),
+    ...campo.map((t) => ({ tag: /^Urgente: /.test(t.titulo) ? '🚨 URGENTE · TODOS' : 'EM CAMPO', titulo: t.titulo.replace(/^(Resolver em campo|Urgente): /, ''), sub: `${t.descricao || ''} · ${hora(t.criado_em)}` })),
     ...choquesEquip,
     ...cartoes.map((c) => ({ tag: 'NÃO FORMATAR', titulo: `Cartão ${c.numero} com material sem backup${c.conteudo ? ' · ' + c.conteudo : ''}`, sub: 'Bloqueado até cópia no HD + Drive e conferência de uma 2ª pessoa' })),
     ...semLocal.map((m) => ({ tag: 'ONDE ESTÁ?', titulo: `Informar onde está: ${m.titulo}`, sub: `Qual HD ou link do Drive?${m.responsavel?.nome ? ' · ' + m.responsavel.nome : ''} · responda em Backups e cartões`, link: '/backups' })),

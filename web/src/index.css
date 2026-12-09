@@ -278,3 +278,5 @@ button.porta { font: inherit; color: inherit; text-align: left; cursor: pointer;
 .campo-falar.on { background: #F04438; color: #fff; animation: pulsar 1.2s infinite; }
 .campo-item{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px;border-radius:10px;background:rgba(255,255,255,.04);font-size:13.5px}
 .campo-item input{background:var(--bg2,#111);color:var(--ink);border:1px solid var(--line,#333);border-radius:8px;padding:6px 8px;font:inherit}
+.campo-botao.calmo { background: linear-gradient(120deg, #1E1B4B, #0F0D24); border-color: #6366F1; color: #E0E7FF; }
+.campo-botao.calmo .campo-mic { color: #4338CA; animation: none; }

@@ -15,6 +15,7 @@ import Financeiro from './paginas/Financeiro'
 import HistoricoPagina from './paginas/HistoricoPagina'
 import Resumo from './paginas/Resumo'
 import Busca from './componentes/Busca'
+import { BotaoCampo } from './componentes/Campo'
 import Online from './componentes/Online'
 import Equipamentos from './paginas/Equipamentos'
 import PosProducao from './paginas/PosProducao'
@@ -28,6 +29,7 @@ function Layout({ children }) {
       <aside className="lado">
         <div className="marca"><i>S</i><div><b>Solaira Hub</b><div className="sub">Solaira Studios</div></div></div>
         <Busca />
+        <BotaoCampo lateral />
         <NavLink className="nav" to="/" end>Dashboard</NavLink>
         <NavLink className="nav" to="/agendamentos">Agendamentos</NavLink>
         <NavLink className="nav" to="/pos-producao">Pós-produção</NavLink>
