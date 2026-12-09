@@ -19,7 +19,7 @@ export default function Backups() {
   const { pessoas } = useBase()
   const cartoes = useDados(() => supabase.from('cartoes').select('*, jobs(titulo)').order('numero'), ['cartoes']).dados || []
   const materiais = useDados(() => supabase.from('materiais').select('*, cartoes(numero), responsavel:responsavel_id(nome), conferente:conferido_por(nome)').order('criado_em', { ascending: false }).limit(100), ['materiais']).dados || []
-  const jobs = useDados(() => supabase.from('jobs').select('id,titulo,inicio').neq('status', 'cancelado').gte('inicio', new Date(Date.now() - 30 * 86400000).toISOString()).order('inicio', { ascending: false }), ['jobs']).dados || []
+  const jobs = useDados(() => supabase.from('jobs').select('id,titulo,inicio').neq('status', 'cancelado').gte('inicio', new Date(Date.now() - 120 * 86400000).toISOString()).order('inicio', { ascending: false }), ['jobs']).dados || []
   const [cartao, setCartao] = useState(null)
   const [material, setMaterial] = useState(null)
 
@@ -62,14 +62,14 @@ export default function Backups() {
           <table className="tabela">
             <thead><tr><th>Material</th><th>Cartão</th><th>Onde está</th><th>Link</th><th>Responsável</th><th></th></tr></thead>
             <tbody>
-              {materiais.map((m) => (
+              {[...materiais].sort((x, y) => (!y.hd && !y.link_drive && y.status === 'pendente') - (!x.hd && !x.link_drive && x.status === 'pendente')).map((m) => (
                 <tr key={m.id}>
                   <td><b>{m.titulo}</b><div className="sub">{m.tipo} · {dataCurta(m.criado_em)}</div></td>
                   <td>{m.cartoes?.numero || '—'}</td>
-                  <td><span className={'pill ' + ST_MAT[m.status][1]}>{ST_MAT[m.status][0]}{m.hd ? ' · ' + m.hd : ''}</span>{m.conferente && <div className="sub">conferido: {m.conferente.nome}</div>}</td>
+                  <td>{m.status === 'pendente' && !m.hd && !m.link_drive ? <span className="pill p-red">? informar onde está</span> : <span className={'pill ' + ST_MAT[m.status][1]}>{ST_MAT[m.status][0]}{m.hd ? ' · ' + m.hd : ''}</span>}{m.conferente && <div className="sub">conferido: {m.conferente.nome}</div>}</td>
                   <td>{m.link_drive ? <a href={m.link_drive} target="_blank" rel="noreferrer">Drive</a> : '—'}</td>
                   <td>{m.responsavel?.nome || '—'}</td>
-                  <td><button className="btn sec peq" onClick={() => setMaterial(m)}>Atualizar</button></td>
+                  <td><button className={'btn peq ' + (m.status === 'pendente' && !m.hd && !m.link_drive ? '' : 'sec')} onClick={() => setMaterial(m)}>{m.status === 'pendente' && !m.hd && !m.link_drive ? 'Responder' : 'Atualizar'}</button></td>
                 </tr>
               ))}
             </tbody>
