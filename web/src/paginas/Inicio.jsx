@@ -85,16 +85,16 @@ export default function Inicio() {
 
       {destaque ? (
         <div className="card hero" style={{ padding: 0, overflow: 'hidden', borderColor: (destaque.espacos?.cor || '#D9488A') + '66' }}>
-          <div style={{ padding: '24px 26px', background: `linear-gradient(120deg, ${(destaque.espacos?.cor || '#D9488A')}24, transparent 60%)` }}>
+          <div style={{ padding: '18px 22px', background: `linear-gradient(120deg, ${(destaque.espacos?.cor || '#D9488A')}24, transparent 60%)` }}>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <span className="pill" style={{ background: destaque.espacos?.cor || '#D9488A', color: '#fff' }}>{(destaque.espacos?.tipo === 'externo' ? 'EXTERNO' : destaque.espacos?.nome || '').toUpperCase()} · {eHoje ? 'HOJE' : `${DIAS[new Date(destaque.inicio).getDay()]} ${new Date(destaque.inicio).getDate()}`}</span>
               {grande(destaque) && <span className="pill" style={{ background: '#F4F2EE', color: '#0B0C0E' }}>★ DESTAQUE</span>}
               {destaque.equipe_toda && <span className="pill" style={{ background: 'rgba(255,255,255,.1)', color: '#fff' }}>EQUIPE TODA</span>}
               {destaque.status === 'aguardando_aprovacao' && <span className="pill p-amb">AGUARDANDO APROVAÇÃO</span>}
             </div>
-            <button onClick={() => setAberto(destaque)} style={{ all: 'unset', cursor: 'pointer', display: 'block', fontSize: 'clamp(26px, 3vw, 40px)', fontWeight: 700, letterSpacing: -1, marginTop: 10 }}>{destaque.titulo}</button>
+            <button onClick={() => setAberto(destaque)} style={{ all: 'unset', cursor: 'pointer', display: 'block', fontSize: 'clamp(22px, 2.2vw, 30px)', fontWeight: 700, letterSpacing: -.6, marginTop: 8 }}>{destaque.titulo}</button>
             <div style={{ fontSize: 15, color: 'var(--muted2)', marginTop: 4 }}>{[destaque.local_externo || destaque.espacos?.nome, destaque.clientes?.nome].filter(Boolean).join(' · ')}</div>
-            <div style={{ display: 'flex', gap: 10, marginTop: 20, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
               {separar && <Hora rot="SEPARAR" h={hora(separar.prazo)} />}
               {destaque.montagem_inicio && <Hora rot="MONTAGEM" h={hora(destaque.montagem_inicio)} />}
               <Hora rot={eHoje ? 'EVENTO' : 'INÍCIO'} h={hora(destaque.inicio)} forte />
@@ -110,7 +110,7 @@ export default function Inicio() {
             )}
             {hojeJobs.length > 1 && <div className="sub" style={{ marginTop: 14 }}>Também hoje: {hojeJobs.slice(1).map((j) => <button key={j.id} className="pill p-gry" style={{ border: 0, cursor: 'pointer', font: 'inherit', fontSize: 12, marginRight: 6 }} onClick={() => setAberto(j)}>{grande(j) ? '★ ' : ''}{j.titulo} · {hora(j.inicio)}</button>)}</div>}
           </div>
-          <div className="hero-lado" style={{ padding: '22px 24px' }}>
+          <div className="hero-lado">
             <Checklist jobId={destaque.id} compacto />
           </div>
         </div>
@@ -182,9 +182,9 @@ export default function Inicio() {
 
 function Hora({ rot, h, forte }) {
   return (
-    <div style={{ background: forte ? '#F4F2EE' : 'rgba(255,255,255,.06)', color: forte ? '#0B0C0E' : undefined, borderRadius: 14, padding: '10px 16px' }}>
-      <div style={{ fontSize: 11.5, fontWeight: 700, opacity: forte ? .65 : 1, color: forte ? undefined : 'var(--muted)' }}>{rot}</div>
-      <div style={{ fontSize: 26, fontWeight: 800 }}>{h}</div>
+    <div style={{ background: forte ? '#F4F2EE' : 'rgba(255,255,255,.06)', color: forte ? '#0B0C0E' : undefined, borderRadius: 12, padding: '7px 13px' }}>
+      <div style={{ fontSize: 10.5, fontWeight: 700, opacity: forte ? .65 : 1, color: forte ? undefined : 'var(--muted)' }}>{rot}</div>
+      <div style={{ fontSize: 20, fontWeight: 800 }}>{h}</div>
     </div>
   )
 }
