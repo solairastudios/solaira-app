@@ -15,6 +15,7 @@ import { Concluir, Delegar, NovaDemanda, PedidosParaMim, usePessoas } from '../c
 import TarefaModal from '../componentes/TarefaModal'
 import EventoModal from '../componentes/EventoModal'
 import { BotaoCampo } from '../componentes/Campo'
+import { usePolitica, guarda } from './Backups'
 
 export function useAlertas() {
   const cartoes = useDados(() => supabase.from('cartoes').select('*').eq('status', 'sem_backup'), ['cartoes']).dados || []
@@ -31,11 +32,15 @@ export function useAlertas() {
     else if (e.situacao === 'fora' && new Date(j.inicio) - Date.now() < 3 * 86400000) choquesEquip.push({ tag: 'EQUIPAMENTO', titulo: `${e.nome} está fora do estúdio`, sub: `Precisa voltar antes de "${j.titulo}" · ${dataCurta(j.inicio)} ${hora(j.inicio)}${e.fora_destino ? ' · está em ' + e.fora_destino : ''}` })
   }
   const campo = useDados(() => supabase.from('tarefas').select('id,titulo,descricao,criado_em').eq('categoria', 'campo').neq('status', 'feita').order('criado_em', { ascending: false }), ['tarefas']).dados || []
-  const semLocal = materiais.filter((m) => !m.hd && !m.link_drive && (!m.jobs?.fim || new Date(m.jobs.fim) < new Date(Date.now() - 86400000)))
+  const guardaLista = useDados(() => supabase.from('materiais').select('id,titulo,guardar_ate,cliente_avisado_em,apagado_em,jobs(titulo)').not('guardar_ate', 'is', null).is('apagado_em', null), ['materiais']).dados || []
+  const polG = usePolitica()
+  const guardaAlertas = guardaLista.map((m) => ({ m, g: guarda(m, polG) })).filter((x) => x.g?.avisar || x.g?.liberar)
+    const semLocal = materiais.filter((m) => !m.hd && !m.link_drive && (!m.jobs?.fim || new Date(m.jobs.fim) < new Date(Date.now() - 86400000)))
   const alertas = [
     ...campo.map((t) => ({ tag: /^Urgente: /.test(t.titulo) ? '🚨 URGENTE · TODOS' : 'EM CAMPO', titulo: t.titulo.replace(/^(Resolver em campo|Urgente): /, ''), sub: `${t.descricao || ''} · ${hora(t.criado_em)}` })),
     ...choquesEquip,
     ...cartoes.map((c) => ({ tag: 'NÃO FORMATAR', titulo: `Cartão ${c.numero} com material sem backup${c.conteudo ? ' · ' + c.conteudo : ''}`, sub: 'Bloqueado até cópia no HD + Drive e conferência de uma 2ª pessoa' })),
+    ...guardaAlertas.map(({ m, g }) => ({ tag: g.avisar ? 'AVISAR CLIENTE' : 'PODE LIBERAR', titulo: `${m.titulo}${m.jobs?.titulo && !m.titulo.includes(m.jobs.titulo) ? ' · ' + m.jobs.titulo : ''}`, sub: g.avisar ? `${g.txt.replace(' · avisar o cliente', '')} · avise antes de remover do HD/Drive` : 'Cliente já foi avisado e o prazo acabou · registre a remoção em Backups', link: '/backups' })),
     ...semLocal.map((m) => ({ tag: 'ONDE ESTÁ?', titulo: `Informar onde está: ${m.titulo}`, sub: `Qual HD ou link do Drive?${m.responsavel?.nome ? ' · ' + m.responsavel.nome : ''} · responda em Backups e cartões`, link: '/backups' })),
     ...atrasadas.map((t) => ({ tag: 'ATRASADO', titulo: t.titulo, sub: `prazo ${dataCurta(t.prazo)} ${hora(t.prazo)}${t.perfis?.nome ? ' · ' + t.perfis.nome : ''}` })),
   ]

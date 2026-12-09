@@ -3,7 +3,7 @@ import { supabase } from '../supabase'
 import { UltimasAlteracoes } from '../componentes/Historico'
 import { useDados } from '../dados'
 import { useSessao } from '../sessao'
-import { dataCurta } from '../util'
+import { dataCurta, hora } from '../util'
 import { useBase } from './Agenda'
 
 const ST_CARTAO = {
@@ -12,14 +12,34 @@ const ST_CARTAO = {
   sem_backup: { txt: 'sem backup', bg: '#D92D20', cor: '#fff' },
   backup_conferido: { txt: 'liberar', bg: 'rgba(76,125,240,.18)', cor: '#9DB8FF' },
 }
-const ST_MAT = { pendente: ['Pendente', 'p-red'], hd: ['No HD', 'p-blu'], drive: ['No Drive', 'p-grn'], entregue: ['Entregue', 'p-gry'] }
+const ST_MAT = { pendente: ['Pendente', 'p-red'], hd: ['No HD', 'p-blu'], drive: ['No Drive', 'p-grn'], entregue: ['Entregue', 'p-gry'], apagado: ['Removido', 'p-gry'] }
+const LOCAL = { cartao: ['🗂', 'No cartão'], hd: ['💽', 'No HD'], drive: ['☁️', 'No Drive'], link: ['🔗', 'Link de entrega'], entregue: ['📦', 'Entregue'], aviso: ['📣', 'Cliente avisado'], apagado: ['🗑', 'Removido'] }
+const quando = (d) => (d ? `${dataCurta(d)} ${hora(d)}` : '—')
+const diaBR = (d) => (d ? dataCurta(d + 'T12:00') : '—')
+export function usePolitica() {
+  const v = useDados(() => supabase.from('configuracoes').select('valor').eq('chave', 'politica_guarda').maybeSingle(), ['configuracoes']).dados?.valor
+  return { dias: v?.dias_apos_entrega ?? 90, avisar: v?.avisar_dias_antes ?? 15 }
+}
+// situação da guarda de um material entregue
+export function guarda(m, pol) {
+  if (m.apagado_em) return { txt: 'Removido em ' + dataCurta(m.apagado_em), cls: 'p-gry' }
+  if (!m.guardar_ate) return null
+  const dias = Math.ceil((new Date(m.guardar_ate + 'T23:59') - Date.now()) / 86400000)
+  if (dias < 0) return m.cliente_avisado_em ? { txt: 'Prazo acabou · pode liberar', cls: 'p-amb', liberar: true } : { txt: 'Prazo acabou · avisar o cliente', cls: 'p-red', avisar: true }
+  if (dias <= pol.avisar && !m.cliente_avisado_em) return { txt: `Faltam ${dias} dia(s) · avisar o cliente`, cls: 'p-red', avisar: true }
+  return { txt: `Guardado até ${diaBR(m.guardar_ate)}`, cls: 'p-grn' }
+}
+
+const paraLocal = (d) => { const x = new Date(d); return new Date(x.getTime() - x.getTimezoneOffset() * 60000).toISOString().slice(0, 16) }
 
 export default function Backups() {
   const { perfil } = useSessao()
   const { pessoas } = useBase()
   const cartoes = useDados(() => supabase.from('cartoes').select('*, jobs(titulo)').order('numero'), ['cartoes']).dados || []
-  const materiais = useDados(() => supabase.from('materiais').select('*, cartoes(numero), responsavel:responsavel_id(nome), conferente:conferido_por(nome)').order('criado_em', { ascending: false }).limit(100), ['materiais']).dados || []
-  const jobs = useDados(() => supabase.from('jobs').select('id,titulo,inicio').neq('status', 'cancelado').gte('inicio', new Date(Date.now() - 120 * 86400000).toISOString()).order('inicio', { ascending: false }), ['jobs']).dados || []
+  const pol = usePolitica()
+  const { gestao } = useSessao()
+  const materiais = useDados(() => supabase.from('materiais').select('*, cartoes(numero), jobs(titulo,inicio), responsavel:responsavel_id(nome), conferente:conferido_por(nome)').order('criado_em', { ascending: false }).limit(100), ['materiais']).dados || []
+  const jobs = useDados(() => supabase.from('jobs').select('id,titulo,inicio,clientes(nome,telefone)').neq('status', 'cancelado').gte('inicio', new Date(Date.now() - 120 * 86400000).toISOString()).order('inicio', { ascending: false }), ['jobs']).dados || []
   const [cartao, setCartao] = useState(null)
   const [material, setMaterial] = useState(null)
 
@@ -56,18 +76,21 @@ export default function Backups() {
       </div>
 
       <div className="card" style={{ overflowX: 'auto' }}>
-        <h2>Materiais</h2>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}><h2 style={{ flex: 1, margin: 0 }}>Materiais</h2>
+          <span className="sub">Política: guardamos <b style={{ color: 'var(--ink)' }}>{pol.dias} dias</b> após a entrega · avisamos o cliente {pol.avisar} dias antes de remover</span>
+          {gestao && <button className="btn sec peq" onClick={async () => { const d = prompt('Quantos dias guardamos o material depois da entrega?', pol.dias); const a = d && prompt('Quantos dias antes avisamos o cliente?', pol.avisar); if (d && a) await supabase.from('configuracoes').upsert({ chave: 'politica_guarda', valor: { dias_apos_entrega: +d, avisar_dias_antes: +a }, atualizado_em: new Date().toISOString() }) }}>Mudar</button>}
+        </div>
         {!materiais.length && <div className="vazio">Nenhum material registrado ainda.</div>}
         {!!materiais.length && (
           <table className="tabela">
-            <thead><tr><th>Material</th><th>Cartão</th><th>Onde está</th><th>Link</th><th>Responsável</th><th></th></tr></thead>
+            <thead><tr><th>Material</th><th>Gravado em</th><th>Onde está</th><th>Guarda</th><th>Responsável</th><th></th></tr></thead>
             <tbody>
               {[...materiais].sort((x, y) => (!y.hd && !y.link_drive && y.status === 'pendente') - (!x.hd && !x.link_drive && x.status === 'pendente')).map((m) => (
                 <tr key={m.id}>
-                  <td><b>{m.titulo}</b><div className="sub">{m.tipo} · {dataCurta(m.criado_em)}</div></td>
-                  <td>{m.cartoes?.numero || '—'}</td>
+                  <td><b>{m.titulo}</b><div className="sub">{m.tipo}{m.cartoes?.numero ? ' · cartão ' + m.cartoes.numero : ''}</div></td>
+                  <td>{m.gravado_em ? quando(m.gravado_em) : <span className="pill p-red">sem data</span>}<div className="sub">{m.jobs?.titulo || 'sem agendamento'}</div></td>
                   <td>{m.status === 'pendente' && !m.hd && !m.link_drive ? <span className="pill p-red">? informar onde está</span> : <span className={'pill ' + ST_MAT[m.status][1]}>{ST_MAT[m.status][0]}{m.hd ? ' · ' + m.hd : ''}</span>}{m.conferente && <div className="sub">conferido: {m.conferente.nome}</div>}</td>
-                  <td>{m.link_drive ? <a href={m.link_drive} target="_blank" rel="noreferrer">Drive</a> : '—'}</td>
+                  <td>{(() => { const g = guarda(m, pol); return g ? <span className={'pill ' + g.cls} style={{ whiteSpace: 'normal' }}>{g.txt}</span> : m.link_drive ? <a href={m.link_drive} target="_blank" rel="noreferrer">Drive</a> : '—' })()}</td>
                   <td>{m.responsavel?.nome || '—'}</td>
                   <td><button className={'btn peq ' + (m.status === 'pendente' && !m.hd && !m.link_drive ? '' : 'sec')} onClick={() => setMaterial(m)}>{m.status === 'pendente' && !m.hd && !m.link_drive ? 'Responder' : 'Atualizar'}</button></td>
                 </tr>
@@ -78,7 +101,7 @@ export default function Backups() {
       </div>
 
       {cartao && <CartaoModal c={cartao} jobs={jobs} pessoas={pessoas} eu={perfil} materiais={materiais} onFechar={() => setCartao(null)} />}
-      {material && <MaterialModal m={material} jobs={jobs} cartoes={cartoes} pessoas={pessoas} eu={perfil} onFechar={() => setMaterial(null)} />}
+      {material && <MaterialModal m={material} jobs={jobs} cartoes={cartoes} pessoas={pessoas} eu={perfil} pol={pol} gestao={gestao} onFechar={() => setMaterial(null)} />}
     </>
   )
 }
@@ -132,9 +155,27 @@ function CartaoModal({ c, jobs, pessoas, eu, materiais, onFechar }) {
   )
 }
 
-function MaterialModal({ m, jobs, cartoes, pessoas, eu, onFechar }) {
+function MaterialModal({ m, jobs, cartoes, pessoas, eu, pol, gestao, onFechar }) {
   const novo = !m.id
-  const [f, setF] = useState({ titulo: m.titulo || '', tipo: m.tipo || 'video', job_id: m.job_id || '', cartao_id: m.cartao_id || '', tamanho: m.tamanho || '', status: m.status || 'pendente', hd: m.hd || '', link_drive: m.link_drive || '', responsavel_id: m.responsavel_id || eu.id })
+  const [f, setF] = useState({ titulo: m.titulo || '', tipo: m.tipo || 'video', job_id: m.job_id || '', cartao_id: m.cartao_id || '', tamanho: m.tamanho || '', status: m.status || 'pendente', hd: m.hd || '', link_drive: m.link_drive || '', link_entrega: m.link_entrega || '', responsavel_id: m.responsavel_id || eu.id, gravado_em: m.gravado_em ? paraLocal(m.gravado_em) : '' })
+  const caminho = useDados(() => m.id ? supabase.from('material_locais').select('*, quem:por(nome)').eq('material_id', m.id).order('em') : Promise.resolve({ data: [] }), ['material_locais'], [m.id]).dados || []
+  const job = jobs.find((j) => j.id === f.job_id)
+  const g = m.id ? guarda(m, pol) : null
+  async function avisarCliente(via) {
+    const nomeC = job?.clientes?.nome?.split(' ')[0] || ''
+    const txt = `Olá${nomeC ? ' ' + nomeC : ''}! Aqui é da Solaira Studios. O material "${m.titulo}"${m.entregue_em ? `, entregue em ${dataCurta(m.entregue_em)},` : ''} fica guardado com a gente até ${diaBR(m.guardar_ate)}. Depois dessa data vamos removê-lo do nosso armazenamento. Se precisar de uma cópia, baixe pelo link que enviamos ou nos avise antes desse dia. Obrigado!`
+    if (via === 'WhatsApp') window.open('https://wa.me/' + (job?.clientes?.telefone || '').replace(/\D/g, '').replace(/^(?=\d{10,11}$)/, '55') + '?text=' + encodeURIComponent(txt), '_blank')
+    else if (!confirm('Confirmar que o cliente já foi avisado por ' + via + '?')) return
+    await supabase.from('materiais').update({ cliente_avisado_em: new Date().toISOString(), cliente_avisado_por: eu.id, cliente_aviso_via: via }).eq('id', m.id)
+    onFechar()
+  }
+  async function remover() {
+    if (!m.cliente_avisado_em) { setErro('Antes de remover, o cliente precisa ter sido avisado.'); return }
+    const obs = prompt('O que foi removido? (ex.: apagado do HD 2 e do Drive)')
+    if (!obs) return
+    await supabase.from('materiais').update({ apagado_em: new Date().toISOString(), apagado_por: eu.id, apagado_obs: obs, status: 'apagado' }).eq('id', m.id)
+    onFechar()
+  }
   const [erro, setErro] = useState('')
   const muda = (k) => (e) => setF({ ...f, [k]: e.target.value })
 
@@ -143,7 +184,9 @@ function MaterialModal({ m, jobs, cartoes, pessoas, eu, onFechar }) {
     setErro('')
     if (f.status === 'drive' && !f.link_drive) { setErro('Cole o link do Drive.'); return }
     if (f.status === 'hd' && !f.hd) { setErro('Informe em qual HD está.'); return }
-    const dados = { ...f, job_id: f.job_id || null, cartao_id: f.cartao_id || null, responsavel_id: f.responsavel_id || null, atualizado_em: new Date().toISOString() }
+    if (!f.job_id) { setErro('Ligue o material ao agendamento em que foi gravado.'); return }
+    if (!f.gravado_em) { setErro('Informe o dia e a hora da gravação.'); return }
+    const dados = { ...f, gravado_em: new Date(f.gravado_em).toISOString(), link_entrega: f.link_entrega || null, job_id: f.job_id || null, cartao_id: f.cartao_id || null, responsavel_id: f.responsavel_id || null, atualizado_em: new Date().toISOString() }
     if (!novo && f.status !== m.status && f.status !== 'pendente' && eu.id !== f.responsavel_id) dados.conferido_por = eu.id
     const r = novo ? await supabase.from('materiais').insert(dados) : await supabase.from('materiais').update(dados).eq('id', m.id)
     if (r.error) { setErro(r.error.message); return }
@@ -160,15 +203,30 @@ function MaterialModal({ m, jobs, cartoes, pessoas, eu, onFechar }) {
         <div className="form">
           <label className="campo" style={{ gridColumn: '1 / -1' }}>Material<input required value={f.titulo} onChange={muda('titulo')} placeholder="Ex.: Fotos GCMS Rosário" /></label>
           <label className="campo">Tipo<select value={f.tipo} onChange={muda('tipo')}><option value="video">Vídeo</option><option value="audio">Áudio</option><option value="foto">Foto</option><option value="outro">Outro</option></select></label>
-          <label className="campo">Job<select value={f.job_id} onChange={muda('job_id')}><option value="">—</option>{jobs.map((j) => <option key={j.id} value={j.id}>{dataCurta(j.inicio)} · {j.titulo}</option>)}</select></label>
+          <label className="campo">Agendamento (gravação)<select value={f.job_id} onChange={(e) => { const j = jobs.find((x) => x.id === e.target.value); setF({ ...f, job_id: e.target.value, gravado_em: j && !f.gravado_em ? paraLocal(j.inicio) : f.gravado_em }) }}><option value="">— escolha —</option>{jobs.map((j) => <option key={j.id} value={j.id}>{dataCurta(j.inicio)} · {j.titulo}</option>)}</select></label>
+          <label className="campo">Gravado em<input type="datetime-local" value={f.gravado_em} onChange={muda('gravado_em')} /></label>
           <label className="campo">Cartão<select value={f.cartao_id} onChange={muda('cartao_id')}><option value="">—</option>{cartoes.map((c) => <option key={c.id} value={c.id}>{c.numero}</option>)}</select></label>
           <label className="campo">Tamanho<input value={f.tamanho} onChange={muda('tamanho')} placeholder="Ex.: 212 GB" /></label>
-          <label className="campo">Onde está<select value={f.status} onChange={muda('status')}><option value="pendente">Pendente (só no cartão)</option><option value="hd">No HD</option><option value="drive">No HD + Drive</option><option value="entregue">Entregue / postado</option></select></label>
+          <label className="campo">Onde está<select value={f.status} onChange={muda('status')}><option value="pendente">Pendente (só no cartão)</option><option value="hd">No HD</option><option value="drive">No HD + Drive</option><option value="entregue">Entregue / postado</option>{m.status === 'apagado' && <option value="apagado">Removido</option>}</select></label>
           <label className="campo">Qual HD<input value={f.hd} onChange={muda('hd')} placeholder="HD 1, HD 2, HD 3…" /></label>
           <label className="campo" style={{ gridColumn: '1 / -1' }}>Link do Drive<input value={f.link_drive} onChange={muda('link_drive')} placeholder="https://drive.google.com/…" /></label>
+          {f.status === 'entregue' && <label className="campo" style={{ gridColumn: '1 / -1' }}>Link enviado ao cliente<input value={f.link_entrega} onChange={muda('link_entrega')} placeholder="https://…" /></label>}
           <label className="campo">Responsável<select value={f.responsavel_id} onChange={muda('responsavel_id')}><option value="">—</option>{pessoas.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select></label>
         </div>
-        {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8 }}>{erro}</div>}
+        {!!caminho.length && <div style={{ marginTop: 14 }}>
+          <div className="rotulo" style={{ fontSize: 11, marginBottom: 6 }}>CAMINHO DO MATERIAL</div>
+          <div className="caminho">{caminho.map((c) => <div key={c.id} className="caminho-passo"><span>{LOCAL[c.local]?.[0] || '•'}</span><div><b>{LOCAL[c.local]?.[1] || c.local}</b>{c.detalhe && <div className="sub" style={{ wordBreak: 'break-all' }}>{/^https?:/.test(c.detalhe) ? <a href={c.detalhe} target="_blank" rel="noreferrer">{c.detalhe}</a> : c.detalhe}</div>}<div className="sub">{quando(c.em)}{c.quem?.nome ? ' · ' + c.quem.nome.split(' ')[0] : ''}</div></div></div>)}</div>
+        </div>}
+        {m.entregue_em && <div className="conclui" style={{ marginTop: 14, gap: 8 }}>
+          <b>Guarda depois da entrega</b>
+          <div className="sub">Entregue em {dataCurta(m.entregue_em)} · guardamos até <b style={{ color: 'var(--ink)' }}>{diaBR(m.guardar_ate)}</b> ({pol.dias} dias).{m.cliente_avisado_em ? ` Cliente avisado em ${quando(m.cliente_avisado_em)} por ${m.cliente_aviso_via}.` : ' O cliente ainda não foi avisado.'}</div>
+          {g && <span className={'pill ' + g.cls} style={{ alignSelf: 'flex-start' }}>{g.txt}</span>}
+          {!m.apagado_em && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {!m.cliente_avisado_em && <><button type="button" className="btn peq" onClick={() => avisarCliente('WhatsApp')}>Avisar cliente pelo WhatsApp</button><button type="button" className="btn sec peq" onClick={() => avisarCliente('E-mail')}>Já avisei por e-mail</button><button type="button" className="btn sec peq" onClick={() => avisarCliente('Pessoalmente')}>Já avisei pessoalmente</button></>}
+            {gestao && <button type="button" className="btn sec peq" onClick={remover} title={m.cliente_avisado_em ? '' : 'Avise o cliente primeiro'}>Registrar remoção do HD/Drive</button>}
+          </div>}
+        </div>}
+        {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 10 }}>{erro}</div>}
         <div className="acoes"><button type="button" className="btn sec" onClick={onFechar}>Fechar</button><button className="btn">Salvar</button></div>
       </form>
     </div>

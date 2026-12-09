@@ -172,7 +172,7 @@ function JanelaCampo({ jobPadrao, hoje, onFechar }) {
         else await supabase.from('cartoes').insert({ numero: a.numero, capacidade: 'cadastrado em campo', ...dados })
         const { data: ja } = await supabase.from('tarefas').select('id').eq('job_id', jobId).ilike('titulo', `%cartão ${a.numero}%`).limit(1)
         if (!ja?.length) await supabase.from('tarefas').insert({ titulo: `Backup do cartão ${a.numero} · ${nome}`, descricao: `${a.camera}. Registrado em campo em ${carimbo}. Copiar para o HD e o Drive antes de formatar.`, categoria: 'backup', job_id: jobId, responsavel_id: perfil.id, prazo: amanha12.toISOString(), status: 'a_fazer', prioridade: 1 })
-        await supabase.from('materiais').insert({ job_id: jobId, titulo: `${a.camera} · cartão ${a.numero} · ${nome}`, tipo: 'video', status: 'pendente', responsavel_id: perfil.id })
+        await supabase.from('materiais').insert({ job_id: jobId, titulo: `${a.camera} · cartão ${a.numero} · ${nome}`, tipo: 'video', status: 'pendente', responsavel_id: perfil.id, gravado_em: quando.toISOString() })
         feitos.push(`Cartão ${a.numero} ligado a você (${a.camera}) e backup do cartão criado para amanhã às 12h.`)
       }
       if (a.tipo === 'problema') {
