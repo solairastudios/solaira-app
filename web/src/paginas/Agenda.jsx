@@ -43,13 +43,14 @@ export default function Agenda() {
         {(jobs || []).filter((j) => j.tipo !== 'pessoal' && base.espacos.find((e) => e.id === j.espaco_id)?.tipo !== 'pessoal').map((j) => {
           const d = new Date(j.inicio)
           const esp = base.espacos.find((e) => e.id === j.espaco_id)
+          const extras = (j.salas_extras || []).map((x) => base.espacos.find((e) => e.id === x)?.nome).filter(Boolean)
           return (
             <button key={j.id} className="ev-card" onClick={() => setAberto(j)} style={{ borderLeft: `3px solid ${esp?.cor || '#D9488A'}` }}>
               <div className="ev-data"><small>{DIAS[d.getDay()]}</small><b>{d.getDate()}</b></div>
               <div style={{ minWidth: 0 }}>
                 <b style={{ fontSize: 15 }}>{j.titulo}</b>
                 <div className="sub">{j.montagem_inicio ? `montagem ${hora(j.montagem_inicio)} · ` : ''}{hora(j.inicio)}–{hora(j.fim)}</div>
-                <div className="sub">{j.local_externo || esp?.nome}</div>
+                <div className="sub">{j.local_externo || esp?.nome}{extras.length ? ` · também usa ${extras.join(' e ')}` : ''}</div>
                 {j.equipe_toda && <span className="pill" style={{ background: '#D9488A', color: '#fff', marginTop: 6 }}>EQUIPE TODA</span>}
               </div>
             </button>
