@@ -1,3 +1,5 @@
+import { useSessao } from '../sessao'
+import { Concluir, Delegar, NovaDemanda, usePessoas } from '../componentes/Delegar'
 import { useState } from 'react'
 import { supabase } from '../supabase'
 import { useDados } from '../dados'
@@ -7,6 +9,7 @@ import { useBase } from './Agenda'
 const CATEGORIAS = { geral: 'Geral', job: 'Job', backup: 'Backup', edicao: 'Edição', entrega: 'Entrega ao cliente', montagem: 'Montagem', manutencao: 'Manutenção', limpeza: 'Limpeza', social: 'Social media', cobranca: 'Cobrança' }
 
 export default function Tarefas() {
+  const todas = usePessoas()
   const { pessoas } = useBase()
   const [filtro, setFiltro] = useState('abertas')
   const [nova, setNova] = useState(null)
@@ -43,13 +46,13 @@ export default function Tarefas() {
                 const travada = t.bloqueio && t.bloqueio.status !== 'feita'
                 return (
                   <tr key={t.id}>
-                    <td><b>{t.titulo}</b>{travada && <div className="sub" style={{ color: '#B42318' }}>aguardando: {t.bloqueio.titulo}</div>}</td>
+                    <td><b>{t.titulo}</b>{t.status === 'feita' && (t.nota || t.link) && <div className="sub">✓ {t.nota || ''} {t.link && <a href={t.link} target="_blank" rel="noreferrer">link ↗</a>}</div>}{travada && <div className="sub" style={{ color: '#B42318' }}>aguardando: {t.bloqueio.titulo}</div>}</td>
                     <td><span className={'pill ' + (t.categoria === 'backup' ? 'p-red' : 'p-gry')}>{CATEGORIAS[t.categoria] || t.categoria}</span></td>
-                    <td>{t.responsavel?.nome || <span className="pill p-amb">sem responsável</span>}</td>
+                    <td>{t.status !== 'feita' ? <Delegar t={t} pessoas={todas} /> : t.responsavel?.nome || '—'}</td>
                     <td>{t.prazo ? <span className={atrasada ? 'pill p-red' : ''}>{dataCurta(t.prazo)} {hora(t.prazo)}</span> : '—'}</td>
                     <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                       {t.status !== 'feita'
-                        ? <button className="btn peq" onClick={() => status(t, 'feita')}>Feita</button>
+                        ? <Concluir t={t} rotulo="Feita" />
                         : <button className="btn sec peq" onClick={() => status(t, 'a_fazer')}>Reabrir</button>}
                     </td>
                   </tr>
@@ -65,11 +68,12 @@ export default function Tarefas() {
 }
 
 function NovaTarefa({ t, pessoas, abertas, onFechar }) {
+  const { perfil } = useSessao()
   const [f, setF] = useState({ ...t, depende_de: '' })
   const muda = (k) => (e) => setF({ ...f, [k]: e.target.value })
   async function salvar(e) {
     e.preventDefault()
-    await supabase.from('tarefas').insert({ ...f, responsavel_id: f.responsavel_id || null, depende_de: f.depende_de || null, prazo: f.prazo ? new Date(f.prazo).toISOString() : null, prioridade: Number(f.prioridade) })
+    await supabase.from('tarefas').insert({ ...f, delegado_por: f.responsavel_id && f.responsavel_id !== perfil.id ? perfil.id : null, delegado_em: f.responsavel_id ? new Date().toISOString() : null, responsavel_id: f.responsavel_id || null, depende_de: f.depende_de || null, prazo: f.prazo ? new Date(f.prazo).toISOString() : null, prioridade: Number(f.prioridade) })
     onFechar()
   }
   return (

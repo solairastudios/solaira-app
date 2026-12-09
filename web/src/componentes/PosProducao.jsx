@@ -2,13 +2,17 @@ import { useState } from 'react'
 import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { dataCurta, DIAS, iniciais } from '../util'
+import { useSessao } from '../sessao'
+import { Delegar, usePessoas } from './Delegar'
+
+export const VIAS = ['WhatsApp', 'E-mail', 'Link do Drive', 'Pessoalmente', 'Outro']
 
 export const ETAPAS = [['backup', 'Backup'], ['edicao', 'Edição'], ['entrega', 'Entrega']]
 const CORES = { ok: '#12B76A', atrasada: '#F04438', aberta: '#F4F2EE', aguardando: '#4A5160', agora: '#FDB022', vazia: '#2A2F38' }
 
 export function usePosProducao() {
   const lista = useDados(() => supabase.from('tarefas')
-    .select('*, responsavel:responsavel_id(nome,cor), bloqueio:depende_de(status), jobs(id,titulo,inicio,fim,clientes(nome))')
+    .select('*, responsavel:responsavel_id(nome,cor), entregador:entregue_por(nome), bloqueio:depende_de(status), jobs(id,titulo,inicio,fim,clientes(nome))')
     .in('categoria', ETAPAS.map((e) => e[0])).not('job_id', 'is', null).order('prazo', { nullsFirst: false }), ['tarefas', 'jobs']).dados || []
   const porJob = {}
   for (const t of lista) {
@@ -61,6 +65,31 @@ function agoraDe(g) {
 
 const quando = (p) => { const d = new Date(p); return `${DIAS[d.getDay()]} ${d.getDate()}` }
 
+function Produtos({ g }) {
+  const nomes = [...new Set(g.tarefas.map((t) => t.produto).filter(Boolean))]
+  if (!nomes.length) return null
+  const agora = new Date()
+  const estado = (t) => t.status === 'feita' ? 'ok' : travada(t) ? 'aguardando' : t.prazo && new Date(t.prazo) < agora ? 'atrasada' : 'aberta'
+  const rotulo = (t) => {
+    const base = t.titulo.replace(/ · .*$/, '').replace(/ do (Infantil|Fundamental|Aftermovie)$/i, '').replace(new RegExp(' do ' + (t.produto || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'), '')
+    return t.categoria === 'entrega' ? base.replace(/^Enviar ao cliente: /, 'enviar ') : base.replace(/^Editar /, 'editar ')
+  }
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 10 }}>
+      {nomes.map((p) => {
+        const ts = g.tarefas.filter((t) => t.produto === p)
+        const pronto = ts.every((t) => t.status === 'feita')
+        return (
+          <div key={p} style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+            <b style={{ minWidth: 92, fontSize: 13 }}>{pronto ? '✓ ' : ''}{p}</b>
+            {ts.map((t) => { const e = estado(t); return <span key={t.id} className={'pill ' + ({ ok: 'p-grn', atrasada: 'p-red', aguardando: 'p-gry', aberta: 'p-amb' }[e])} style={{ opacity: e === 'aguardando' ? .6 : 1 }}>{e === 'ok' ? '✓ ' : ''}{rotulo(t)}</span> })}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 export function PosCard({ g, compacto }) {
   const [aberto, setAberto] = useState(false)
   const agora = agoraDe(g)
@@ -74,6 +103,7 @@ export function PosCard({ g, compacto }) {
         </div>
         <Trilha etapas={g.etapas} />
       </button>
+      <Produtos g={g} />
       {!!agora.tarefas.length && (
         <div className="pos-agora">
           {agora.tarefas.slice(0, compacto ? 2 : 9).map((t) => {
@@ -94,11 +124,16 @@ export function PosCard({ g, compacto }) {
 }
 
 function Detalhe({ g }) {
+  const { perfil } = useSessao()
+  const pessoas = usePessoas()
   const [links, setLinks] = useState({})
+  const [vias, setVias] = useState({})
   async function feita(t, ok) {
     const link = links[t.id] ?? t.link
-    if (ok && t.categoria === 'entrega' && !link) { setLinks({ ...links, [t.id]: '' }); return }
-    await supabase.from('tarefas').update({ status: ok ? 'feita' : 'a_fazer', concluida_em: ok ? new Date().toISOString() : null, ...(t.categoria === 'entrega' ? { link: link || null } : {}) }).eq('id', t.id)
+    if (ok && t.categoria === 'entrega' && links[t.id] === undefined) { setLinks({ ...links, [t.id]: t.link || '' }); return }
+    const via = vias[t.id] || 'WhatsApp'
+    await supabase.from('tarefas').update({ status: ok ? 'feita' : 'a_fazer', concluida_em: ok ? new Date().toISOString() : null,
+      ...(t.categoria === 'entrega' ? { link: ok ? link || null : t.link, entregue_via: ok ? via : null, entregue_por: ok ? perfil.id : null } : {}) }).eq('id', t.id)
   }
   return (
     <div className="pos-detalhe">
@@ -110,12 +145,17 @@ function Detalhe({ g }) {
             return (
               <div key={t.id} className="linha" style={{ flexWrap: 'wrap' }}>
                 <span style={{ flex: 1, minWidth: 180, textDecoration: t.status === 'feita' ? 'line-through' : undefined, color: t.status === 'feita' || travada(t) ? 'var(--muted)' : undefined }}>
-                  {t.titulo.replace(/ · .*$/, '')} <span className="sub">· {t.responsavel?.nome?.split(' ')[0] || 'sem responsável'}{t.prazo ? ` · até ${quando(t.prazo)}` : ''}{travada(t) ? ' · libera depois da etapa anterior' : ''}</span>
+                  {t.titulo.replace(/ · .*$/, '')} <span className="sub">{t.prazo ? ` · até ${quando(t.prazo)}` : ''}{travada(t) ? ' · libera depois da etapa anterior' : ''}</span>
                 </span>
-                {pedeLink && <input autoFocus placeholder="Cole o link enviado ao cliente" value={links[t.id]} onChange={(ev) => setLinks({ ...links, [t.id]: ev.target.value })} style={{ flex: 2, minWidth: 200, border: '1px solid var(--line)', borderRadius: 8, padding: 8, background: 'var(--soft)', color: 'var(--ink)' }} />}
+                {pedeLink && <>
+                  <select value={vias[t.id] || 'WhatsApp'} onChange={(ev) => setVias({ ...vias, [t.id]: ev.target.value })} aria-label="Como foi entregue" style={{ border: '1px solid var(--line)', borderRadius: 8, padding: 8, background: 'var(--soft)', color: 'var(--ink)' }}>{VIAS.map((v) => <option key={v}>{v}</option>)}</select>
+                  <input autoFocus placeholder="Link enviado (opcional)" value={links[t.id]} onChange={(ev) => setLinks({ ...links, [t.id]: ev.target.value })} style={{ flex: 2, minWidth: 180, border: '1px solid var(--line)', borderRadius: 8, padding: 8, background: 'var(--soft)', color: 'var(--ink)' }} />
+                </>}
+                {t.status !== 'feita' && <Delegar t={t} pessoas={pessoas} compacto />}
+                {t.status === 'feita' && t.entregue_via && <span className="sub">entregue por {t.entregador?.nome?.split(' ')[0] || '—'} · {t.entregue_via} · {dataCurta(t.concluida_em)}</span>}
                 {t.status === 'feita'
                   ? <button className="btn sec peq" onClick={() => feita(t, false)}>Reabrir</button>
-                  : <button className="btn peq" disabled={travada(t) || (pedeLink && !links[t.id])} onClick={() => feita(t, true)}>{t.categoria === 'entrega' ? (pedeLink ? 'Confirmar entrega' : 'Entregue') : 'Feito'}</button>}
+                  : <button className="btn peq" disabled={travada(t)} onClick={() => feita(t, true)}>{t.categoria === 'entrega' ? (pedeLink ? 'Confirmar entrega' : 'Entregue') : 'Feito'}</button>}
               </div>
             )
           })}

@@ -9,13 +9,16 @@ import Checklist from '../componentes/Checklist'
 import { useOnline } from '../componentes/Online'
 import { useBase } from './Agenda'
 import { PosCard, usePosProducao } from '../componentes/PosProducao'
+import { Concluir, Delegar, NovaDemanda, PedidosParaMim, usePessoas } from '../componentes/Delegar'
 
 export function useAlertas() {
   const cartoes = useDados(() => supabase.from('cartoes').select('*').eq('status', 'sem_backup'), ['cartoes']).dados || []
   const atrasadas = (useDados(() => supabase.from('tarefas').select('*, perfis:responsavel_id(nome), bloqueio:depende_de(status)').in('status', ['a_fazer', 'fazendo', 'aguardando']).lt('prazo', new Date().toISOString()).order('prazo'), ['tarefas']).dados || []).filter((t) => !t.bloqueio || t.bloqueio.status === 'feita')
-  const materiais = useDados(() => supabase.from('materiais').select('*').eq('status', 'pendente'), ['materiais']).dados || []
+  const materiais = useDados(() => supabase.from('materiais').select('*, jobs(fim), responsavel:responsavel_id(nome)').eq('status', 'pendente'), ['materiais']).dados || []
+  const semLocal = materiais.filter((m) => !m.hd && !m.link_drive && (!m.jobs?.fim || new Date(m.jobs.fim) < new Date(Date.now() - 86400000)))
   const alertas = [
     ...cartoes.map((c) => ({ tag: 'NÃO FORMATAR', titulo: `Cartão ${c.numero} com material sem backup${c.conteudo ? ' · ' + c.conteudo : ''}`, sub: 'Bloqueado até cópia no HD + Drive e conferência de uma 2ª pessoa' })),
+    ...semLocal.map((m) => ({ tag: 'ONDE ESTÁ?', titulo: `Informar onde está: ${m.titulo}`, sub: `Qual HD ou link do Drive?${m.responsavel?.nome ? ' · ' + m.responsavel.nome : ''} · responda em Backups e cartões`, link: '/backups' })),
     ...atrasadas.map((t) => ({ tag: 'ATRASADO', titulo: t.titulo, sub: `prazo ${dataCurta(t.prazo)} ${hora(t.prazo)}${t.perfis?.nome ? ' · ' + t.perfis.nome : ''}` })),
   ]
   return { alertas, cartoes, atrasadas, materiais }
@@ -40,6 +43,10 @@ export default function Inicio() {
   const minhasAtrasadas = minhasTodas.filter((t) => t.prazo && new Date(t.prazo) < new Date()).length
   const minhasHoje = minhasTodas.filter((t) => t.prazo && new Date(t.prazo) < amanha).length
   const pos = usePosProducao().filter((g) => g.aberta)
+  const pessoas = usePessoas()
+  const [demanda, setDemanda] = useState(false)
+  const semDono = useDados(() => gestao ? supabase.from('tarefas').select('*, jobs(titulo), bloqueio:depende_de(status)').is('responsavel_id', null).neq('status', 'feita').order('prazo', { nullsFirst: false }).limit(20) : Promise.resolve({ data: [] }), ['tarefas'], [gestao]).dados || []
+  const semDonoLivres = semDono.filter((t) => !t.bloqueio || t.bloqueio.status === 'feita')
 
   const ePessoal = (j) => j.tipo === 'pessoal' || j.espacos?.tipo === 'pessoal'
   const trabalho = jobs.filter((j) => !ePessoal(j))
@@ -73,15 +80,18 @@ export default function Inicio() {
           {onlineLista.length > 0 && <span className="sub" style={{ fontWeight: 700, letterSpacing: 1 }}>ONLINE</span>}
           {onlineLista.map((p) => <span key={p.id} className="av" title={p.nome} style={{ background: p.cor || '#6B7280', position: 'relative', width: 30, height: 30, fontSize: 11 }}>{iniciais(p.nome)}<i style={{ position: 'absolute', right: -1, bottom: -1, width: 10, height: 10, borderRadius: '50%', background: '#12B76A', border: '2px solid var(--bg)' }} /></span>)}
           {gestao && <Link className="btn sec" to="/telao" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>Modo telão</Link>}
+          {gestao && <button className="btn sec" onClick={() => setDemanda(true)}>+ Demanda</button>}
           <button className="btn" onClick={() => setAberto({})}>+ Agendar</button>
         </div>
       </div>
 
       {admin && <Aprovar onJob={setAberto} />}
+      <PedidosParaMim />
       {a && (
         <div className="alerta">
           <span className="tag">{a.tag}</span>
           <div style={{ flex: 1, minWidth: 200 }}><b style={{ fontSize: 15 }}>{a.titulo}</b><div style={{ fontSize: 13, opacity: .92 }}>{a.sub}</div></div>
+          {a.link && <Link to={a.link} className="btn peq" style={{ background: 'rgba(255,255,255,.18)', color: '#fff' }}>Responder</Link>}
           {alertas.length > 1 && <button className="btn peq" style={{ background: '#fff', color: '#B42318' }} onClick={() => setI(i + 1)}>{(i % alertas.length) + 1} de {alertas.length} ›</button>}
         </div>
       )}
@@ -166,13 +176,26 @@ export default function Inicio() {
               <div className="linha" key={t.id}>
                 {t.prazo && <span className={'pill ' + (atrasada ? 'p-red' : new Date(t.prazo) < amanha ? 'p-amb' : 'p-gry')}>{new Date(t.prazo) < amanha && !atrasada ? hora(t.prazo) : atrasada ? 'atrasada' : `${DIAS[new Date(t.prazo).getDay()]} ${new Date(t.prazo).getDate()}`}</span>}
                 <span style={{ flex: 1, fontSize: 13.5 }}>{t.titulo}</span>
-                <button className="btn sec peq" onClick={() => concluir(t)} aria-label="Marcar como feita">✓</button>
+                <Concluir t={t} rotulo="✓" />
               </div>
             )
           })}
           <Link to="/tarefas" className="sub" style={{ display: 'block', marginTop: 8 }}>Ver todas as tarefas</Link>
         </div>
       </div>
+      {gestao && !!semDonoLivres.length && (
+        <div className="card">
+          <h2 className="rotulo">Sem responsável · delegue</h2>
+          {semDonoLivres.slice(0, 6).map((t) => (
+            <div key={t.id} className="linha" style={{ flexWrap: 'wrap' }}>
+              <span style={{ flex: 1, minWidth: 200, fontSize: 13.5 }}>{t.titulo}{t.prazo && new Date(t.prazo) < new Date() && <span className="pill p-red" style={{ marginLeft: 6 }}>atrasada</span>}</span>
+              <Delegar t={t} pessoas={pessoas} />
+            </div>
+          ))}
+          {semDonoLivres.length > 6 && <Link to="/tarefas" className="sub">+{semDonoLivres.length - 6} em Tarefas</Link>}
+        </div>
+      )}
+      {demanda && <NovaDemanda pessoas={pessoas} onFechar={() => setDemanda(false)} />}
       {!!pos.length && (
         <div className="card">
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
