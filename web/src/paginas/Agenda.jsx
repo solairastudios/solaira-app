@@ -20,9 +20,6 @@ export default function Agenda() {
   const { dados: jobs } = useDados(
     () => supabase.from('jobs').select('*, job_equipe(perfil_id)').neq('status', 'cancelado').lt('inicio', fim.toISOString()).gt('fim', inicio.toISOString()).order('inicio'),
     ['jobs'], [inicio.getTime()])
-  const { dados: tarefas } = useDados(
-    () => supabase.from('tarefas').select('*').gte('prazo', inicio.toISOString()).lt('prazo', fim.toISOString()),
-    ['tarefas'], [inicio.getTime()])
 
   const ult = addDias(inicio, 6)
   const titulo = `${inicio.getDate()}${inicio.getMonth() !== ult.getMonth() ? ' de ' + MESES[inicio.getMonth()] : ''} a ${ult.getDate()} de ${MESES[ult.getMonth()]}`
@@ -59,10 +56,9 @@ export default function Agenda() {
       </div>
       <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 12.5, fontWeight: 600, color: 'var(--muted2)' }}>
         {base.espacos.map((e) => <span key={e.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><i style={{ width: 11, height: 11, borderRadius: 3, background: e.cor }} />{e.nome}</span>)}
-        <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><i style={{ width: 11, height: 11, borderRadius: 3, background: '#E8C547' }} />Rotina</span>
       </div>
       <div className="card">
-        <Semana inicio={inicio} jobs={jobs || []} tarefas={tarefas || []} espacos={base.espacos} onJob={setAberto} onNovo={(ini) => setAberto({ inicio: ini.toISOString(), fim: new Date(ini.getTime() + 2 * 3600000).toISOString() })} />
+        <Semana inicio={inicio} jobs={jobs || []} tarefas={[]} espacos={base.espacos} onJob={setAberto} onNovo={(ini) => setAberto({ inicio: ini.toISOString(), fim: new Date(ini.getTime() + 2 * 3600000).toISOString() })} />
       </div>
       {aberto && <JobModal job={aberto} {...base} onFechar={() => setAberto(null)} />}
     </>
