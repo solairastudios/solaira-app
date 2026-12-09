@@ -335,3 +335,5 @@ button.porta { font: inherit; color: inherit; text-align: left; cursor: pointer;
 .bk-projeto { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; margin-bottom: 10px; }
 .bk-projeto-cab { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding: 4px 2px 6px; border-bottom: 1px solid var(--line); }
 @media (max-width: 700px) { .bk-abas { grid-template-columns: 1fr 1fr; } .bk-aba.principal { grid-column: 1 / -1; } }
+.tabela tr.linha-clicavel { cursor: pointer; }
+.tabela tr.linha-clicavel:hover td { background: rgba(255,255,255,.04); }

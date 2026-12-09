@@ -80,14 +80,14 @@ export default function Orcamentos() {
             <thead><tr><th>Nº</th><th>Cliente / proposta</th><th>Categoria</th><th>Status</th><th>Evento</th><th style={{ textAlign: 'right' }}>Total</th><th></th></tr></thead>
             <tbody>
               {visiveis.map((o) => (
-                <tr key={o.id}>
+                <tr key={o.id} className="linha-clicavel" onClick={() => setAberto(o)} title="Toque para abrir e editar">
                   <td><b>{o.numero}</b></td>
                   <td><b>{o.clientes?.nome || '—'}</b><div className="sub">{o.projeto}</div></td>
                   <td className="sub">{o.categoria || '—'}</td>
                   <td><span className={'pill ' + (STATUS[o.status] || STATUS.pedido)[1]}>{(STATUS[o.status] || STATUS.pedido)[0]}</span>{o.ajuda_status === 'pedida' && <div><span className="pill" style={{ background: '#7C5CFF', color: '#fff', marginTop: 4 }}>precisa da gestão</span></div>}{o.status === 'recusado' && o.motivo_perda && <div className="sub">{o.motivo_perda}</div>}{['pedido', 'montando'].includes(o.status) && <div className="sub" style={{ color: '#FF9C94' }}>há {horasAtras(o.pedido_em)} h</div>}</td>
                   <td className="sub">{o.evento_dia ? dataBR(o.evento_dia) : o.data_a_definir ? 'a definir' : '—'}{o.evento_cidade ? ' · ' + o.evento_cidade : ''}</td>
                   <td style={{ textAlign: 'right', fontWeight: 700 }}>{brl(total(o))}</td>
-                  <td style={{ textAlign: 'right' }}><button className="btn sec peq" onClick={() => setAberto(o)}>Abrir</button></td>
+                  <td style={{ textAlign: 'right' }}><button className="btn peq" onClick={(e) => { e.stopPropagation(); setAberto(o) }}>✏️ Editar</button></td>
                 </tr>
               ))}
             </tbody>
@@ -367,10 +367,11 @@ function Editor({ orc, onFechar }) {
           )}
         </div>
 
-        <div className="campo">Serviços
+        <div className="campo">Serviços e valores
+          {!itens.length && <div style={{ display: 'block', padding: '10px 12px', lineHeight: 1.45, borderRadius: 10, background: 'rgba(247,144,9,.12)', border: '1px solid rgba(247,144,9,.5)', color: '#FDB462', fontSize: 13.5, fontWeight: 500 }}>Ainda sem valor. Toque em <b>+ Serviço com valor</b>, escreva o serviço (ex.: "Gravação audiovisual") e o valor. Depois toque em <b>Visualizar</b> para gerar o PDF.</div>}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            <button type="button" className={'btn peq ' + (itens.length ? 'sec' : '')} onClick={() => addItem()}>+ Serviço com valor</button>
             {servicos.map((s) => <button key={s.id} type="button" className="btn sec peq" onClick={() => addItem(s)}>+ {s.nome}</button>)}
-            <button type="button" className="btn sec peq" onClick={() => addItem()}>+ Item livre</button>
           </div>
         </div>
         <div style={{ overflowX: 'auto' }}>
