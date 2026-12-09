@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { useSessao } from '../sessao'
-import { addDias, dataCurta, dataLonga, DIAS, hora, iniciais } from '../util'
+import { addDias, dataCurta, dataLonga, DIAS, hora, iniciais, mapa } from '../util'
 import JobModal, { APOIO } from '../componentes/JobModal'
 import Checklist from '../componentes/Checklist'
 import { useOnline } from '../componentes/Online'
@@ -93,7 +93,7 @@ export default function Inicio() {
               {destaque.status === 'aguardando_aprovacao' && <span className="pill p-amb">AGUARDANDO APROVAÇÃO</span>}
             </div>
             <button onClick={() => setAberto(destaque)} style={{ all: 'unset', cursor: 'pointer', display: 'block', fontSize: 'clamp(22px, 2.2vw, 30px)', fontWeight: 700, letterSpacing: -.6, marginTop: 8 }}>{destaque.titulo}</button>
-            <div style={{ fontSize: 15, color: 'var(--muted2)', marginTop: 4 }}>{[destaque.local_externo || destaque.espacos?.nome, destaque.clientes?.nome].filter(Boolean).join(' · ')}</div>
+            <div style={{ fontSize: 15, color: 'var(--muted2)', marginTop: 4 }}>{destaque.local_externo ? <a href={mapa(destaque.local_externo)} target="_blank" rel="noreferrer" style={{ color: 'var(--ink)' }}>📍 {destaque.local_externo}</a> : destaque.espacos?.nome}{destaque.clientes?.nome ? ' · ' + destaque.clientes.nome : ''}</div>
             <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
               {separar && <Hora rot="SEPARAR" h={hora(separar.prazo)} />}
               {destaque.montagem_inicio && <Hora rot="MONTAGEM" h={hora(destaque.montagem_inicio)} />}

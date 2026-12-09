@@ -4,6 +4,7 @@ import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { addDias, dataCurta, dataLonga, DIAS, hora, iniciais, mesmoDia } from '../util'
 import { useAlertas } from './Inicio'
+import { useOnline } from '../componentes/Online'
 
 const H0 = 8, H1 = 22
 
@@ -22,9 +23,12 @@ export default function Telao() {
   const dia0 = hoje0.toDateString()
   const espacos = (useDados(() => supabase.from('espacos').select('*').order('ordem'), ['espacos']).dados || []).filter((e) => e.tipo !== 'pessoal')
   const jobs = useDados(() => supabase.from('jobs').select('*').neq('status', 'cancelado').lt('inicio', fimSemana.toISOString()).gt('fim', hoje0.toISOString()).order('inicio'), ['jobs'], [dia0]).dados || []
-  const ordens = useDados(() => supabase.from('tarefas').select('*, responsavel:responsavel_id(nome,cor)').in('status', ['a_fazer', 'fazendo', 'aguardando']).lt('prazo', addDias(hoje0, 1).toISOString()).order('prazo').limit(7), ['tarefas'], [dia0]).dados || []
+  const ordens = useDados(() => supabase.from('tarefas').select('*, responsavel:responsavel_id(nome,cor)').in('status', ['a_fazer', 'fazendo', 'aguardando']).lt('prazo', addDias(hoje0, 1).toISOString()).order('prazo').limit(5), ['tarefas'], [dia0]).dados || []
   const cartoes = useDados(() => supabase.from('cartoes').select('*').order('numero'), ['cartoes']).dados || []
   const { alertas } = useAlertas()
+  const online = useOnline()
+  const pessoas = useDados(() => supabase.from('perfis').select('id,nome,cor,papel').eq('ativo', true).order('nome'), ['perfis']).dados || []
+  const onlineLista = pessoas.filter((p) => online[p.id] && p.papel !== 'telao')
   const a = alertas[i % Math.max(1, alertas.length)]
 
   const hojeJobs = jobs.filter((j) => new Date(j.inicio) < addDias(hoje0, 1))
@@ -32,13 +36,14 @@ export default function Telao() {
   const pct = (d) => Math.max(0, Math.min(100, ((d.getHours() + d.getMinutes() / 60) - H0) / (H1 - H0) * 100))
 
   return (
-    <div style={{ minHeight: '100vh', background: '#07080A', padding: '2vw 2.2vw', display: 'flex', flexDirection: 'column', gap: '1.2vw', fontSize: 'clamp(13px, 0.95vw, 22px)' }}>
+    <div style={{ height: '100vh', overflow: 'hidden', background: '#07080A', padding: '1.4vh 1.6vw', display: 'flex', flexDirection: 'column', gap: '1.2vh', fontSize: 'clamp(10px, min(0.85vw, 1.45vh), 22px)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 14, textDecoration: 'none' }}>
           <span style={{ width: '3em', height: '3em', borderRadius: '.9em', border: '1.5px solid var(--ink)', color: 'var(--ink)', borderRadius: '50%', fontWeight: 800, fontSize: '1.4em', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>S</span>
           <div><div style={{ fontSize: '1.7em', fontWeight: 900 }}>Solaira Studios</div><div style={{ color: '#6A7280', fontWeight: 600 }}>Planner do estúdio · todo mundo por dentro</div></div>
         </Link>
         <div style={{ display: 'flex', alignItems: 'center', gap: '1.5em' }}>
+          {!!onlineLista.length && <div style={{ display: 'flex', alignItems: 'center', gap: '.4em' }}><span style={{ color: '#5FD3A8', fontWeight: 800, fontSize: '.8em', letterSpacing: 1 }}>● ONLINE</span>{onlineLista.map((p) => <span key={p.id} className="av" title={p.nome} style={{ width: '2.2em', height: '2.2em', fontSize: '.85em', background: p.cor || '#6B7280', boxShadow: '0 0 0 2px #12B76A' }}>{iniciais(p.nome)}</span>)}</div>}
           <div style={{ fontSize: '1.8em', fontWeight: 800 }}>{dataLonga(agora)}</div>
           <div style={{ background: '#151A21', color: '#fff', borderRadius: '.5em', padding: '.15em .5em', fontSize: '2.6em', fontWeight: 800 }}>{agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</div>
         </div>
@@ -52,8 +57,8 @@ export default function Telao() {
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: '1.2vw', flex: 1 }}>
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '1.2vw', minWidth: 0 }}>
+      <div style={{ display: 'flex', gap: '1.2vw', flex: 1, minHeight: 0 }}>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '1.2vh', minWidth: 0, minHeight: 0 }}>
           <div className="card" style={{ borderRadius: '1.4em', padding: '1.2em 1.4em' }}>
             <h2 style={{ fontSize: '1.4em' }}>Hoje no estúdio</h2>
             <div style={{ display: 'flex', paddingLeft: '9em', color: '#8A919C', fontWeight: 600, fontSize: '.85em' }}>
@@ -61,7 +66,7 @@ export default function Telao() {
             </div>
             <div style={{ position: 'relative' }}>
               {espacos.map((e) => (
-                <div key={e.id} style={{ display: 'flex', height: '4.4em', borderTop: '1px solid var(--line2)' }}>
+                <div key={e.id} style={{ display: 'flex', height: '3.3em', borderTop: '1px solid var(--line2)' }}>
                   <div style={{ width: '9em', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}><b style={{ color: e.cor, fontSize: '1.1em' }}>{e.nome}</b><span style={{ color: '#6A7280', fontSize: '.8em' }}>{e.formacao_padrao || ''}</span></div>
                   <div style={{ position: 'relative', flex: 1 }}>
                     {hojeJobs.filter((j) => j.espaco_id === e.id).map((j) => {
@@ -82,7 +87,7 @@ export default function Telao() {
             </div>
           </div>
 
-          <div className="card" style={{ borderRadius: '1.4em', padding: '1.2em 1.4em', flex: 1 }}>
+          <div className="card" style={{ borderRadius: '1.4em', padding: '1em 1.4em', flex: 1, minHeight: 0, overflow: 'hidden' }}>
             <h2 style={{ fontSize: '1.4em' }}>Próximos dias</h2>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0,1fr))', gap: '.8em' }}>
               {proximos.map(({ d, jobs: js }) => (
@@ -97,8 +102,8 @@ export default function Telao() {
           </div>
         </div>
 
-        <div style={{ width: '30%', display: 'flex', flexDirection: 'column', gap: '1.2vw' }}>
-          <div className="card" style={{ borderRadius: '1.4em', padding: '1.2em 1.4em', flex: 1 }}>
+        <div style={{ width: '30%', display: 'flex', flexDirection: 'column', gap: '1.2vh', minHeight: 0 }}>
+          <div className="card" style={{ borderRadius: '1.4em', padding: '1em 1.4em', flex: 1, minHeight: 0, overflow: 'hidden' }}>
             <h2 style={{ fontSize: '1.4em' }}>Ordens do dia</h2>
             {!ordens.length && <div className="vazio">Tudo em dia.</div>}
             {ordens.map((t) => {
@@ -113,10 +118,10 @@ export default function Telao() {
           </div>
           <div className="card" style={{ borderRadius: '1.4em', padding: '1.2em 1.4em' }}>
             <h2 style={{ fontSize: '1.4em' }}>Cartões de memória</h2>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '.6em' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '.5em' }}>
               {cartoes.map((c) => {
                 const s = { livre: ['rgba(18,183,106,.14)', '#5FD3A8', 'livre'], em_uso: ['rgba(247,144,9,.16)', '#FDB462', 'em uso'], sem_backup: ['#D92D20', '#fff', 'sem backup'], backup_conferido: ['rgba(76,125,240,.18)', '#9DB8FF', 'liberar'] }[c.status] || ['#eee', '#333', c.status]
-                return <div key={c.id} style={{ background: s[0], color: s[1], borderRadius: '.8em', padding: '.6em', textAlign: 'center' }}><b style={{ fontSize: '1.3em' }}>{c.numero}</b><div style={{ fontSize: '.75em', fontWeight: 700 }}>{s[2]}</div></div>
+                return <div key={c.id} style={{ background: s[0], color: s[1], borderRadius: '.8em', padding: '.4em', textAlign: 'center' }}><b style={{ fontSize: '1.15em' }}>{c.numero}</b><div style={{ fontSize: '.75em', fontWeight: 700 }}>{s[2]}</div></div>
               })}
             </div>
             {!cartoes.length && <div className="vazio">Cadastre os cartões em Backups.</div>}
