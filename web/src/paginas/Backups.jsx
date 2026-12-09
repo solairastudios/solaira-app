@@ -12,8 +12,8 @@ const ST_CARTAO = {
   sem_backup: { txt: 'sem backup', bg: '#D92D20', cor: '#fff' },
   backup_conferido: { txt: 'liberar', bg: 'rgba(76,125,240,.18)', cor: '#9DB8FF' },
 }
-const ST_MAT = { pendente: ['Pendente', 'p-red'], hd: ['No HD', 'p-blu'], drive: ['No Drive', 'p-grn'], entregue: ['Entregue', 'p-gry'], apagado: ['Removido', 'p-gry'] }
-const LOCAL = { cartao: ['🗂', 'No cartão'], hd: ['💽', 'No HD'], drive: ['☁️', 'No Drive'], link: ['🔗', 'Link de entrega'], entregue: ['📦', 'Entregue'], aviso: ['📣', 'Cliente avisado'], apagado: ['🗑', 'Removido'] }
+const ST_MAT = { nao_definido: ['Não sabemos onde está', 'p-red'], pendente: ['Pendente', 'p-red'], hd: ['No HD', 'p-blu'], drive: ['No Drive', 'p-grn'], entregue: ['Entregue', 'p-gry'], apagado: ['Removido', 'p-gry'] }
+const LOCAL = { nao_definido: ['❓', 'Não sabemos onde está'], cartao: ['🗂', 'No cartão'], hd: ['💽', 'No HD'], drive: ['☁️', 'No Drive'], link: ['🔗', 'Link de entrega'], entregue: ['📦', 'Entregue'], aviso: ['📣', 'Cliente avisado'], apagado: ['🗑', 'Removido'] }
 const quando = (d) => (d ? `${dataCurta(d)} ${hora(d)}` : '—')
 const diaBR = (d) => (d ? dataCurta(d + 'T12:00') : '—')
 export function usePolitica() {
@@ -38,8 +38,17 @@ export default function Backups() {
   const cartoes = useDados(() => supabase.from('cartoes').select('*, jobs(titulo)').order('numero'), ['cartoes']).dados || []
   const pol = usePolitica()
   const { gestao } = useSessao()
-  const materiais = useDados(() => supabase.from('materiais').select('*, cartoes(numero), jobs(titulo,inicio), responsavel:responsavel_id(nome), conferente:conferido_por(nome)').order('criado_em', { ascending: false }).limit(100), ['materiais']).dados || []
+  const materiais = useDados(() => supabase.from('materiais').select('*, cartoes(numero), jobs(titulo,inicio,fim), responsavel:responsavel_id(nome), conferente:conferido_por(nome)').order('criado_em', { ascending: false }).limit(100), ['materiais']).dados || []
   const jobs = useDados(() => supabase.from('jobs').select('id,titulo,inicio,clientes(nome,telefone)').neq('status', 'cancelado').gte('inicio', new Date(Date.now() - 120 * 86400000).toISOString()).order('inicio', { ascending: false }), ['jobs']).dados || []
+  // material só aparece depois que a gravação começou
+  const agoraMs = Date.now()
+  const aindaNao = (m) => (m.gravado_em && new Date(m.gravado_em) > agoraMs) || (m.jobs?.inicio && new Date(m.jobs.inicio) > agoraMs)
+  const visiveis = materiais.filter((m) => !aindaNao(m))
+  const futuros = materiais.length - visiveis.length
+  // captações que terminaram e ainda não têm material registrado
+  const SEM_GRAVACAO = ['pessoal', 'ensaio', 'edicao', 'mixagem', 'reuniao', 'locacao']
+  const terminados = useDados(() => supabase.from('jobs').select('id,titulo,inicio,fim,tipo').neq('status', 'cancelado').eq('sem_captacao', false).lt('fim', new Date().toISOString()).gte('fim', new Date(Date.now() - 21 * 86400000).toISOString()).order('fim', { ascending: false }), ['jobs']).dados || []
+  const semMaterial = terminados.filter((j) => !SEM_GRAVACAO.includes(j.tipo) && !materiais.some((m) => m.job_id === j.id))
   const [cartao, setCartao] = useState(null)
   const [material, setMaterial] = useState(null)
   const [marcados, setMarcados] = useState([])
@@ -78,26 +87,37 @@ export default function Backups() {
         <div className="pill p-red" style={{ marginTop: 12, whiteSpace: 'normal', padding: 10 }}>Regra: o cartão é liberado assim que o material dele estiver no HD. Informe o HD em "Responder" e o cartão libera sozinho.</div>
       </div>
 
+      {!!semMaterial.length && <div className="card" style={{ borderColor: '#F79009' }}>
+        <h2 style={{ marginTop: 0 }}>Gravações que terminaram · registrar materiais</h2>
+        <div className="sub" style={{ marginBottom: 8 }}>Para cada material: em qual cartão ficou (ou se é áudio).</div>
+        {semMaterial.map((j) => <div key={j.id} className="linha" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '8px 0' }}>
+          <span style={{ flex: 1, minWidth: 180 }}><b>{j.titulo}</b><div className="sub">gravado em {quando(j.inicio)}</div></span>
+          <button className="btn sec peq" onClick={() => supabase.from('jobs').update({ sem_captacao: true }).eq('id', j.id)}>Não teve gravação</button>
+          <button className="btn peq" onClick={() => setMaterial({ job_id: j.id, gravado_em: j.inicio, titulo: '' })}>+ Registrar material</button>
+        </div>)}
+      </div>}
+
       <div className="card" style={{ overflowX: 'auto' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}><h2 style={{ flex: 1, margin: 0 }}>Materiais</h2>
           <span className="sub">Política: guardamos <b style={{ color: 'var(--ink)' }}>{pol.dias} dias</b> após a entrega · avisamos o cliente {pol.avisar} dias antes de remover</span>
           {gestao && <button className="btn sec peq" onClick={async () => { const d = prompt('Quantos dias guardamos o material depois da entrega?', pol.dias); const a = d && prompt('Quantos dias antes avisamos o cliente?', pol.avisar); if (d && a) await supabase.from('configuracoes').upsert({ chave: 'politica_guarda', valor: { dias_apos_entrega: +d, avisar_dias_antes: +a }, atualizado_em: new Date().toISOString() }) }}>Mudar</button>}
         </div>
         {!!marcados.length && <div className="lote-barra"><b>{marcados.length} selecionado{marcados.length > 1 ? 's' : ''}</b><span className="sub" style={{ flex: 1 }}>Foram para o mesmo HD ou o mesmo link? Responda tudo de uma vez.</span><button className="btn sec peq" onClick={() => setMarcados([])}>Limpar</button><button className="btn peq" onClick={() => setEmLote(true)}>Responder selecionados</button></div>}
-        {!materiais.length && <div className="vazio">Nenhum material registrado ainda.</div>}
-        {!!materiais.length && (
+        {!!futuros && <div className="sub" style={{ margin: '6px 0' }}>{futuros} material(is) de gravações que ainda não aconteceram só aparecem aqui depois da gravação.</div>}
+        {!visiveis.length && <div className="vazio">Nenhum material registrado ainda.</div>}
+        {!!visiveis.length && (
           <table className="tabela">
-            <thead><tr><th style={{ width: 34 }}><input type="checkbox" aria-label="Selecionar todos" checked={!!materiais.length && marcados.length === materiais.filter((m) => !m.apagado_em).length} onChange={(e) => setMarcados(e.target.checked ? materiais.filter((m) => !m.apagado_em).map((m) => m.id) : [])} /></th><th>Material</th><th>Gravado em</th><th>Onde está</th><th>Guarda</th><th>Responsável</th><th></th></tr></thead>
+            <thead><tr><th style={{ width: 34 }}><input type="checkbox" aria-label="Selecionar todos" checked={!!visiveis.length && marcados.length === visiveis.filter((m) => !m.apagado_em).length} onChange={(e) => setMarcados(e.target.checked ? visiveis.filter((m) => !m.apagado_em).map((m) => m.id) : [])} /></th><th>Material</th><th>Gravado em</th><th>Onde está</th><th>Guarda</th><th>Responsável</th><th></th></tr></thead>
             <tbody>
-              {[...materiais].sort((x, y) => (!y.hd && !y.link_drive && y.status === 'pendente') - (!x.hd && !x.link_drive && x.status === 'pendente')).map((m) => (
+              {[...visiveis].sort((x, y) => (y.status === 'nao_definido') - (x.status === 'nao_definido') || (!y.hd && !y.link_drive && y.status === 'pendente') - (!x.hd && !x.link_drive && x.status === 'pendente')).map((m) => (
                 <tr key={m.id} className={marcados.includes(m.id) ? 'marcada' : ''}>
                   <td><input type="checkbox" aria-label={'Selecionar ' + m.titulo} checked={marcados.includes(m.id)} disabled={!!m.apagado_em} onChange={() => marcar(m.id)} /></td>
                   <td><b>{m.titulo}</b><div className="sub">{m.tipo}{m.cartoes?.numero ? ' · cartão ' + m.cartoes.numero : ''}</div></td>
                   <td>{m.gravado_em ? quando(m.gravado_em) : <span className="pill p-red">sem data</span>}<div className="sub">{m.jobs?.titulo || 'sem agendamento'}</div></td>
-                  <td>{m.status === 'pendente' && !m.hd && !m.link_drive ? (m.tipo === 'audio' ? <span className="pill p-amb" title="Áudio ainda sendo mixado">🎚 Pendente / mixando</span> : <span className="pill p-amb" title="Ainda só no cartão: falta o backup">🗂 No cartão{m.cartoes?.numero ? ' ' + m.cartoes.numero : ''}</span>) : <span className={'pill ' + ST_MAT[m.status][1]}>{ST_MAT[m.status][0]}{m.hd ? ' · ' + m.hd : ''}</span>}{m.conferente && <div className="sub">conferido: {m.conferente.nome}</div>}</td>
+                  <td>{m.status === 'nao_definido' ? <span className="pill p-red" style={{ background: '#D92D20', color: '#fff' }}>❓ Não sabemos onde está</span> : m.status === 'pendente' && !m.hd && !m.link_drive ? (m.tipo === 'audio' ? <span className="pill p-amb" title="Áudio ainda sendo mixado">🎚 Pendente / mixando</span> : m.cartoes?.numero ? <span className="pill p-amb" title="Ainda só no cartão: falta o backup">🗂 No cartão {m.cartoes.numero}</span> : <span className="pill p-amb" title="Informe em qual cartão está">🗂 Qual cartão?</span>) : <span className={'pill ' + ST_MAT[m.status][1]}>{ST_MAT[m.status][0]}{m.hd ? ' · ' + m.hd : ''}</span>}{m.conferente && <div className="sub">conferido: {m.conferente.nome}</div>}</td>
                   <td>{(() => { const g = guarda(m, pol); return g ? <span className={'pill ' + g.cls} style={{ whiteSpace: 'normal' }}>{g.txt}</span> : m.link_drive ? <a href={m.link_drive} target="_blank" rel="noreferrer">Drive</a> : '—' })()}</td>
                   <td>{m.responsavel?.nome || '—'}</td>
-                  <td><button className={'btn peq ' + (m.status === 'pendente' && !m.hd && !m.link_drive ? '' : 'sec')} onClick={() => setMaterial(m)}>{m.status === 'pendente' && !m.hd && !m.link_drive ? 'Responder' : 'Atualizar'}</button></td>
+                  <td><button className={'btn peq ' + ((m.status === 'pendente' && !m.hd && !m.link_drive) || m.status === 'nao_definido' ? '' : 'sec')} onClick={() => setMaterial(m)}>{(m.status === 'pendente' && !m.hd && !m.link_drive) || m.status === 'nao_definido' ? 'Responder' : 'Atualizar'}</button></td>
                 </tr>
               ))}
             </tbody>
@@ -191,6 +211,9 @@ function MaterialModal({ m, jobs, cartoes, pessoas, eu, pol, gestao, onFechar })
     if (f.status === 'drive' && !f.link_drive) { setErro('Cole o link do Drive.'); return }
     if (f.status === 'hd' && !f.hd) { setErro('Informe em qual HD está.'); return }
     if (!f.job_id) { setErro('Ligue o material ao agendamento em que foi gravado.'); return }
+    if (novo && f.status === 'pendente' && f.tipo !== 'audio' && !f.cartao_id) { setErro('Em qual cartão está? Se não souber, escolha "Não sabemos onde está" em "Onde está".'); return }
+    const jSel = jobs.find((j) => j.id === f.job_id)
+    if (novo && jSel && new Date(jSel.inicio) > new Date()) { setErro('Essa gravação ainda não aconteceu. O material só é registrado depois da gravação.'); return }
     if (!f.gravado_em) { setErro('Informe o dia e a hora da gravação.'); return }
     const dados = { ...f, gravado_em: new Date(f.gravado_em).toISOString(), link_entrega: f.link_entrega || null, job_id: f.job_id || null, cartao_id: f.cartao_id || null, responsavel_id: f.responsavel_id || null, atualizado_em: new Date().toISOString() }
     if (!novo && f.status !== m.status && f.status !== 'pendente' && eu.id !== f.responsavel_id) dados.conferido_por = eu.id
@@ -210,7 +233,7 @@ function MaterialModal({ m, jobs, cartoes, pessoas, eu, pol, gestao, onFechar })
           <label className="campo">Gravado em<input type="datetime-local" value={f.gravado_em} onChange={muda('gravado_em')} /></label>
           <label className="campo">Cartão<select value={f.cartao_id} onChange={muda('cartao_id')}><option value="">—</option>{cartoes.map((c) => <option key={c.id} value={c.id}>{c.numero}</option>)}</select></label>
           <label className="campo">Tamanho<input value={f.tamanho} onChange={muda('tamanho')} placeholder="Ex.: 212 GB" /></label>
-          <label className="campo">Onde está<select value={f.status} onChange={muda('status')}><option value="pendente">{f.tipo === 'audio' ? 'Pendente / mixando' : 'Pendente (só no cartão)'}</option><option value="hd">No HD</option><option value="drive">No HD + Drive</option><option value="entregue">Entregue / postado</option>{m.status === 'apagado' && <option value="apagado">Removido</option>}</select></label>
+          <label className="campo">Onde está<select value={f.status} onChange={muda('status')}><option value="pendente">{f.tipo === 'audio' ? 'Pendente / mixando' : 'Pendente (só no cartão)'}</option><option value="nao_definido">❓ Não sabemos onde está</option><option value="hd">No HD</option><option value="drive">No HD + Drive</option><option value="entregue">Entregue / postado</option>{m.status === 'apagado' && <option value="apagado">Removido</option>}</select></label>
           <label className="campo">Qual HD<input value={f.hd} onChange={muda('hd')} placeholder="HD 1, HD 2, HD 3…" /></label>
           <label className="campo" style={{ gridColumn: '1 / -1' }}>Link do Drive<input value={f.link_drive} onChange={muda('link_drive')} placeholder="https://drive.google.com/…" /></label>
           {f.status === 'entregue' && <label className="campo" style={{ gridColumn: '1 / -1' }}>Link enviado ao cliente<input value={f.link_entrega} onChange={muda('link_entrega')} placeholder="https://…" /></label>}

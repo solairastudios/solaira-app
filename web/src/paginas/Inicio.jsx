@@ -20,7 +20,7 @@ import { usePolitica, guarda } from './Backups'
 export function useAlertas() {
   const cartoes = useDados(() => supabase.from('cartoes').select('*').eq('status', 'sem_backup'), ['cartoes']).dados || []
   const atrasadas = (useDados(() => supabase.from('tarefas').select('*, perfis:responsavel_id(nome), bloqueio:depende_de(status)').in('status', ['a_fazer', 'fazendo', 'aguardando']).lt('prazo', new Date().toISOString()).order('prazo'), ['tarefas']).dados || []).filter((t) => !t.bloqueio || t.bloqueio.status === 'feita')
-  const materiais = useDados(() => supabase.from('materiais').select('*, jobs(fim), responsavel:responsavel_id(nome)').eq('status', 'pendente'), ['materiais']).dados || []
+  const materiais = useDados(() => supabase.from('materiais').select('*, jobs(fim), responsavel:responsavel_id(nome)').in('status', ['pendente', 'nao_definido']), ['materiais']).dados || []
   const fim7 = new Date(Date.now() + 8 * 86400000).toISOString()
   const comEquip = useDados(() => supabase.from('jobs').select('id,titulo,inicio,fim,montagem_inicio,equipamentos').neq('status', 'cancelado').not('equipamentos', 'eq', '{}').gt('fim', new Date().toISOString()).lt('inicio', fim7).order('inicio'), ['jobs'], [fim7.slice(0, 10)]).dados || []
   const equipsLista = useDados(() => supabase.from('equipamentos').select('id,nome,situacao,fora_destino'), ['equipamentos']).dados || []
@@ -41,7 +41,8 @@ export function useAlertas() {
     ...choquesEquip,
     ...cartoes.map((c) => ({ tag: 'NÃO FORMATAR', titulo: `Cartão ${c.numero} com material sem backup${c.conteudo ? ' · ' + c.conteudo : ''}`, sub: 'Bloqueado até o material ir para o HD · informe em Backups e cartões' })),
     ...guardaAlertas.map(({ m, g }) => ({ tag: g.avisar ? 'AVISAR CLIENTE' : 'PODE LIBERAR', titulo: `${m.titulo}${m.jobs?.titulo && !m.titulo.includes(m.jobs.titulo) ? ' · ' + m.jobs.titulo : ''}`, sub: g.avisar ? `${g.txt.replace(' · avisar o cliente', '')} · avise antes de remover do HD/Drive` : 'Cliente já foi avisado e o prazo acabou · registre a remoção em Backups', link: '/backups' })),
-    ...semLocal.map((m) => ({ tag: 'ONDE ESTÁ?', titulo: `Informar onde está: ${m.titulo}`, sub: `Qual HD ou link do Drive?${m.responsavel?.nome ? ' · ' + m.responsavel.nome : ''} · responda em Backups e cartões`, link: '/backups' })),
+    ...materiais.filter((m) => m.status === 'nao_definido').map((m) => ({ tag: 'NÃO SABEMOS ONDE ESTÁ', titulo: m.titulo, sub: 'Material marcado como perdido de vista · quem souber, responda em Backups e cartões', link: '/backups' })),
+    ...semLocal.filter((m) => m.status === 'pendente').map((m) => ({ tag: 'ONDE ESTÁ?', titulo: `Informar onde está: ${m.titulo}`, sub: `Qual HD ou link do Drive?${m.responsavel?.nome ? ' · ' + m.responsavel.nome : ''} · responda em Backups e cartões`, link: '/backups' })),
     ...atrasadas.map((t) => ({ tag: 'ATRASADO', titulo: t.titulo, sub: `prazo ${dataCurta(t.prazo)} ${hora(t.prazo)}${t.perfis?.nome ? ' · ' + t.perfis.nome : ''}` })),
   ]
   return { alertas, cartoes, atrasadas, materiais }
