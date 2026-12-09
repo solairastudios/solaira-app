@@ -192,6 +192,20 @@ button, input, select, textarea { font: inherit; }
 
 .rotulo { font-size: 12.5px !important; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; }
 .hero { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
-.hero-lado { border-left: 1px solid var(--line); }
-@media (max-width: 900px) { .hero { grid-template-columns: 1fr; } .hero-lado { border-left: 0; border-top: 1px solid var(--line); } }
+.hero-lado { border-left: 1px solid var(--line); padding: 16px 20px; max-height: 260px; overflow-y: auto; overscroll-behavior: contain; }
+.hero-lado::-webkit-scrollbar { width: 6px; } .hero-lado::-webkit-scrollbar-thumb { background: var(--line); border-radius: 6px; }
+@media (max-width: 900px) { .hero { grid-template-columns: 1fr; } .hero-lado { border-left: 0; border-top: 1px solid var(--line); max-height: 220px; } }
 .previa-barra { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; width: min(794px, 100%); background: var(--card); border: 1px solid var(--line); border-radius: 0 0 14px 14px; padding: 10px 12px; }
+.trilha { display: flex; align-items: flex-start; flex: none; }
+.trilha-passo { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 64px; }
+.trilha-passo small { font-size: 10.5px; color: var(--muted); }
+.trilha-passo.ok small, .trilha-passo.atrasada small, .trilha-passo.agora small { color: var(--ink); }
+.trilha-bola { width: 18px; height: 18px; border-radius: 50%; border: 2px solid; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; color: #0B0C0E; position: relative; z-index: 1; }
+.trilha-linha { position: absolute; top: 8px; right: 50%; width: 64px; height: 2px; }
+.pos-card { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: var(--soft); }
+.pos-cab { all: unset; cursor: pointer; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; width: 100%; }
+.pos-agora { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.pos-item { display: flex; align-items: center; gap: 8px; font-size: 13.5px; flex-wrap: wrap; }
+.pos-detalhe { border-top: 1px solid var(--line2); margin-top: 10px; }
+@media (max-width: 520px) { .trilha-passo { width: 54px; } .trilha-linha { width: 54px; } }
+.link-btn { all: unset; cursor: pointer; text-decoration: underline; color: var(--ink); }

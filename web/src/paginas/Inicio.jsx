@@ -8,10 +8,11 @@ import JobModal, { APOIO } from '../componentes/JobModal'
 import Checklist from '../componentes/Checklist'
 import { useOnline } from '../componentes/Online'
 import { useBase } from './Agenda'
+import { PosCard, usePosProducao } from '../componentes/PosProducao'
 
 export function useAlertas() {
   const cartoes = useDados(() => supabase.from('cartoes').select('*').eq('status', 'sem_backup'), ['cartoes']).dados || []
-  const atrasadas = useDados(() => supabase.from('tarefas').select('*, perfis:responsavel_id(nome)').in('status', ['a_fazer', 'fazendo', 'aguardando']).lt('prazo', new Date().toISOString()).order('prazo'), ['tarefas']).dados || []
+  const atrasadas = (useDados(() => supabase.from('tarefas').select('*, perfis:responsavel_id(nome), bloqueio:depende_de(status)').in('status', ['a_fazer', 'fazendo', 'aguardando']).lt('prazo', new Date().toISOString()).order('prazo'), ['tarefas']).dados || []).filter((t) => !t.bloqueio || t.bloqueio.status === 'feita')
   const materiais = useDados(() => supabase.from('materiais').select('*').eq('status', 'pendente'), ['materiais']).dados || []
   const alertas = [
     ...cartoes.map((c) => ({ tag: 'NÃO FORMATAR', titulo: `Cartão ${c.numero} com material sem backup${c.conteudo ? ' · ' + c.conteudo : ''}`, sub: 'Bloqueado até cópia no HD + Drive e conferência de uma 2ª pessoa' })),
@@ -34,7 +35,11 @@ export default function Inicio() {
   const emUso = useDados(() => supabase.from('cartoes').select('numero,status,responsavel:responsavel_id(nome)').neq('status', 'livre').order('numero'), ['cartoes']).dados || []
   const fora = useDados(() => supabase.from('equipamentos').select('nome,fora_destino').eq('situacao', 'fora'), ['equipamentos']).dados || []
   const orcs = useDados(() => gestao ? supabase.from('orcamentos').select('pedido_em').in('status', ['pedido', 'montando']).order('pedido_em') : Promise.resolve({ data: [] }), ['orcamentos'], [gestao]).dados || []
-  const minhas = useDados(() => supabase.from('tarefas').select('*').eq('responsavel_id', perfil.id).in('status', ['a_fazer', 'fazendo', 'aguardando']).order('prazo', { nullsFirst: false }).limit(6), ['tarefas'], [perfil.id]).dados || []
+  const minhasTodas = (useDados(() => supabase.from('tarefas').select('*, bloqueio:depende_de(status)').eq('responsavel_id', perfil.id).in('status', ['a_fazer', 'fazendo', 'aguardando']).order('prazo', { nullsFirst: false }), ['tarefas'], [perfil.id]).dados || []).filter((t) => !t.bloqueio || t.bloqueio.status === 'feita')
+  const minhas = minhasTodas.slice(0, 5)
+  const minhasAtrasadas = minhasTodas.filter((t) => t.prazo && new Date(t.prazo) < new Date()).length
+  const minhasHoje = minhasTodas.filter((t) => t.prazo && new Date(t.prazo) < amanha).length
+  const pos = usePosProducao().filter((g) => g.aberta)
 
   const ePessoal = (j) => j.tipo === 'pessoal' || j.espacos?.tipo === 'pessoal'
   const trabalho = jobs.filter((j) => !ePessoal(j))
@@ -80,16 +85,16 @@ export default function Inicio() {
 
       {destaque ? (
         <div className="card hero" style={{ padding: 0, overflow: 'hidden', borderColor: (destaque.espacos?.cor || '#D9488A') + '66' }}>
-          <div style={{ padding: '24px 26px', background: `linear-gradient(120deg, ${(destaque.espacos?.cor || '#D9488A')}24, transparent 60%)` }}>
+          <div style={{ padding: '18px 22px', background: `linear-gradient(120deg, ${(destaque.espacos?.cor || '#D9488A')}24, transparent 60%)` }}>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <span className="pill" style={{ background: destaque.espacos?.cor || '#D9488A', color: '#fff' }}>{(destaque.espacos?.tipo === 'externo' ? 'EXTERNO' : destaque.espacos?.nome || '').toUpperCase()} · {eHoje ? 'HOJE' : `${DIAS[new Date(destaque.inicio).getDay()]} ${new Date(destaque.inicio).getDate()}`}</span>
               {grande(destaque) && <span className="pill" style={{ background: '#F4F2EE', color: '#0B0C0E' }}>★ DESTAQUE</span>}
               {destaque.equipe_toda && <span className="pill" style={{ background: 'rgba(255,255,255,.1)', color: '#fff' }}>EQUIPE TODA</span>}
               {destaque.status === 'aguardando_aprovacao' && <span className="pill p-amb">AGUARDANDO APROVAÇÃO</span>}
             </div>
-            <button onClick={() => setAberto(destaque)} style={{ all: 'unset', cursor: 'pointer', display: 'block', fontSize: 'clamp(26px, 3vw, 40px)', fontWeight: 700, letterSpacing: -1, marginTop: 10 }}>{destaque.titulo}</button>
+            <button onClick={() => setAberto(destaque)} style={{ all: 'unset', cursor: 'pointer', display: 'block', fontSize: 'clamp(22px, 2.2vw, 30px)', fontWeight: 700, letterSpacing: -.6, marginTop: 8 }}>{destaque.titulo}</button>
             <div style={{ fontSize: 15, color: 'var(--muted2)', marginTop: 4 }}>{[destaque.local_externo || destaque.espacos?.nome, destaque.clientes?.nome].filter(Boolean).join(' · ')}</div>
-            <div style={{ display: 'flex', gap: 10, marginTop: 20, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
               {separar && <Hora rot="SEPARAR" h={hora(separar.prazo)} />}
               {destaque.montagem_inicio && <Hora rot="MONTAGEM" h={hora(destaque.montagem_inicio)} />}
               <Hora rot={eHoje ? 'EVENTO' : 'INÍCIO'} h={hora(destaque.inicio)} forte />
@@ -105,7 +110,7 @@ export default function Inicio() {
             )}
             {hojeJobs.length > 1 && <div className="sub" style={{ marginTop: 14 }}>Também hoje: {hojeJobs.slice(1).map((j) => <button key={j.id} className="pill p-gry" style={{ border: 0, cursor: 'pointer', font: 'inherit', fontSize: 12, marginRight: 6 }} onClick={() => setAberto(j)}>{grande(j) ? '★ ' : ''}{j.titulo} · {hora(j.inicio)}</button>)}</div>}
           </div>
-          <div className="hero-lado" style={{ padding: '22px 24px' }}>
+          <div className="hero-lado">
             <Checklist jobId={destaque.id} compacto />
           </div>
         </div>
@@ -146,12 +151,13 @@ export default function Inicio() {
         </div>
         <div className="card">
           <h2 className="rotulo">Minhas ordens do dia</h2>
+          {!!minhasTodas.length && <div className="sub" style={{ marginBottom: 6 }}>{perfil.nome?.split(' ')[0]}, {minhasHoje ? `${minhasHoje} pra hoje` : 'nada vence hoje'}{minhasAtrasadas ? ` · ${minhasAtrasadas} atrasada${minhasAtrasadas > 1 ? 's' : ''}` : ''}{minhasTodas.length > 5 ? ` · mostrando as 5 mais urgentes de ${minhasTodas.length}` : ''}</div>}
           {!minhas.length && <div className="vazio">Nada pendente com você.</div>}
           {minhas.map((t) => {
             const atrasada = t.prazo && new Date(t.prazo) < new Date()
             return (
               <div className="linha" key={t.id}>
-                {t.prazo && <span className={'pill ' + (atrasada ? 'p-red' : 'p-amb')}>{hora(t.prazo)}</span>}
+                {t.prazo && <span className={'pill ' + (atrasada ? 'p-red' : new Date(t.prazo) < amanha ? 'p-amb' : 'p-gry')}>{new Date(t.prazo) < amanha && !atrasada ? hora(t.prazo) : atrasada ? 'atrasada' : `${DIAS[new Date(t.prazo).getDay()]} ${new Date(t.prazo).getDate()}`}</span>}
                 <span style={{ flex: 1, fontSize: 13.5 }}>{t.titulo}</span>
                 <button className="btn sec peq" onClick={() => concluir(t)} aria-label="Marcar como feita">✓</button>
               </div>
@@ -160,6 +166,15 @@ export default function Inicio() {
           <Link to="/tarefas" className="sub" style={{ display: 'block', marginTop: 8 }}>Ver todas as tarefas</Link>
         </div>
       </div>
+      {!!pos.length && (
+        <div className="card">
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
+            <h2 className="rotulo">Pós-produção</h2>
+            <Link to="/pos-producao" className="sub">Ver tudo ({pos.length})</Link>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>{pos.slice(0, 3).map((g) => <PosCard key={g.job.id} g={g} compacto />)}</div>
+        </div>
+      )}
       {aberto && <JobModal job={aberto} {...base} onFechar={() => setAberto(null)} />}
     </>
   )
@@ -167,9 +182,9 @@ export default function Inicio() {
 
 function Hora({ rot, h, forte }) {
   return (
-    <div style={{ background: forte ? '#F4F2EE' : 'rgba(255,255,255,.06)', color: forte ? '#0B0C0E' : undefined, borderRadius: 14, padding: '10px 16px' }}>
-      <div style={{ fontSize: 11.5, fontWeight: 700, opacity: forte ? .65 : 1, color: forte ? undefined : 'var(--muted)' }}>{rot}</div>
-      <div style={{ fontSize: 26, fontWeight: 800 }}>{h}</div>
+    <div style={{ background: forte ? '#F4F2EE' : 'rgba(255,255,255,.06)', color: forte ? '#0B0C0E' : undefined, borderRadius: 12, padding: '7px 13px' }}>
+      <div style={{ fontSize: 10.5, fontWeight: 700, opacity: forte ? .65 : 1, color: forte ? undefined : 'var(--muted)' }}>{rot}</div>
+      <div style={{ fontSize: 20, fontWeight: 800 }}>{h}</div>
     </div>
   )
 }

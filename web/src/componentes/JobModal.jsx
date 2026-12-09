@@ -7,6 +7,14 @@ import Checklist from './Checklist'
 
 export const APOIO = { camarim: 'Camarim pronto', cafe: 'Café', coffee_break: 'Coffee break', agua: 'Água', recepcao: 'Recepção do cliente' }
 const GRANDES = ['podcast', 'evento_externo', 'transmissao']
+// minutos de antecedência padrão (a equipe ajusta quando precisar)
+export function antecedencia(tipo, onde, cenario) {
+  if (onde === 'pessoal' || tipo === 'pessoal') return 0
+  if (cenario) return 30
+  if (onde === 'externo' || ['podcast', 'evento_externo', 'transmissao'].includes(tipo)) return 120
+  if (['gravacao_video', 'gravacao_audio', 'foto'].includes(tipo)) return 60
+  return 0
+}
 
 export default function JobModal({ job, espacos = [], clientes = [], pessoas = [], onFechar }) {
   const { admin, perfil } = useSessao()
@@ -29,7 +37,9 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     responsavel_backup: job?.responsavel_backup || '',
     destaque: job?.destaque || false,
     apoio: job?.apoio || [],
+    cenario_montado: job?.cenario_montado || false,
   })
+  const [chegadaManual, setChegadaManual] = useState(!!job?.montagem_inicio)
   const [equipe, setEquipe] = useState(job?.job_equipe?.map((e) => e.perfil_id) || [])
   const [contatos, setContatos] = useState([])
   useEffect(() => {
@@ -52,6 +62,12 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
   const pessoal = tipoEspaco === 'pessoal' || f.tipo === 'pessoal'
   const salas = espacos.filter((e) => e.tipo === 'sala')
   const [rep, setRep] = useState({ tipo: '', ate: '', dias: [] })
+  const minAntes = antecedencia(f.tipo, tipoEspaco, f.cenario_montado)
+  useEffect(() => {
+    if (chegadaManual || !f.inicio) return
+    const alvo = minAntes ? paraInput(new Date(new Date(f.inicio).getTime() - minAntes * 60000)) : ''
+    if (alvo !== f.montagem_inicio) setF((x) => ({ ...x, montagem_inicio: alvo }))
+  }, [f.inicio, minAntes, chegadaManual])
   const inteiro = espacos.find((e) => e.id === f.espaco_id)?.nome?.startsWith('Estúdio inteiro')
   const aguardando = job?.status === 'aguardando_aprovacao'
   function escolherOnde(t) {
@@ -64,6 +80,8 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     setSalvando(true); setErro('')
     const dados = {
       ...f,
+      tipo: tipoEspaco === 'pessoal' ? 'pessoal' : f.tipo,
+      destaque: tipoEspaco === 'pessoal' ? false : f.destaque,
       cliente_id: f.cliente_id || null,
       contato_id: f.contato_id || null,
       espaco_id: f.espaco_id || null,
@@ -190,7 +208,8 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
           {inteiro && <label className="campo">Reunião de alinhamento<input type="datetime-local" value={f.reuniao_em} onChange={muda('reuniao_em')} /></label>}
           {externo && <label className="campo">Endereço / local externo<input value={f.local_externo} onChange={muda('local_externo')} placeholder="Ex.: Teatro Maestro Franklin" /></label>}
           {pessoal && <label className="campo">Onde (opcional)<input value={f.local_externo} onChange={muda('local_externo')} placeholder="Ex.: médico, escola do filho" /></label>}
-          <label className="campo">Chegada / montagem (opcional)<input type="datetime-local" value={f.montagem_inicio} onChange={muda('montagem_inicio')} /></label>
+          <label className="campo">Chegada / montagem<input type="datetime-local" value={f.montagem_inicio} onChange={(e) => { setChegadaManual(true); setF({ ...f, montagem_inicio: e.target.value }) }} />
+            <span className="sub">{chegadaManual ? <>ajustada à mão · <button type="button" className="link-btn" onClick={() => setChegadaManual(false)}>voltar ao padrão</button></> : minAntes ? `automático: ${minAntes >= 60 ? minAntes / 60 + 'h' : minAntes + ' min'} antes do início` : 'sem chegada antecipada'}</span></label>
           <label className="campo">Início<input type="datetime-local" required value={f.inicio} onChange={muda('inicio')} /></label>
           <label className="campo">Fim<input type="datetime-local" required value={f.fim} onChange={muda('fim')} /></label>
           {novo && <label className="campo">Repetir
@@ -215,6 +234,9 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
           <label className="campo" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <input type="checkbox" checked={f.equipe_toda} onChange={muda('equipe_toda')} style={{ minHeight: 0, width: 18, height: 18 }} /> Equipe toda
           </label>
+          {!pessoal && <label className="campo" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, gridColumn: '1 / -1' }}>
+            <input type="checkbox" checked={f.cenario_montado} onChange={muda('cenario_montado')} style={{ minHeight: 0, width: 18, height: 18 }} /> <span><b>Cenário já montado</b> <span className="sub">· continuidade de outro dia, chegada de 30 min</span></span>
+          </label>}
           {!pessoal && <label className="campo" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, gridColumn: '1 / -1' }}>
             <input type="checkbox" checked={f.destaque} onChange={muda('destaque')} style={{ minHeight: 0, width: 18, height: 18 }} /> <span><b>Em destaque no dashboard</b> <span className="sub">· externo, podcast ou gravação grande que pede mais cuidado</span></span>
           </label>}

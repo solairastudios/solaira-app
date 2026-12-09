@@ -36,7 +36,7 @@ export default function Login() {
       <main className="entrada-centro">
         <div className="entrada-sobre">PRODUTORA AUDIOVISUAL</div>
         <h1 className="entrada-titulo">Solaira<br /><b>Studios</b></h1>
-        <div className="entrada-linha"><span>Áudio</span><i /><span>Vídeo</span><i /><span>Foto</span><i /><span>Podcast</span><i /><span>Eventos</span></div>
+        <div className="entrada-linha"><span>Áudio</span><i /><span>Vídeo</span><i /><span>Foto</span><i /><span>Podcast</span><i /><span>Eventos corporativos</span></div>
       </main>
 
       {etapa === 'portas' ? (
