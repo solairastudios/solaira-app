@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../supabase'
 import TarefaModal from './TarefaModal'
+import { Lupa } from './Icones'
 
 const ICONE = { evento: '📅', arquivo: '💾', 'cartão': '🗂', tarefa: '✅', equipamento: '🎛', cliente: '👤', 'orçamento': '💰', 'atualização': '💬' }
 const ROTA = { evento: '/agendamentos', arquivo: '/backups', 'cartão': '/backups', equipamento: '/equipamentos', cliente: '/clientes' }
@@ -23,8 +24,8 @@ export default function Busca({ flutuante }) {
   }, [flutuante])
   return <>
     {flutuante
-      ? <button className="busca-flutuante" onClick={() => setAberta(true)} aria-label="Buscar no sistema">🔍</button>
-      : <button className="busca-botao" onClick={() => setAberta(true)}><span aria-hidden="true">🔍</span> Buscar no sistema <kbd>Ctrl K</kbd></button>}
+      ? <button className="busca-flutuante" onClick={() => setAberta(true)} aria-label="Buscar no sistema" title="Buscar no sistema"><Lupa tamanho={24} /></button>
+      : <button className="atalho" onClick={() => setAberta(true)} aria-label="Buscar no sistema" title="Buscar no sistema (Ctrl K)"><Lupa /></button>}
     {aberta && createPortal(<JanelaBusca onFechar={() => setAberta(false)} />, document.body)}
   </>
 }
