@@ -7,7 +7,7 @@ import { dataCurta, hora, paraInput } from '../util'
 import { useBase } from './Agenda'
 import TarefaModal from '../componentes/TarefaModal'
 
-const CATEGORIAS = { geral: 'Geral', job: 'Job', backup: 'Backup', edicao: 'Edição', entrega: 'Entrega ao cliente', montagem: 'Montagem', manutencao: 'Manutenção', limpeza: 'Limpeza', social: 'Social media', cobranca: 'Cobrança' }
+const CATEGORIAS = { geral: 'Geral', job: 'Job', backup: 'Backup', edicao: 'Edição', entrega: 'Entrega ao cliente', montagem: 'Montagem', manutencao: 'Manutenção', campo: 'Em campo', limpeza: 'Limpeza', social: 'Social media', cobranca: 'Cobrança' }
 
 export default function Tarefas() {
   const todas = usePessoas()

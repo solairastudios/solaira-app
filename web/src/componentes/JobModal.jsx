@@ -18,8 +18,11 @@ export function antecedencia(tipo, onde, cenario) {
   return 0
 }
 
+export const PADRAO_ENSAIO = ['JBL 1', 'JBL 2', 'Bateria', 'Amplificador de guitarra', 'Amplificador de baixo', 'Caixa de retorno (antiga)']
+const fmtDia = (d) => new Date(d).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })
+
 export default function JobModal({ job, espacos = [], clientes = [], pessoas = [], onFechar }) {
-  const { admin, perfil } = useSessao()
+  const { admin, perfil, gestao } = useSessao()
   const novo = !job?.id
   const agora = new Date(); agora.setMinutes(0, 0, 0); agora.setHours(agora.getHours() + 1)
   const [f, setF] = useState({
@@ -43,7 +46,13 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     tem_foto: job?.tem_foto || false,
     salas_extras: job?.salas_extras || [],
     tem_video: job?.tem_video || false,
+    equipamentos: job?.equipamentos || [],
+    preparo_por: job?.preparo_por || '',
   })
+  const [prontoOk, setProntoOk] = useState(!!job?.id)
+  const [equips, setEquips] = useState([])
+  const [avisoEquip, setAvisoEquip] = useState([])
+  useEffect(() => { supabase.from('equipamentos').select('id,nome,categoria,situacao,fora_destino').order('nome').then(({ data }) => setEquips(data || [])) }, [])
   const [produtosTxt, setProdutosTxt] = useState((job?.produtos || []).join(', '))
   const [chegadaManual, setChegadaManual] = useState(!!job?.montagem_inicio)
   const [equipe, setEquipe] = useState(job?.job_equipe?.map((e) => e.perfil_id) || [])
@@ -75,6 +84,38 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     if (alvo !== f.montagem_inicio) setF((x) => ({ ...x, montagem_inicio: alvo }))
   }, [f.inicio, minAntes, chegadaManual])
   const inteiro = espacos.find((e) => e.id === f.espaco_id)?.nome?.startsWith('Estúdio inteiro')
+  const porNome = (n) => espacos.find((e) => e.nome === n)?.id
+  // equipamentos reservados: avisa se estão em outro evento no mesmo horário ou fora do estúdio
+  useEffect(() => {
+    if (!f.equipamentos.length || !f.inicio || !f.fim) { setAvisoEquip([]); return }
+    let q = supabase.from('jobs').select('id,titulo,inicio,equipamentos').overlaps('equipamentos', f.equipamentos).neq('status', 'cancelado')
+      .lt('inicio', new Date(f.fim).toISOString()).gt('fim', new Date(f.montagem_inicio || f.inicio).toISOString())
+    if (job?.id) q = q.neq('id', job.id)
+    q.then(({ data }) => {
+      const avisos = []
+      for (const id of f.equipamentos) {
+        const e = equips.find((x) => x.id === id); if (!e) continue
+        const outro = (data || []).find((j) => (j.equipamentos || []).includes(id))
+        if (outro) avisos.push(`${e.nome} está reservado para "${outro.titulo}" (${fmtDia(outro.inicio)})`)
+        else if (e.situacao === 'fora') avisos.push(`${e.nome} está fora do estúdio agora${e.fora_destino ? ' (' + e.fora_destino + ')' : ''}`)
+      }
+      setAvisoEquip(avisos)
+    })
+  }, [f.equipamentos.join(','), f.inicio, f.fim, f.montagem_inicio, equips.length])
+  function mudarTipo(t) {
+    const x = { ...f, tipo: t, destaque: GRANDES.includes(t) ? true : f.destaque }
+    if (t === 'ensaio') {
+      x.espaco_id = porNome('Estúdio 1') || x.espaco_id
+      x.salas_extras = [porNome('Sala de mixagem')].filter(Boolean)
+      x.equipamentos = equips.filter((e) => PADRAO_ENSAIO.includes(e.nome)).map((e) => e.id)
+    }
+    if ((t === 'edicao' || t === 'mixagem') && porNome('Sala de mixagem')) { x.espaco_id = porNome('Sala de mixagem'); x.salas_extras = [] }
+    setF(x)
+  }
+  // Estúdio 1 + Sala de mixagem é o par padrão (ensaio, gravação de áudio): não precisa de aprovação
+  const par = [porNome('Estúdio 1'), porNome('Sala de mixagem')]
+  const varias = tipoEspaco === 'sala' && !inteiro && f.salas_extras.filter((x) => x !== f.espaco_id && !(par.includes(x) && par.includes(f.espaco_id))).length > 0
+  const precisaPreparo = tipoEspaco === 'sala' && !pessoal
   const aguardando = job?.status === 'aguardando_aprovacao'
   function escolherOnde(t) {
     const alvo = t === 'sala' ? (salas.find((e) => e.id === f.espaco_id) || salas[0]) : espacos.find((e) => e.tipo === t)
@@ -103,8 +144,10 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     if (bloqueado) { setErro(`O cartão ${bloqueado.numero} tem material sem backup (${bloqueado.conteudo || ''}). Faça o backup antes de usar.`); setSalvando(false); return }
     if (new Date(dados.fim) <= new Date(dados.inicio)) { setErro('O fim precisa ser depois do início.'); setSalvando(false); return }
 
+    if (precisaPreparo && !prontoOk && !f.montagem_inicio) { setErro('Confirme quando a sala vai ser preparada: escolha "Já está pronta" ou quanto tempo antes vai montar.'); setSalvando(false); return }
+    dados.preparo_por = f.preparo_por || (precisaPreparo ? perfil.id : null)
     if (inteiro && !admin && !f.reuniao_em) { setErro('Evento com o estúdio inteiro precisa de uma reunião de alinhamento marcada.'); setSalvando(false); return }
-    if (novo) dados.status = inteiro && !admin ? 'aguardando_aprovacao' : 'confirmado'
+    if (novo) dados.status = (inteiro && !admin) || (varias && !gestao) ? 'aguardando_aprovacao' : 'confirmado'
 
     // conflito de sala (estúdio inteiro conflita com qualquer sala)
     if (tipoEspaco === 'sala' && dados.espaco_id) {
@@ -141,6 +184,16 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
       await supabase.from('cartoes').update({ status, job_id: salvo.id, camera: u.camera, conteudo: salvo.titulo, responsavel_id: u.responsavel_id || null, atualizado_em: new Date().toISOString() }).eq('id', u.cartao_id)
     }
     if (novo && !pessoal) await gerarRotinas(salvo)
+    // ao terminar, quem usou deixa a sala pronta na formação padrão
+    if (precisaPreparo && salvo.espaco_id) {
+      const nomes = [salvo.espaco_id, ...(salvo.salas_extras || [])].map((id) => espacos.find((e) => e.id === id)?.nome).filter(Boolean)
+      const fimJ = new Date(salvo.fim)
+      const prazo = fimJ.getHours() >= 21 || fimJ.getHours() < 7 ? (() => { const x = new Date(fimJ); if (fimJ.getHours() >= 21) x.setDate(x.getDate() + 1); x.setHours(10, 0, 0, 0); return x })() : new Date(fimJ.getTime() + 3600000)
+      const tarefaSala = { titulo: `Deixar ${nomes.join(' e ')} pronto para o próximo · ${salvo.titulo}`, descricao: `Depois de "${salvo.titulo}": arrumar, limpar e voltar ${nomes.join(', ')} para a formação padrão. Ao concluir, o sistema marca a sala como pronta com seu nome e horário.`, categoria: 'limpeza', job_id: salvo.id, espaco_id: salvo.espaco_id, responsavel_id: dados.preparo_por || perfil.id, prazo: prazo.toISOString() }
+      const { data: ja } = await supabase.from('tarefas').select('id,status').eq('job_id', salvo.id).not('espaco_id', 'is', null).limit(1)
+      if (ja?.[0]) { if (ja[0].status !== 'feita') await supabase.from('tarefas').update(tarefaSala).eq('id', ja[0].id) }
+      else await supabase.from('tarefas').insert({ ...tarefaSala, status: 'a_fazer', prioridade: 2 })
+    }
     if (!pessoal) {
       const foto = f.tem_foto && !job?.tem_foto, video = f.tem_video && !job?.tem_video
       if (foto || video) await gerarLinhas(salvo, { foto, video, produtos: salvo.produtos || [], quemVideo: f.responsavel_backup || perfil?.id })
@@ -198,14 +251,14 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     <div className="modal-fundo" onClick={() => onFechar(false)}>
       <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={salvar}>
         <h2>{novo ? 'Novo agendamento' : 'Editar agendamento'}</h2>
-        {aguardando && <div className="alerta" style={{ background: '#B54708' }}><span className="tag" style={{ color: '#B54708' }}>AGUARDANDO APROVAÇÃO</span><b style={{ flex: 1 }}>Uso do estúdio inteiro{job.reuniao_em ? ` · reunião ${new Date(job.reuniao_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}</b>
-          {admin && <><button type="button" className="btn peq" onClick={() => decidir(true)}>Aprovar</button><button type="button" className="btn sec peq" onClick={() => decidir(false)}>Recusar</button></>}</div>}
+        {aguardando && <div className="alerta" style={{ background: '#B54708' }}><span className="tag" style={{ color: '#B54708' }}>AGUARDANDO APROVAÇÃO</span><b style={{ flex: 1 }}>{(job.salas_extras || []).length ? 'Pré-reserva usando mais de uma sala' : 'Uso do estúdio inteiro'}{job.reuniao_em ? ` · reunião ${new Date(job.reuniao_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}</b>
+          {(job.espaco_id && espacos.find((e) => e.id === job.espaco_id)?.nome?.startsWith('Estúdio inteiro') ? admin : gestao) && <><button type="button" className="btn peq" onClick={() => decidir(true)}>Aprovar</button><button type="button" className="btn sec peq" onClick={() => decidir(false)}>Recusar</button></>}</div>}
         <div className="form">
           <label className="campo" style={{ gridColumn: '1 / -1' }}>Título
             <input required value={f.titulo} onChange={muda('titulo')} placeholder="Ex.: Podcast Carlitos ep. 13" />
           </label>
           <label className="campo">Tipo
-            <select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value, destaque: GRANDES.includes(e.target.value) ? true : f.destaque })}>{Object.entries(TIPOS_JOB).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+            <select value={f.tipo} onChange={(e) => mudarTipo(e.target.value)}>{Object.entries(TIPOS_JOB).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
           </label>
           <label className="campo">Cliente
             <select value={f.cliente_id} onChange={(e) => setF({ ...f, cliente_id: e.target.value, contato_id: '' })}><option value="">—</option>{clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select>
@@ -230,6 +283,26 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
           {inteiro && <label className="campo">Reunião de alinhamento<input type="datetime-local" value={f.reuniao_em} onChange={muda('reuniao_em')} /></label>}
           {externo && <label className="campo">Endereço / local externo<input value={f.local_externo} onChange={muda('local_externo')} placeholder="Ex.: Teatro Maestro Franklin" /></label>}
           {pessoal && <label className="campo">Onde (opcional)<input value={f.local_externo} onChange={muda('local_externo')} placeholder="Ex.: médico, escola do filho" /></label>}
+          {varias && !gestao && <div className="campo" style={{ gridColumn: '1 / -1' }}><div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 10 }}>Usa mais de uma sala: vai como <b>pré-reserva</b> e precisa da aprovação da gestão (Henrique, Débora ou Rafaela).</div></div>}
+          {(f.tipo === 'edicao' || f.tipo === 'mixagem') && tipoEspaco === 'sala' && porNome('Estúdio 1') && f.espaco_id !== porNome('Estúdio 1') && (
+            <div className="campo" style={{ gridColumn: '1 / -1' }}>Essa edição vai ter gravação ou precisa de silêncio no Estúdio 1?
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button type="button" className={'btn peq ' + (f.salas_extras.includes(porNome('Estúdio 1')) ? '' : 'sec')} onClick={() => setF({ ...f, salas_extras: [...new Set([...f.salas_extras, porNome('Estúdio 1')])] })}>Sim, reservar o Estúdio 1 junto</button>
+                <button type="button" className={'btn peq ' + (!f.salas_extras.includes(porNome('Estúdio 1')) ? '' : 'sec')} onClick={() => setF({ ...f, salas_extras: f.salas_extras.filter((x) => x !== porNome('Estúdio 1')) })}>Não, só a Sala de mixagem</button>
+              </div>
+            </div>
+          )}
+          {precisaPreparo && (
+            <div className="campo" style={{ gridColumn: '1 / -1' }}>A sala vai estar pronta para começar?
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {[[0, 'Já está pronta'], [30, '30 min antes'], [60, '1h antes'], [120, '2h antes']].map(([m, r]) => (
+                  <button type="button" key={m} className="btn sec peq" onClick={() => { setChegadaManual(true); setProntoOk(true); setF({ ...f, montagem_inicio: m ? paraInput(new Date(new Date(f.inicio).getTime() - m * 60000)) : f.inicio }) }}>{r}</button>
+                ))}
+                <select className="delegar" value={f.preparo_por} onChange={muda('preparo_por')} aria-label="Quem prepara e depois deixa a sala pronta"><option value="">quem prepara: eu</option>{pessoas.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select>
+              </div>
+              <span className="sub">Quem prepara também deixa a sala pronta na formação padrão quando terminar (vira uma tarefa com prazo).</span>
+            </div>
+          )}
           <label className="campo">Chegada / montagem<input type="datetime-local" value={f.montagem_inicio} onChange={(e) => { setChegadaManual(true); setF({ ...f, montagem_inicio: e.target.value }) }} />
             <span className="sub">{chegadaManual ? <>ajustada à mão · <button type="button" className="link-btn" onClick={() => setChegadaManual(false)}>voltar ao padrão</button></> : minAntes ? `automático: ${minAntes >= 60 ? minAntes / 60 + 'h' : minAntes + ' min'} antes do início` : 'sem chegada antecipada'}</span></label>
           <label className="campo">Início<input type="datetime-local" required value={f.inicio} onChange={muda('inicio')} /></label>
@@ -262,6 +335,12 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
           {!pessoal && <label className="campo" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, gridColumn: '1 / -1' }}>
             <input type="checkbox" checked={f.destaque} onChange={muda('destaque')} style={{ minHeight: 0, width: 18, height: 18 }} /> <span><b>Em destaque no dashboard</b> <span className="sub">· externo, podcast ou gravação grande que pede mais cuidado</span></span>
           </label>}
+          {!pessoal && !!equips.length && <div className="campo" style={{ gridColumn: '1 / -1' }}>Equipamentos reservados
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {equips.map((e) => { const on = f.equipamentos.includes(e.id); return <button type="button" key={e.id} className={'btn peq ' + (on ? '' : 'sec')} onClick={() => setF({ ...f, equipamentos: on ? f.equipamentos.filter((x) => x !== e.id) : [...f.equipamentos, e.id] })}>{on ? '✓ ' : '+ '}{e.nome}</button> })}
+            </div>
+            {avisoEquip.map((a) => <div key={a} className="pill p-red" style={{ whiteSpace: 'normal', padding: '8px 10px', marginTop: 4 }}>⚠ {a}. Esse equipamento não vai estar disponível.</div>)}
+          </div>}
           {!pessoal && <div className="campo" style={{ gridColumn: '1 / -1' }}>Entregas deste evento
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               <button type="button" className={'btn peq ' + (f.tem_foto ? '' : 'sec')} disabled={job?.tem_foto} onClick={() => setF({ ...f, tem_foto: !f.tem_foto })}>{f.tem_foto ? '✓ ' : '+ '}Tem foto</button>

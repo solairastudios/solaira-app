@@ -12,8 +12,11 @@ import Equipe from './paginas/Equipe'
 import Telao from './paginas/Telao'
 import Orcamentos from './paginas/Orcamentos'
 import Financeiro from './paginas/Financeiro'
+import Fornecedores from './paginas/Fornecedores'
 import HistoricoPagina from './paginas/HistoricoPagina'
 import Resumo from './paginas/Resumo'
+import Busca from './componentes/Busca'
+import { BotaoCampo } from './componentes/Campo'
 import Online from './componentes/Online'
 import Equipamentos from './paginas/Equipamentos'
 import PosProducao from './paginas/PosProducao'
@@ -26,6 +29,8 @@ function Layout({ children }) {
     <div className="app">
       <aside className="lado">
         <div className="marca"><i>S</i><div><b>Solaira Hub</b><div className="sub">Solaira Studios</div></div></div>
+        <Busca />
+        <BotaoCampo lateral />
         <NavLink className="nav" to="/" end>Dashboard</NavLink>
         <NavLink className="nav" to="/agendamentos">Agendamentos</NavLink>
         <NavLink className="nav" to="/pos-producao">Pós-produção</NavLink>
@@ -38,6 +43,7 @@ function Layout({ children }) {
           <div className="secao">GESTÃO</div>
           <NavLink className="nav" to="/orcamentos">Orçamentos</NavLink>
           <NavLink className="nav" to="/financeiro">Financeiro</NavLink>
+          <NavLink className="nav" to="/fornecedores">Fornecedores</NavLink>
           <NavLink className="nav" to="/historico">Histórico</NavLink>
           <NavLink className="nav" to="/telao">Modo telão</NavLink>
         </>}
@@ -52,6 +58,7 @@ function Layout({ children }) {
           <button className="btn sec peq" onClick={sair}>Sair</button>
         </div>
       </aside>
+      <Busca flutuante />
       <main className="conteudo">{children}</main>
     </div>
   )
@@ -81,6 +88,7 @@ export default function App() {
             <Route path="/clientes" element={gestao ? <Clientes /> : <Navigate to="/" />} />
             <Route path="/orcamentos" element={gestao ? <Orcamentos /> : <Navigate to="/" />} />
             <Route path="/financeiro" element={gestao ? <Financeiro /> : <Navigate to="/" />} />
+            <Route path="/fornecedores" element={gestao ? <Fornecedores /> : <Navigate to="/" />} />
             <Route path="/historico" element={gestao ? <HistoricoPagina /> : <Navigate to="/" />} />
             <Route path="/equipe" element={admin ? <Equipe /> : <Navigate to="/" />} />
             <Route path="*" element={<Navigate to="/" />} />

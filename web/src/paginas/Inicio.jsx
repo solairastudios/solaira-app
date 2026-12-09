@@ -13,13 +13,28 @@ import { AlertaOrcamentos } from '../componentes/OrcamentoGestao'
 import { Conquistas, Metas } from '../componentes/Conquistas'
 import { Concluir, Delegar, NovaDemanda, PedidosParaMim, usePessoas } from '../componentes/Delegar'
 import TarefaModal from '../componentes/TarefaModal'
+import EventoModal from '../componentes/EventoModal'
+import { BotaoCampo } from '../componentes/Campo'
 
 export function useAlertas() {
   const cartoes = useDados(() => supabase.from('cartoes').select('*').eq('status', 'sem_backup'), ['cartoes']).dados || []
   const atrasadas = (useDados(() => supabase.from('tarefas').select('*, perfis:responsavel_id(nome), bloqueio:depende_de(status)').in('status', ['a_fazer', 'fazendo', 'aguardando']).lt('prazo', new Date().toISOString()).order('prazo'), ['tarefas']).dados || []).filter((t) => !t.bloqueio || t.bloqueio.status === 'feita')
   const materiais = useDados(() => supabase.from('materiais').select('*, jobs(fim), responsavel:responsavel_id(nome)').eq('status', 'pendente'), ['materiais']).dados || []
+  const fim7 = new Date(Date.now() + 8 * 86400000).toISOString()
+  const comEquip = useDados(() => supabase.from('jobs').select('id,titulo,inicio,fim,montagem_inicio,equipamentos').neq('status', 'cancelado').not('equipamentos', 'eq', '{}').gt('fim', new Date().toISOString()).lt('inicio', fim7).order('inicio'), ['jobs'], [fim7.slice(0, 10)]).dados || []
+  const equipsLista = useDados(() => supabase.from('equipamentos').select('id,nome,situacao,fora_destino'), ['equipamentos']).dados || []
+  const choquesEquip = []
+  for (const j of comEquip) for (const id of (j.equipamentos || [])) {
+    const e = equipsLista.find((x) => x.id === id); if (!e) continue
+    const outro = comEquip.find((k) => k.id !== j.id && (k.equipamentos || []).includes(id) && new Date(k.inicio) < new Date(j.fim) && new Date(k.fim) > new Date(j.montagem_inicio || j.inicio) && new Date(k.inicio) <= new Date(j.inicio))
+    if (outro) choquesEquip.push({ tag: 'EQUIPAMENTO', titulo: `${e.nome} não vai estar em "${j.titulo}"`, sub: `Está reservado para "${outro.titulo}" no mesmo horário · ${dataCurta(j.inicio)} ${hora(j.inicio)}` })
+    else if (e.situacao === 'fora' && new Date(j.inicio) - Date.now() < 3 * 86400000) choquesEquip.push({ tag: 'EQUIPAMENTO', titulo: `${e.nome} está fora do estúdio`, sub: `Precisa voltar antes de "${j.titulo}" · ${dataCurta(j.inicio)} ${hora(j.inicio)}${e.fora_destino ? ' · está em ' + e.fora_destino : ''}` })
+  }
+  const campo = useDados(() => supabase.from('tarefas').select('id,titulo,descricao,criado_em').eq('categoria', 'campo').neq('status', 'feita').order('criado_em', { ascending: false }), ['tarefas']).dados || []
   const semLocal = materiais.filter((m) => !m.hd && !m.link_drive && (!m.jobs?.fim || new Date(m.jobs.fim) < new Date(Date.now() - 86400000)))
   const alertas = [
+    ...campo.map((t) => ({ tag: /^Urgente: /.test(t.titulo) ? '🚨 URGENTE · TODOS' : 'EM CAMPO', titulo: t.titulo.replace(/^(Resolver em campo|Urgente): /, ''), sub: `${t.descricao || ''} · ${hora(t.criado_em)}` })),
+    ...choquesEquip,
     ...cartoes.map((c) => ({ tag: 'NÃO FORMATAR', titulo: `Cartão ${c.numero} com material sem backup${c.conteudo ? ' · ' + c.conteudo : ''}`, sub: 'Bloqueado até cópia no HD + Drive e conferência de uma 2ª pessoa' })),
     ...semLocal.map((m) => ({ tag: 'ONDE ESTÁ?', titulo: `Informar onde está: ${m.titulo}`, sub: `Qual HD ou link do Drive?${m.responsavel?.nome ? ' · ' + m.responsavel.nome : ''} · responda em Backups e cartões`, link: '/backups' })),
     ...atrasadas.map((t) => ({ tag: 'ATRASADO', titulo: t.titulo, sub: `prazo ${dataCurta(t.prazo)} ${hora(t.prazo)}${t.perfis?.nome ? ' · ' + t.perfis.nome : ''}` })),
@@ -49,6 +64,7 @@ export default function Inicio() {
   const pessoas = usePessoas()
   const [demanda, setDemanda] = useState(false)
   const [tarefa, setTarefa] = useState(null)
+  const [evento, setEvento] = useState(null)
   const semDono = useDados(() => gestao ? supabase.from('tarefas').select('*, jobs(titulo), bloqueio:depende_de(status)').is('responsavel_id', null).neq('status', 'feita').order('prazo', { nullsFirst: false }).limit(20) : Promise.resolve({ data: [] }), ['tarefas'], [gestao]).dados || []
   const semDonoLivres = semDono.filter((t) => !t.bloqueio || t.bloqueio.status === 'feita')
 
@@ -66,6 +82,7 @@ export default function Inicio() {
   const eHoje = destaque && new Date(destaque.inicio) < amanha
   const separar = destaque?.tarefas?.filter((t) => /separar/i.test(t.titulo)).sort((a, b) => a.prazo?.localeCompare(b.prazo))[0]
   const salas = base.espacos.filter((e) => e.tipo === 'sala' && !e.nome.startsWith('Estúdio inteiro'))
+  const arrumar = useDados(() => supabase.from('tarefas').select('id,espaco_id,prazo,jobs(salas_extras),resp:responsavel_id(nome)').not('espaco_id', 'is', null).neq('status', 'feita'), ['tarefas']).dados || []
   const proximos = jobs.filter((j) => new Date(j.inicio) >= amanha).slice(0, 6)
   const onlineLista = base.pessoas.filter((p) => online[p.id])
 
@@ -89,7 +106,8 @@ export default function Inicio() {
         </div>
       </div>
 
-      {admin && <Aprovar onJob={setAberto} />}
+      {gestao && <Aprovar onJob={setAberto} admin={admin} />}
+      <BotaoCampo grande />
       <PedidosParaMim />
       <AlertaOrcamentos />
       {a && (
@@ -116,8 +134,9 @@ export default function Inicio() {
               {destaque.equipe_toda && <span className="pill" style={{ background: 'rgba(255,255,255,.1)', color: '#fff' }}>EQUIPE TODA</span>}
               {destaque.status === 'aguardando_aprovacao' && <span className="pill p-amb">AGUARDANDO APROVAÇÃO</span>}
             </div>
-            <button onClick={() => setAberto(destaque)} style={{ all: 'unset', cursor: 'pointer', display: 'block', fontSize: 'clamp(22px, 2.2vw, 30px)', fontWeight: 700, letterSpacing: -.6, marginTop: 8 }}>{destaque.titulo}</button>
+            <button onClick={() => setEvento(destaque.id)} style={{ all: 'unset', cursor: 'pointer', display: 'block', fontSize: 'clamp(22px, 2.2vw, 30px)', fontWeight: 700, letterSpacing: -.6, marginTop: 8 }}>{destaque.titulo}</button>
             <div style={{ fontSize: 15, color: 'var(--muted2)', marginTop: 4 }}>{destaque.local_externo ? <a href={mapa(destaque.local_externo)} target="_blank" rel="noreferrer" style={{ color: 'var(--ink)' }}>📍 {destaque.local_externo}</a> : destaque.espacos?.nome}{destaque.clientes?.nome ? ' · ' + destaque.clientes.nome : ''}</div>
+            <button type="button" className="btn peq" style={{ marginTop: 10, background: 'rgba(255,255,255,.12)', color: '#fff' }} onClick={() => setEvento(destaque.id)}>Ver tudo sobre o evento →</button>
             <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
               {separar && <Hora rot="SEPARAR" h={hora(separar.prazo)} />}
               {destaque.montagem_inicio && <Hora rot="MONTAGEM" h={hora(destaque.montagem_inicio)} />}
@@ -132,7 +151,7 @@ export default function Inicio() {
                 {!destaque.apoio?.length && <button className="pill p-gry" style={{ border: 0, cursor: 'pointer', font: 'inherit', fontSize: 12 }} onClick={() => setAberto(destaque)}>+ café, coffee break…</button>}
               </div>
             )}
-            {hojeJobs.filter((j) => j.id !== destaque.id).length > 0 && <div className="sub" style={{ marginTop: 14 }}>Também hoje: {hojeJobs.filter((j) => j.id !== destaque.id).map((j) => <button key={j.id} className="pill p-gry" style={{ border: 0, cursor: 'pointer', font: 'inherit', fontSize: 12, marginRight: 6 }} onClick={() => setAberto(j)}>{grande(j) ? '★ ' : ''}{j.titulo} · {hora(j.inicio)}</button>)}</div>}
+            {hojeJobs.filter((j) => j.id !== destaque.id).length > 0 && <div className="sub" style={{ marginTop: 14 }}>Também hoje: {hojeJobs.filter((j) => j.id !== destaque.id).map((j) => <button key={j.id} className="pill p-gry" style={{ border: 0, cursor: 'pointer', font: 'inherit', fontSize: 12, marginRight: 6 }} onClick={() => setEvento(j.id)}>{grande(j) ? '★ ' : ''}{j.titulo} · {hora(j.inicio)}</button>)}</div>}
           </div>
           <div className="hero-lado">
             <Checklist jobId={destaque.id} compacto />
@@ -142,7 +161,7 @@ export default function Inicio() {
         <div className="card" style={{ padding: '14px 18px' }}>
           <div className="rotulo" style={{ fontSize: 11 }}>HOJE NO ESTÚDIO</div>
           {!hojeJobs.length && <div className="sub" style={{ marginTop: 4 }}>Nada agendado hoje. Você não está escalado em nenhum evento dos próximos dias.</div>}
-          {hojeJobs.map((j) => <button key={j.id} className="linha" onClick={() => setAberto(j)} style={{ all: 'unset', cursor: 'pointer', display: 'flex', gap: 10, padding: '6px 0', width: '100%' }}><b style={{ width: 48 }}>{hora(j.inicio)}</b><span style={{ flex: 1 }}>{j.titulo}</span><span className="sub">{j.local_externo || j.espacos?.nome}</span></button>)}
+          {hojeJobs.map((j) => <button key={j.id} className="linha" onClick={() => setEvento(j.id)} style={{ all: 'unset', cursor: 'pointer', display: 'flex', gap: 10, padding: '6px 0', width: '100%' }}><b style={{ width: 48 }}>{hora(j.inicio)}</b><span style={{ flex: 1 }}>{j.titulo}</span><span className="sub">{j.local_externo || j.espacos?.nome}</span></button>)}
         </div>
       )}
 
@@ -159,7 +178,9 @@ export default function Inicio() {
           <h2 className="rotulo">No estúdio hoje</h2>
           {salas.map((s) => {
             const js = jobs.filter((j) => (j.espaco_id === s.id || (j.salas_extras || []).includes(s.id)) && new Date(j.inicio) < amanha)
-            return <div className="linha" key={s.id}><span style={{ flex: 1 }}>{s.nome}</span>{js.length ? js.map((j) => <button key={j.id} className={'pill ' + (j.espaco_id === s.id ? 'p-amb' : 'p-gry')} style={{ border: 0, cursor: 'pointer', font: 'inherit', fontSize: 11.5 }} onClick={() => setAberto(j)}>{hora(j.inicio)} · {j.titulo}</button>) : <span className="pill p-grn">livre</span>}</div>
+            const pend = arrumar.find((t) => t.espaco_id === s.id || (t.jobs?.salas_extras || []).includes(s.id))
+            const deixar = pend && new Date(pend.prazo) - Date.now() < 18 * 3600000 && !js.some((j) => new Date(j.fim) > new Date())
+            return <div className="linha" key={s.id} style={{ flexWrap: 'wrap' }}><span style={{ flex: 1 }}>{s.nome}{deixar ? <button type="button" className="pill p-red" style={{ border: 0, marginLeft: 6, cursor: 'pointer', font: 'inherit', fontSize: 11 }} onClick={() => setTarefa(pend.id)}>arrumar · {pend.resp?.nome?.split(' ')[0] || 'sem responsável'}</button> : s.estado_obs ? <span className="sub" style={{ display: 'block', fontSize: 11.5 }}>{s.estado_obs}</span> : null}</span>{js.length ? js.map((j) => <button key={j.id} className={'pill ' + (j.espaco_id === s.id ? 'p-amb' : 'p-gry')} style={{ border: 0, cursor: 'pointer', font: 'inherit', fontSize: 11.5 }} onClick={() => setEvento(j.id)}>{hora(j.inicio)} · {j.titulo}</button>) : <span className="pill p-grn">livre</span>}</div>
           })}
         </div>
         <div className="card">
@@ -168,7 +189,7 @@ export default function Inicio() {
           {proximos.map((j) => {
             const d = new Date(j.inicio)
             return (
-              <button key={j.id} className="linha" onClick={() => setAberto(j)} style={{ all: 'unset', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, padding: '9px 0', borderTop: '1px solid var(--line2)', width: '100%' }}>
+              <button key={j.id} className="linha" onClick={() => setEvento(j.id)} style={{ all: 'unset', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, padding: '9px 0', borderTop: '1px solid var(--line2)', width: '100%' }}>
                 <b style={{ width: 62, fontSize: 13 }}>{DIAS[d.getDay()]} {d.getDate()}</b>
                 <span style={{ flex: 1, color: ePessoal(j) ? 'var(--muted)' : undefined }}>{j.titulo}{ePessoal(j) ? ' · pessoal' : ''}</span>
                 {!ePessoal(j) && grande(j) && <span className="pill" style={{ background: '#F4F2EE', color: '#0B0C0E' }}>★</span>}
@@ -218,6 +239,7 @@ export default function Inicio() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>{pos.slice(0, 3).map((g) => <PosCard key={g.job.id} g={g} compacto />)}</div>
         </div>
       )}
+      {evento && <EventoModal id={evento} onFechar={() => setEvento(null)} onEditar={(j) => { setEvento(null); setAberto(jobs.find((x) => x.id === j.id) || j) }} />}
       {aberto && <JobModal job={aberto} {...base} onFechar={() => setAberto(null)} />}
     </>
   )
@@ -232,13 +254,14 @@ function Hora({ rot, h, forte }) {
   )
 }
 
-function Aprovar({ onJob }) {
-  const pend = useDados(() => supabase.from('jobs').select('*, job_equipe(perfil_id)').eq('status', 'aguardando_aprovacao').order('inicio'), ['jobs']).dados || []
+function Aprovar({ onJob, admin }) {
+  const pend = (useDados(() => supabase.from('jobs').select('*, espacos(nome), job_equipe(perfil_id)').eq('status', 'aguardando_aprovacao').order('inicio'), ['jobs']).dados || [])
+    .filter((j) => admin || !j.espacos?.nome?.startsWith('Estúdio inteiro'))
   if (!pend.length) return null
   return (
     <div className="alerta" style={{ background: '#B54708' }}>
       <span className="tag" style={{ color: '#B54708' }}>APROVAR</span>
-      <div style={{ flex: 1 }}><b>{pend.length} agendamento(s) com o estúdio inteiro esperando sua aprovação</b><div style={{ fontSize: 13, opacity: .9 }}>{pend.map((j) => `${j.titulo} (${new Date(j.inicio).toLocaleDateString('pt-BR')})`).join(' · ')}</div></div>
+      <div style={{ flex: 1 }}><b>{pend.length} pré-reserva(s) usando mais de uma sala esperando aprovação</b><div style={{ fontSize: 13, opacity: .9 }}>{pend.map((j) => `${j.titulo} (${new Date(j.inicio).toLocaleDateString('pt-BR')})`).join(' · ')}</div></div>
       <button className="btn peq" style={{ background: '#fff', color: '#B54708' }} onClick={() => onJob(pend[0])}>Ver</button>
     </div>
   )
