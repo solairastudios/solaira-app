@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { dataCurta, DIAS, iniciais } from '../util'
@@ -91,12 +91,36 @@ function Produtos({ g }) {
   )
 }
 
-export function PosCard({ g, compacto }) {
+// Em qual estágio a pós-produção está: 0 captação, 1 backup, 2 edição, 3 entrega, 4 concluída
+export function estagio(g) {
+  const i = g.etapas.findIndex((e) => e.estado !== 'ok' && e.estado !== 'vazia')
+  return i < 0 ? g.etapas.length : i
+}
+export const NOME_ESTAGIO = ['Captação', 'Backup', 'Edição', 'Entrega', 'Concluída']
+export const criadaEm = (g) => Math.min(...g.tarefas.map((t) => +new Date(t.criado_em || g.job.inicio)))
+export const proxEntrega = (g) => Math.min(...g.tarefas.filter((t) => t.categoria === 'entrega' && t.status !== 'feita' && t.prazo).map((t) => +new Date(t.prazo)), Infinity)
+
+export function PosCard({ g, compacto, recolhivel, expandido: expInicial = false }) {
   const [aberto, setAberto] = useState(false)
+  const [expandido, setExpandido] = useState(expInicial)
+  useEffect(() => { setExpandido(expInicial) }, [expInicial])
   const agora = agoraDe(g)
   const links = g.tarefas.filter((t) => t.categoria === 'entrega' && t.link)
+  if (recolhivel && !expandido) {
+    const est = estagio(g), ent = proxEntrega(g)
+    const atrasada = g.etapas.some((e) => e.estado === 'atrasada')
+    return (
+      <button className="pos-mini" onClick={() => { setExpandido(true); setAberto(true) }} aria-expanded="false">
+        <span className="pos-mini-seta">▸</span>
+        <span style={{ flex: 1, minWidth: 0 }}><b>{g.job.titulo}</b><span className="sub"> · {[g.job.clientes?.nome, dataCurta(g.job.inicio)].filter(Boolean).join(' · ')}</span></span>
+        <span className={'pill ' + (est >= 4 ? 'p-grn' : atrasada ? 'p-red' : 'p-blu')}>{NOME_ESTAGIO[est]}{atrasada && est < 4 ? ' · atrasada' : ''}</span>
+        <span className="sub pos-mini-ent">{ent < Infinity ? 'entrega ' + dataCurta(new Date(ent).toISOString()) : '—'}</span>
+      </button>
+    )
+  }
   return (
     <div className="pos-card">
+      {recolhivel && <button className="link-btn sub" style={{ alignSelf: 'flex-start', marginBottom: 4 }} onClick={() => { setExpandido(false); setAberto(false) }}>▾ minimizar</button>}
       <button className="pos-cab" onClick={() => setAberto(!aberto)} aria-expanded={aberto}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <b>{g.job.titulo}</b>

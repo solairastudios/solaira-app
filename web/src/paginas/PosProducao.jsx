@@ -3,12 +3,16 @@ import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { useSessao } from '../sessao'
 import { dataCurta } from '../util'
-import { PosCard, usePosProducao, VIAS } from '../componentes/PosProducao'
+import { PosCard, usePosProducao, VIAS, estagio, criadaEm, proxEntrega } from '../componentes/PosProducao'
 
 export default function PosProducao() {
   const [aba, setAba] = useState('andamento')
   const grupos = usePosProducao()
-  const abertos = grupos.filter((g) => g.aberta)
+  const [ordem, setOrdem] = useState(() => { try { return JSON.parse(localStorage.getItem('pos-ordem')) || { campo: 'entrega', asc: true } } catch { return { campo: 'entrega', asc: true } } })
+  const [todas, setTodas] = useState(false)
+  const ordenar = (campo) => { const o = { campo, asc: ordem.campo === campo ? !ordem.asc : true }; setOrdem(o); try { localStorage.setItem('pos-ordem', JSON.stringify(o)) } catch {} }
+  const chave = { nome: (g) => g.job.titulo.toLocaleLowerCase('pt-BR'), data: criadaEm, entrega: proxEntrega, status: estagio }[ordem.campo]
+  const abertos = grupos.filter((g) => g.aberta).sort((a, b) => { const x = chave(a), y = chave(b); const c = typeof x === 'string' ? x.localeCompare(y, 'pt-BR') : x - y; return (ordem.asc ? c : -c) || proxEntrega(a) - proxEntrega(b) })
   return (
     <>
       <div className="topo">
@@ -20,8 +24,14 @@ export default function PosProducao() {
       </div>
       {aba === 'andamento' && <>
         {!abertos.length && <div className="card vazio">Nenhum evento em pós-produção.</div>}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>{abertos.map((g) => <PosCard key={g.job.id} g={g} />)}</div>
-        <div className="sub" style={{ marginTop: 14 }}>Toque num evento para ver todas as etapas e marcar o que foi feito. Na entrega, informe como foi enviada (WhatsApp, e-mail, Drive) e o link.</div>
+        {!!abertos.length && <div className="pos-ordem">
+          <span className="sub">Ordenar por</span>
+          {[['nome', 'Nome'], ['data', 'Data'], ['entrega', 'Entrega'], ['status', 'Status']].map(([k, n]) => <button key={k} className={'btn peq ' + (ordem.campo === k ? '' : 'sec')} onClick={() => ordenar(k)} title={{ nome: 'Ordem alfabética', data: 'Ordem em que foi criada', entrega: 'Entrega mais próxima', status: 'Captação → backup → edição → entrega' }[k]}>{n}{ordem.campo === k ? (ordem.asc ? ' ↑' : ' ↓') : ''}</button>)}
+          <span style={{ flex: 1 }} />
+          <button className="btn sec peq" onClick={() => setTodas(!todas)}>{todas ? 'Minimizar todas' : 'Abrir todas'}</button>
+        </div>}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{abertos.map((g) => <PosCard key={g.job.id} g={g} recolhivel expandido={todas} />)}</div>
+        <div className="sub" style={{ marginTop: 14 }}>Toque numa pós-produção para abrir e ver todas as etapas. Toque de novo no mesmo campo de ordenação para inverter a ordem. Na entrega, informe como foi enviada (WhatsApp, e-mail, Drive) e o link.</div>
       </>}
       {aba === 'entregas' && <Entregas />}
     </>
