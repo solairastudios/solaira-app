@@ -158,8 +158,8 @@ export default function Inicio() {
         <div className="card">
           <h2 className="rotulo">No estúdio hoje</h2>
           {salas.map((s) => {
-            const js = jobs.filter((j) => j.espaco_id === s.id && new Date(j.inicio) < amanha)
-            return <div className="linha" key={s.id}><span style={{ flex: 1 }}>{s.nome}</span>{js.length ? js.map((j) => <button key={j.id} className="pill p-amb" style={{ border: 0, cursor: 'pointer', font: 'inherit', fontSize: 11.5 }} onClick={() => setAberto(j)}>{hora(j.inicio)} · {j.titulo}</button>) : <span className="pill p-grn">livre</span>}</div>
+            const js = jobs.filter((j) => (j.espaco_id === s.id || (j.salas_extras || []).includes(s.id)) && new Date(j.inicio) < amanha)
+            return <div className="linha" key={s.id}><span style={{ flex: 1 }}>{s.nome}</span>{js.length ? js.map((j) => <button key={j.id} className={'pill ' + (j.espaco_id === s.id ? 'p-amb' : 'p-gry')} style={{ border: 0, cursor: 'pointer', font: 'inherit', fontSize: 11.5 }} onClick={() => setAberto(j)}>{hora(j.inicio)} · {j.titulo}</button>) : <span className="pill p-grn">livre</span>}</div>
           })}
         </div>
         <div className="card">

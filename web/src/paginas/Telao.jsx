@@ -70,7 +70,7 @@ export default function Telao() {
                 <div key={e.id} style={{ display: 'flex', height: '3.3em', borderTop: '1px solid var(--line2)' }}>
                   <div style={{ width: '9em', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}><b style={{ color: e.cor, fontSize: '1.1em' }}>{e.nome}</b><span style={{ color: '#6A7280', fontSize: '.8em' }}>{e.formacao_padrao || ''}</span></div>
                   <div style={{ position: 'relative', flex: 1 }}>
-                    {hojeJobs.filter((j) => j.espaco_id === e.id).map((j) => {
+                    {hojeJobs.filter((j) => j.espaco_id === e.id || (j.salas_extras || []).includes(e.id)).map((j) => {
                       const ini = new Date(j.inicio) < hoje0 ? hoje0 : new Date(j.inicio)
                       const fim = new Date(j.fim) > addDias(hoje0, 1) ? addDias(hoje0, 1) : new Date(j.fim)
                       const l = pct(ini), w = Math.max(4, (fim.getDate() !== ini.getDate() ? 100 : pct(fim)) - l)

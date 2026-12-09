@@ -41,6 +41,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     apoio: job?.apoio || [],
     cenario_montado: job?.cenario_montado || false,
     tem_foto: job?.tem_foto || false,
+    salas_extras: job?.salas_extras || [],
     tem_video: job?.tem_video || false,
   })
   const [produtosTxt, setProdutosTxt] = useState((job?.produtos || []).join(', '))
@@ -87,6 +88,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
       ...f,
       tipo: tipoEspaco === 'pessoal' ? 'pessoal' : f.tipo,
       destaque: tipoEspaco === 'pessoal' ? false : f.destaque,
+      salas_extras: tipoEspaco === 'sala' && !inteiro ? f.salas_extras.filter((x) => x !== f.espaco_id) : [],
       produtos: produtosTxt.split(',').map((x) => x.trim()).filter(Boolean),
       cliente_id: f.cliente_id || null,
       contato_id: f.contato_id || null,
@@ -112,7 +114,14 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
         .lt('inicio', dados.fim).gt('fim', dados.inicio)
       if (!novo) q = q.neq('id', job.id)
       const { data: conflito } = await q
-      if (conflito?.length) { setErro(`Conflito de sala com "${conflito[0].titulo}".`); setSalvando(false); return }
+      const todas = [...alvo, ...(dados.salas_extras || [])]
+      let q2 = supabase.from('jobs').select('id,titulo').overlaps('salas_extras', todas).neq('status', 'cancelado').lt('inicio', dados.fim).gt('fim', dados.inicio)
+      if (!novo) q2 = q2.neq('id', job.id)
+      let q3 = supabase.from('jobs').select('id,titulo').in('espaco_id', (dados.salas_extras || []).length ? dados.salas_extras : ['00000000-0000-0000-0000-000000000000']).neq('status', 'cancelado').lt('inicio', dados.fim).gt('fim', dados.inicio)
+      if (!novo) q3 = q3.neq('id', job.id)
+      const [{ data: c2 }, { data: c3 }] = await Promise.all([q2, q3])
+      const choque = [...(conflito || []), ...(c2 || []), ...(c3 || [])][0]
+      if (choque) { setErro(`Conflito de sala com "${choque.titulo}".`); setSalvando(false); return }
     }
 
     const r = novo
@@ -213,6 +222,9 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
           </div>
           {tipoEspaco === 'sala' && <label className="campo">Qual sala
             <select value={f.espaco_id} onChange={muda('espaco_id')}>{salas.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select>
+            {!inteiro && <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6, alignItems: 'center' }}><span className="sub">Também usa:</span>
+              {salas.filter((s) => s.id !== f.espaco_id && !s.nome?.startsWith('Estúdio inteiro')).map((s) => { const on = f.salas_extras.includes(s.id); return <button type="button" key={s.id} className={'btn peq ' + (on ? '' : 'sec')} onClick={() => setF({ ...f, salas_extras: on ? f.salas_extras.filter((x) => x !== s.id) : [...f.salas_extras, s.id] })}>{on ? '✓ ' : '+ '}{s.nome}</button> })}
+            </span>}
           </label>}
           {inteiro && <div className="campo" style={{ gridColumn: '1 / -1' }}><div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 10 }}>Usa todas as salas: {admin ? 'como você é administrador, fica confirmado direto.' : 'precisa da autorização do Henrique. Marque a reunião de alinhamento; o pedido aparece para ele aprovar.'}</div></div>}
           {inteiro && <label className="campo">Reunião de alinhamento<input type="datetime-local" value={f.reuniao_em} onChange={muda('reuniao_em')} /></label>}
