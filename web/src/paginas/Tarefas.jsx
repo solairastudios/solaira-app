@@ -11,14 +11,24 @@ const CATEGORIAS = { geral: 'Geral', job: 'Job', backup: 'Backup', edicao: 'Edi�
 export default function Tarefas() {
   const todas = usePessoas()
   const { pessoas } = useBase()
+  const { perfil, gestao } = useSessao()
   const [filtro, setFiltro] = useState('abertas')
+  const [quem, setQuem] = useState('')
   const [nova, setNova] = useState(null)
+  const [demanda, setDemanda] = useState(false)
+  const alvo = gestao ? quem : perfil.id
   const { dados } = useDados(() => {
-    let q = supabase.from('tarefas').select('*, responsavel:responsavel_id(nome,cor), bloqueio:depende_de(titulo,status)').order('prazo', { nullsFirst: false })
+    let q = supabase.from('tarefas').select('*, responsavel:responsavel_id(nome,cor), quem:delegado_por(nome), feitoPor:concluida_por(nome), jobs(titulo), bloqueio:depende_de(titulo,status)').order(filtro === 'abertas' ? 'prazo' : 'concluida_em', { ascending: filtro === 'abertas', nullsFirst: false })
     if (filtro === 'abertas') q = q.in('status', ['a_fazer', 'fazendo', 'aguardando'])
-    else q = q.eq('status', 'feita').limit(50)
+    else q = q.eq('status', 'feita').limit(100)
+    if (alvo === 'sem') q = q.is('responsavel_id', null)
+    else if (alvo === 'delegadas') q = q.eq('delegado_por', perfil.id)
+    else if (alvo) q = q.eq('responsavel_id', alvo)
     return q
-  }, ['tarefas'], [filtro])
+  }, ['tarefas'], [filtro, alvo])
+  const abertasTodas = useDados(() => gestao ? supabase.from('tarefas').select('responsavel_id,prazo').in('status', ['a_fazer', 'fazendo', 'aguardando']) : Promise.resolve({ data: [] }), ['tarefas'], [gestao]).dados || []
+  const porPessoa = todas.map((p) => ({ ...p, n: abertasTodas.filter((t) => t.responsavel_id === p.id).length, atr: abertasTodas.filter((t) => t.responsavel_id === p.id && t.prazo && new Date(t.prazo) < new Date()).length })).filter((p) => p.n)
+  const semDono = abertasTodas.filter((t) => !t.responsavel_id).length
   const tarefas = dados || []
 
   async function status(t, s) {
@@ -32,9 +42,20 @@ export default function Tarefas() {
         <div style={{ display: 'flex', gap: 8 }}>
           <button className={'btn ' + (filtro === 'abertas' ? '' : 'sec')} onClick={() => setFiltro('abertas')}>Em aberto</button>
           <button className={'btn ' + (filtro === 'feitas' ? '' : 'sec')} onClick={() => setFiltro('feitas')}>Feitas</button>
+          {gestao && <button className="btn sec" onClick={() => setDemanda(true)}>+ Demanda</button>}
           <button className="btn" onClick={() => setNova({ titulo: '', categoria: 'geral', responsavel_id: '', prazo: paraInput(new Date(Date.now() + 86400000)), prioridade: 2 })}>+ Nova tarefa</button>
         </div>
       </div>
+      {gestao && (
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12, alignItems: 'center' }}>
+          <span className="sub" style={{ marginRight: 4 }}>Ver:</span>
+          <button className={'btn peq ' + (quem === '' ? '' : 'sec')} onClick={() => setQuem('')}>Todos</button>
+          {porPessoa.map((p) => <button key={p.id} className={'btn peq ' + (quem === p.id ? '' : 'sec')} onClick={() => setQuem(p.id)}>{p.nome.split(' ')[0]} <span style={{ opacity: .6 }}>{p.n}</span>{p.atr ? <span style={{ color: '#FF9C94', marginLeft: 4 }}>· {p.atr} atras.</span> : ''}</button>)}
+          {!!semDono && <button className={'btn peq ' + (quem === 'sem' ? '' : 'sec')} onClick={() => setQuem('sem')}>Sem responsável <span style={{ opacity: .6 }}>{semDono}</span></button>}
+          <button className={'btn peq ' + (quem === 'delegadas' ? '' : 'sec')} onClick={() => setQuem('delegadas')}>Delegadas por mim</button>
+          <select value={porPessoa.some((p) => p.id === quem) || ['', 'sem', 'delegadas'].includes(quem) ? '' : quem} onChange={(e) => setQuem(e.target.value)} aria-label="Outra pessoa" className="delegar"><option value="">outra pessoa…</option>{todas.filter((p) => !porPessoa.some((x) => x.id === p.id)).map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select>
+        </div>
+      )}
       <div className="card" style={{ overflowX: 'auto' }}>
         {!tarefas.length && <div className="vazio">Nenhuma tarefa aqui.</div>}
         {!!tarefas.length && (
@@ -46,7 +67,7 @@ export default function Tarefas() {
                 const travada = t.bloqueio && t.bloqueio.status !== 'feita'
                 return (
                   <tr key={t.id}>
-                    <td><b>{t.titulo}</b>{t.status === 'feita' && (t.nota || t.link) && <div className="sub">✓ {t.nota || ''} {t.link && <a href={t.link} target="_blank" rel="noreferrer">link ↗</a>}</div>}{travada && <div className="sub" style={{ color: '#B42318' }}>aguardando: {t.bloqueio.titulo}</div>}</td>
+                    <td><b>{t.titulo}</b>{t.quem && <div className="sub">delegada por {t.quem.nome.split(' ')[0]}{t.delegado_em ? ` em ${dataCurta(t.delegado_em)} ${hora(t.delegado_em)}` : ''}</div>}{t.status === 'feita' && <div className="sub">feita{t.feitoPor ? ' por ' + t.feitoPor.nome.split(' ')[0] : ''}{t.concluida_em ? ` em ${dataCurta(t.concluida_em)} ${hora(t.concluida_em)}` : ''}</div>}{t.status === 'feita' && (t.nota || t.link) && <div className="sub">✓ {t.nota || ''} {t.link && <a href={t.link} target="_blank" rel="noreferrer">link ↗</a>}</div>}{travada && <div className="sub" style={{ color: '#B42318' }}>aguardando: {t.bloqueio.titulo}</div>}</td>
                     <td><span className={'pill ' + (t.categoria === 'backup' ? 'p-red' : 'p-gry')}>{CATEGORIAS[t.categoria] || t.categoria}</span></td>
                     <td>{t.status !== 'feita' ? <Delegar t={t} pessoas={todas} /> : t.responsavel?.nome || '—'}</td>
                     <td>{t.prazo ? <span className={atrasada ? 'pill p-red' : ''}>{dataCurta(t.prazo)} {hora(t.prazo)}</span> : '—'}</td>
@@ -62,6 +83,7 @@ export default function Tarefas() {
           </table>
         )}
       </div>
+      {demanda && <NovaDemanda pessoas={todas} onFechar={() => setDemanda(false)} />}
       {nova && <NovaTarefa t={nova} pessoas={pessoas} abertas={tarefas} onFechar={() => setNova(null)} />}
     </>
   )

@@ -13,15 +13,19 @@ export function Delegar({ t, pessoas, compacto }) {
   const { perfil, gestao } = useSessao()
   const nome = pessoas.find((p) => p.id === t.responsavel_id)?.nome
   if (!gestao) return <span className="sub">{nome?.split(' ')[0] || 'sem responsável'}</span>
+  const desde = t.delegado_em ? `desde ${new Date(t.delegado_em).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}` : ''
   async function mudar(e) {
     const id = e.target.value || null
     await supabase.from('tarefas').update({ responsavel_id: id, delegado_por: id ? perfil.id : null, delegado_em: id ? new Date().toISOString() : null }).eq('id', t.id)
   }
   return (
+    <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
     <select value={t.responsavel_id || ''} onChange={mudar} aria-label="Quem vai fazer" className={'delegar' + (t.responsavel_id ? '' : ' vazio')} style={compacto ? { maxWidth: 130 } : undefined}>
       <option value="">— delegar para —</option>
       {pessoas.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
     </select>
+    {t.responsavel_id && desde && <span className="sub" style={{ whiteSpace: 'nowrap' }}>{desde}</span>}
+    </span>
   )
 }
 
@@ -61,7 +65,7 @@ export function PedidosParaMim() {
       </div>
       {lista.slice(0, 4).map((t) => (
         <div key={t.id} className="linha" style={{ flexWrap: 'wrap', borderColor: 'rgba(255,255,255,.15)' }}>
-          <span style={{ flex: 1, minWidth: 200 }}><b>{t.titulo}</b><div style={{ fontSize: 12.5, opacity: .85 }}>pedido por {t.quem?.nome?.split(' ')[0]}{t.prazo ? ` · até ${quando(t.prazo)}` : ''}{t.prazo && new Date(t.prazo) < new Date() ? ' · ATRASADA' : ''}</div></span>
+          <span style={{ flex: 1, minWidth: 200 }}><b>{t.titulo}</b><div style={{ fontSize: 12.5, opacity: .85 }}>pedido por {t.quem?.nome?.split(' ')[0]}{t.delegado_em ? ` em ${quando(t.delegado_em)}` : ''}{t.prazo ? ` · até ${quando(t.prazo)}` : ''}{t.prazo && new Date(t.prazo) < new Date() ? ' · ATRASADA' : ''}</div></span>
           <Concluir t={t} rotulo="Já fiz" />
         </div>
       ))}

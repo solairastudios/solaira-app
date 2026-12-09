@@ -28,10 +28,10 @@ function Layout({ children }) {
         <NavLink className="nav" to="/" end>Dashboard</NavLink>
         <NavLink className="nav" to="/agendamentos">Agendamentos</NavLink>
         <NavLink className="nav" to="/pos-producao">Pós-produção</NavLink>
+        <NavLink className="nav" to="/tarefas">{gestao ? 'Tarefas' : 'Minhas tarefas'}</NavLink>
+        <NavLink className="nav" to="/backups">Backups e cartões</NavLink>
         <NavLink className="nav" to="/equipamentos">Equipamentos</NavLink>
         {gestao && <>
-          <NavLink className="nav" to="/tarefas">Tarefas</NavLink>
-          <NavLink className="nav" to="/backups">Backups e cartões</NavLink>
           <NavLink className="nav" to="/clientes">Clientes</NavLink>
           <div className="secao">GESTÃO</div>
           <NavLink className="nav" to="/orcamentos">Orçamentos</NavLink>
