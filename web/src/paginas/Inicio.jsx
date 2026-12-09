@@ -6,7 +6,7 @@ import { useSessao } from '../sessao'
 import { addDias, dataCurta, dataLonga, DIAS, hora, iniciais, mapa } from '../util'
 import JobModal, { APOIO } from '../componentes/JobModal'
 import Checklist from '../componentes/Checklist'
-import { useOnline } from '../componentes/Online'
+import { useOnline, ondeOnline } from '../componentes/Online'
 import { useBase } from './Agenda'
 import { PosCard, usePosProducao } from '../componentes/PosProducao'
 import { AlertaOrcamentos } from '../componentes/OrcamentoGestao'
@@ -104,7 +104,7 @@ export default function Inicio() {
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           {onlineLista.length > 0 && <span className="sub" style={{ fontWeight: 700, letterSpacing: 1 }}>ONLINE</span>}
-          {onlineLista.map((p) => <span key={p.id} className="av" title={p.nome} style={{ background: p.cor || '#6B7280', position: 'relative', width: 30, height: 30, fontSize: 11 }}>{iniciais(p.nome)}<i style={{ position: 'absolute', right: -1, bottom: -1, width: 10, height: 10, borderRadius: '50%', background: '#12B76A', border: '2px solid var(--bg)' }} /></span>)}
+          {onlineLista.map((p) => <span key={p.id} className="av" title={`${p.nome} · online ${ondeOnline(online[p.id])}`} style={{ background: p.cor || '#6B7280', position: 'relative', width: 30, height: 30, fontSize: 11 }}>{iniciais(p.nome)}<i style={{ position: 'absolute', right: -1, bottom: -1, width: 10, height: 10, borderRadius: '50%', background: '#12B76A', border: '2px solid var(--bg)' }} /></span>)}
           {gestao && <Link className="btn sec" to="/telao" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>Modo telão</Link>}
           {gestao && <button className="btn sec" onClick={() => setDemanda(true)}>+ Demanda</button>}
           <button className="btn" onClick={() => setAberto({})}>+ Agendar</button>
