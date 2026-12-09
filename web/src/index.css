@@ -31,7 +31,7 @@ button, input, select, textarea { font: inherit; }
 .app { display: flex; min-height: 100vh; }
 .lado { width: 236px; flex-shrink: 0; background: var(--card); border-right: 1px solid var(--line); padding: 22px 14px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; height: 100vh; }
 .marca { display: flex; align-items: center; gap: 10px; padding: 0 8px 18px; }
-.marca i { width: 38px; height: 38px; border-radius: 50%; background: transparent; border: 1.5px solid var(--ink); color: var(--ink); font-style: normal; font-weight: 900; font-size: 18px; display: flex; align-items: center; justify-content: center; }
+.marca i { width: 40px; height: 40px; border-radius: 11px; background: #000; border: 1px solid rgba(255,255,255,.16); color: #F4F2EE; font-style: normal; font-weight: 800; font-size: 21px; display: flex; align-items: center; justify-content: center; flex: none; }
 .nav { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--muted2); text-decoration: none; min-height: 44px; }
 .nav:hover { background: var(--soft); }
 .nav.active { background: var(--accent-soft); color: #fff; box-shadow: inset 2px 0 0 #F4F2EE; }
@@ -122,7 +122,7 @@ button, input, select, textarea { font: inherit; }
 .entrada-tela .feixe { position: absolute; left: 35%; top: -200px; width: 520px; height: 160vh; transform: rotate(24deg); background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,248,235,.06) 45%, rgba(255,248,235,.09) 50%, rgba(255,248,235,.06) 55%, rgba(255,255,255,0)); filter: blur(8px); pointer-events: none; }
 .entrada-topo { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center; padding: 36px clamp(20px, 4vw, 72px); }
 .entrada-marca { display: flex; align-items: center; gap: 14px; font-size: 14px; letter-spacing: 5px; font-weight: 600; }
-.selo { width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid rgba(244,242,238,.85); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; letter-spacing: 0; }
+.selo { width: 40px; height: 40px; border-radius: 11px; background: #000; color: #F4F2EE; border: 1px solid rgba(255,255,255,.18); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; letter-spacing: 0; }
 .entrada-link { font-size: 13px; letter-spacing: 2px; color: rgba(244,242,238,.62); text-decoration: none; }
 .entrada-centro { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 20px clamp(20px, 4vw, 72px); }
 .entrada-sobre { font-size: 13px; letter-spacing: 6px; color: rgba(244,242,238,.55); font-weight: 600; margin-bottom: 20px; }
