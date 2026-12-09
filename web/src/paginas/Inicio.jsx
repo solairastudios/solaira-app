@@ -97,7 +97,13 @@ export default function Inicio() {
           <span className="tag">{a.tag}</span>
           <div style={{ flex: 1, minWidth: 200 }}><b style={{ fontSize: 15 }}>{a.titulo}</b><div style={{ fontSize: 13, opacity: .92 }}>{a.sub}</div></div>
           {a.link && <Link to={a.link} className="btn peq" style={{ background: 'rgba(255,255,255,.18)', color: '#fff' }}>Responder</Link>}
-          {alertas.length > 1 && <button className="btn peq" style={{ background: '#fff', color: '#B42318' }} onClick={() => setI(i + 1)}>{(i % alertas.length) + 1} de {alertas.length} ›</button>}
+          {alertas.length > 1 && (
+            <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+              <button className="btn peq" style={{ background: '#fff', color: '#B42318', minWidth: 40 }} onClick={() => setI((i - 1 + alertas.length) % alertas.length)} aria-label="Alerta anterior">‹</button>
+              <span style={{ fontSize: 13, fontWeight: 700, minWidth: 54, textAlign: 'center' }}>{(i % alertas.length) + 1} de {alertas.length}</span>
+              <button className="btn peq" style={{ background: '#fff', color: '#B42318', minWidth: 40 }} onClick={() => setI((i + 1) % alertas.length)} aria-label="Próximo alerta">›</button>
+            </span>
+          )}
         </div>
       )}
 
