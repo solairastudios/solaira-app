@@ -3,6 +3,7 @@ import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { dataCurta, DIAS, iniciais } from '../util'
 import { useSessao } from '../sessao'
+import { Delegar, usePessoas } from './Delegar'
 
 export const VIAS = ['WhatsApp', 'E-mail', 'Link do Drive', 'Pessoalmente', 'Outro']
 
@@ -124,6 +125,7 @@ export function PosCard({ g, compacto }) {
 
 function Detalhe({ g }) {
   const { perfil } = useSessao()
+  const pessoas = usePessoas()
   const [links, setLinks] = useState({})
   const [vias, setVias] = useState({})
   async function feita(t, ok) {
@@ -143,12 +145,13 @@ function Detalhe({ g }) {
             return (
               <div key={t.id} className="linha" style={{ flexWrap: 'wrap' }}>
                 <span style={{ flex: 1, minWidth: 180, textDecoration: t.status === 'feita' ? 'line-through' : undefined, color: t.status === 'feita' || travada(t) ? 'var(--muted)' : undefined }}>
-                  {t.titulo.replace(/ · .*$/, '')} <span className="sub">· {t.responsavel?.nome?.split(' ')[0] || 'sem responsável'}{t.prazo ? ` · até ${quando(t.prazo)}` : ''}{travada(t) ? ' · libera depois da etapa anterior' : ''}</span>
+                  {t.titulo.replace(/ · .*$/, '')} <span className="sub">{t.prazo ? ` · até ${quando(t.prazo)}` : ''}{travada(t) ? ' · libera depois da etapa anterior' : ''}</span>
                 </span>
                 {pedeLink && <>
                   <select value={vias[t.id] || 'WhatsApp'} onChange={(ev) => setVias({ ...vias, [t.id]: ev.target.value })} aria-label="Como foi entregue" style={{ border: '1px solid var(--line)', borderRadius: 8, padding: 8, background: 'var(--soft)', color: 'var(--ink)' }}>{VIAS.map((v) => <option key={v}>{v}</option>)}</select>
                   <input autoFocus placeholder="Link enviado (opcional)" value={links[t.id]} onChange={(ev) => setLinks({ ...links, [t.id]: ev.target.value })} style={{ flex: 2, minWidth: 180, border: '1px solid var(--line)', borderRadius: 8, padding: 8, background: 'var(--soft)', color: 'var(--ink)' }} />
                 </>}
+                {t.status !== 'feita' && <Delegar t={t} pessoas={pessoas} compacto />}
                 {t.status === 'feita' && t.entregue_via && <span className="sub">entregue por {t.entregador?.nome?.split(' ')[0] || '—'} · {t.entregue_via} · {dataCurta(t.concluida_em)}</span>}
                 {t.status === 'feita'
                   ? <button className="btn sec peq" onClick={() => feita(t, false)}>Reabrir</button>

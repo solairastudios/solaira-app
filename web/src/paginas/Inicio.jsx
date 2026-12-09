@@ -9,6 +9,7 @@ import Checklist from '../componentes/Checklist'
 import { useOnline } from '../componentes/Online'
 import { useBase } from './Agenda'
 import { PosCard, usePosProducao } from '../componentes/PosProducao'
+import { Concluir, Delegar, NovaDemanda, PedidosParaMim, usePessoas } from '../componentes/Delegar'
 
 export function useAlertas() {
   const cartoes = useDados(() => supabase.from('cartoes').select('*').eq('status', 'sem_backup'), ['cartoes']).dados || []
@@ -42,6 +43,10 @@ export default function Inicio() {
   const minhasAtrasadas = minhasTodas.filter((t) => t.prazo && new Date(t.prazo) < new Date()).length
   const minhasHoje = minhasTodas.filter((t) => t.prazo && new Date(t.prazo) < amanha).length
   const pos = usePosProducao().filter((g) => g.aberta)
+  const pessoas = usePessoas()
+  const [demanda, setDemanda] = useState(false)
+  const semDono = useDados(() => gestao ? supabase.from('tarefas').select('*, jobs(titulo), bloqueio:depende_de(status)').is('responsavel_id', null).neq('status', 'feita').order('prazo', { nullsFirst: false }).limit(20) : Promise.resolve({ data: [] }), ['tarefas'], [gestao]).dados || []
+  const semDonoLivres = semDono.filter((t) => !t.bloqueio || t.bloqueio.status === 'feita')
 
   const ePessoal = (j) => j.tipo === 'pessoal' || j.espacos?.tipo === 'pessoal'
   const trabalho = jobs.filter((j) => !ePessoal(j))
@@ -75,11 +80,13 @@ export default function Inicio() {
           {onlineLista.length > 0 && <span className="sub" style={{ fontWeight: 700, letterSpacing: 1 }}>ONLINE</span>}
           {onlineLista.map((p) => <span key={p.id} className="av" title={p.nome} style={{ background: p.cor || '#6B7280', position: 'relative', width: 30, height: 30, fontSize: 11 }}>{iniciais(p.nome)}<i style={{ position: 'absolute', right: -1, bottom: -1, width: 10, height: 10, borderRadius: '50%', background: '#12B76A', border: '2px solid var(--bg)' }} /></span>)}
           {gestao && <Link className="btn sec" to="/telao" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>Modo telão</Link>}
+          {gestao && <button className="btn sec" onClick={() => setDemanda(true)}>+ Demanda</button>}
           <button className="btn" onClick={() => setAberto({})}>+ Agendar</button>
         </div>
       </div>
 
       {admin && <Aprovar onJob={setAberto} />}
+      <PedidosParaMim />
       {a && (
         <div className="alerta">
           <span className="tag">{a.tag}</span>
@@ -169,13 +176,26 @@ export default function Inicio() {
               <div className="linha" key={t.id}>
                 {t.prazo && <span className={'pill ' + (atrasada ? 'p-red' : new Date(t.prazo) < amanha ? 'p-amb' : 'p-gry')}>{new Date(t.prazo) < amanha && !atrasada ? hora(t.prazo) : atrasada ? 'atrasada' : `${DIAS[new Date(t.prazo).getDay()]} ${new Date(t.prazo).getDate()}`}</span>}
                 <span style={{ flex: 1, fontSize: 13.5 }}>{t.titulo}</span>
-                <button className="btn sec peq" onClick={() => concluir(t)} aria-label="Marcar como feita">✓</button>
+                <Concluir t={t} rotulo="✓" />
               </div>
             )
           })}
           <Link to="/tarefas" className="sub" style={{ display: 'block', marginTop: 8 }}>Ver todas as tarefas</Link>
         </div>
       </div>
+      {gestao && !!semDonoLivres.length && (
+        <div className="card">
+          <h2 className="rotulo">Sem responsável · delegue</h2>
+          {semDonoLivres.slice(0, 6).map((t) => (
+            <div key={t.id} className="linha" style={{ flexWrap: 'wrap' }}>
+              <span style={{ flex: 1, minWidth: 200, fontSize: 13.5 }}>{t.titulo}{t.prazo && new Date(t.prazo) < new Date() && <span className="pill p-red" style={{ marginLeft: 6 }}>atrasada</span>}</span>
+              <Delegar t={t} pessoas={pessoas} />
+            </div>
+          ))}
+          {semDonoLivres.length > 6 && <Link to="/tarefas" className="sub">+{semDonoLivres.length - 6} em Tarefas</Link>}
+        </div>
+      )}
+      {demanda && <NovaDemanda pessoas={pessoas} onFechar={() => setDemanda(false)} />}
       {!!pos.length && (
         <div className="card">
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>

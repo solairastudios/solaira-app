@@ -213,3 +213,6 @@ button, input, select, textarea { font: inherit; }
 .busca-lista button { all: unset; cursor: pointer; padding: 10px 12px; border-radius: 8px; font-size: 14px; }
 .busca-lista button:hover { background: var(--soft); }
 .busca-novo { color: #9DB8FF; font-weight: 700; }
+.pedidos { background: linear-gradient(120deg, #7A4B05, #3D2A0C); border: 1px solid #B8862E; color: #FFF4DD; border-radius: 16px; padding: 14px 18px; display: flex; flex-direction: column; gap: 2px; }
+.delegar { background: var(--soft); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font-size: 12.5px; }
+.delegar.vazio { border-color: #B8862E; color: #F5C46B; }
