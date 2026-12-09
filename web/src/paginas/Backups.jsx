@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../supabase'
+import { UltimasAlteracoes } from '../componentes/Historico'
 import { useDados } from '../dados'
 import { useSessao } from '../sessao'
 import { dataCurta } from '../util'
@@ -118,6 +119,7 @@ function CartaoModal({ c, jobs, pessoas, eu, materiais, onFechar }) {
           <label className="campo">Responsável pelo backup<select value={f.responsavel_id} onChange={muda('responsavel_id')}><option value="">—</option>{pessoas.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select></label>
         </div>
         {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8 }}>{erro}</div>}
+        <UltimasAlteracoes tabela="cartoes" id={c.id} limite={5} />
         <div className="acoes">
           <button className="btn sec" onClick={onFechar}>Fechar</button>
           {c.status === 'livre' && <button className="btn" onClick={() => salvar('em_uso')}>Pegar para um serviço</button>}

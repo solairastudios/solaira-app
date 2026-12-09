@@ -4,6 +4,7 @@ import { gerarRotinas } from '../dados'
 import { paraInput, TIPOS_JOB } from '../util'
 import { useSessao } from '../sessao'
 import Checklist from './Checklist'
+import { UltimasAlteracoes } from './Historico'
 
 export const APOIO = { camarim: 'Camarim pronto', cafe: 'Café', coffee_break: 'Coffee break', agua: 'Água', recepcao: 'Recepção do cliente' }
 const GRANDES = ['podcast', 'evento_externo', 'transmissao']
@@ -204,7 +205,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
           {tipoEspaco === 'sala' && <label className="campo">Qual sala
             <select value={f.espaco_id} onChange={muda('espaco_id')}>{salas.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select>
           </label>}
-          {inteiro && <div className="campo" style={{ gridColumn: '1 / -1' }}><div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 10 }}>Usa todas as salas: {admin ? 'como você é administrador, fica confirmado direto.' : 'vai para aprovação da administração. Marque a reunião de alinhamento.'}</div></div>}
+          {inteiro && <div className="campo" style={{ gridColumn: '1 / -1' }}><div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 10 }}>Usa todas as salas: {admin ? 'como você é administrador, fica confirmado direto.' : 'precisa da autorização do Henrique. Marque a reunião de alinhamento; o pedido aparece para ele aprovar.'}</div></div>}
           {inteiro && <label className="campo">Reunião de alinhamento<input type="datetime-local" value={f.reuniao_em} onChange={muda('reuniao_em')} /></label>}
           {externo && <label className="campo">Endereço / local externo<input value={f.local_externo} onChange={muda('local_externo')} placeholder="Ex.: Teatro Maestro Franklin" /></label>}
           {pessoal && <label className="campo">Onde (opcional)<input value={f.local_externo} onChange={muda('local_externo')} placeholder="Ex.: médico, escola do filho" /></label>}
@@ -281,6 +282,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
         </label>
         {!novo && <div className="card" style={{ background: 'var(--soft)' }}><Checklist jobId={job.id} /></div>}
         <label className="campo">Observações<textarea value={f.observacoes} onChange={muda('observacoes')} /></label>
+        {!novo && <UltimasAlteracoes jobId={job.id} limite={5} />}
         {novo && <div className="sub">Ao salvar, as rotinas automáticas deste tipo de job (backup, fundo infinito, checklist…) são criadas sozinhas.</div>}
         {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8 }}>{erro}</div>}
         <div className="acoes">

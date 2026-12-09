@@ -2,6 +2,8 @@ export const DIAS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB']
 export const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 export const DIAS_LONGOS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
 
+export const mapa = (local) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(local + ', Volta Redonda RJ')
+
 export const TIPOS_JOB = {
   locacao: 'Locação',
   podcast: 'Podcast',

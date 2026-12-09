@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { useSessao } from '../sessao'
-import { addDias, dataCurta, dataLonga, DIAS, hora, iniciais } from '../util'
+import { addDias, dataCurta, dataLonga, DIAS, hora, iniciais, mapa } from '../util'
 import JobModal, { APOIO } from '../componentes/JobModal'
 import Checklist from '../componentes/Checklist'
 import { useOnline } from '../componentes/Online'
@@ -45,7 +45,10 @@ export default function Inicio() {
   const trabalho = jobs.filter((j) => !ePessoal(j))
   const grande = (j) => j.destaque || j.equipe_toda || j.espacos?.tipo === 'externo' || ['podcast', 'evento_externo', 'transmissao'].includes(j.tipo)
   const hojeJobs = trabalho.filter((j) => new Date(j.inicio) < amanha).sort((x, y) => grande(y) - grande(x))
-  const destaque = hojeJobs[0] || trabalho.find(grande) || trabalho[0]
+  // destaque grande só para quem está escalado (ou quando é equipe toda)
+  const escalado = (j) => j.equipe_toda || (j.job_equipe || []).some((e) => e.perfil_id === perfil.id)
+  const meus = trabalho.filter(escalado).sort((x, y) => (new Date(x.inicio) < amanha) === (new Date(y.inicio) < amanha) ? grande(y) - grande(x) || new Date(x.inicio) - new Date(y.inicio) : (new Date(y.inicio) < amanha) - (new Date(x.inicio) < amanha))
+  const destaque = meus[0]
   const camarim = base.espacos.find((e) => /camarim/i.test(e.nome))
   const camarimOcupado = destaque && camarim && jobs.find((j) => j.id !== destaque.id && j.espaco_id === camarim.id && new Date(j.inicio) < new Date(destaque.fim) && new Date(j.fim) > new Date(destaque.montagem_inicio || destaque.inicio))
   const mostraApoio = !!destaque && (destaque.espacos?.tipo === 'sala' || destaque.apoio?.length > 0)
@@ -93,7 +96,7 @@ export default function Inicio() {
               {destaque.status === 'aguardando_aprovacao' && <span className="pill p-amb">AGUARDANDO APROVAÇÃO</span>}
             </div>
             <button onClick={() => setAberto(destaque)} style={{ all: 'unset', cursor: 'pointer', display: 'block', fontSize: 'clamp(22px, 2.2vw, 30px)', fontWeight: 700, letterSpacing: -.6, marginTop: 8 }}>{destaque.titulo}</button>
-            <div style={{ fontSize: 15, color: 'var(--muted2)', marginTop: 4 }}>{[destaque.local_externo || destaque.espacos?.nome, destaque.clientes?.nome].filter(Boolean).join(' · ')}</div>
+            <div style={{ fontSize: 15, color: 'var(--muted2)', marginTop: 4 }}>{destaque.local_externo ? <a href={mapa(destaque.local_externo)} target="_blank" rel="noreferrer" style={{ color: 'var(--ink)' }}>📍 {destaque.local_externo}</a> : destaque.espacos?.nome}{destaque.clientes?.nome ? ' · ' + destaque.clientes.nome : ''}</div>
             <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
               {separar && <Hora rot="SEPARAR" h={hora(separar.prazo)} />}
               {destaque.montagem_inicio && <Hora rot="MONTAGEM" h={hora(destaque.montagem_inicio)} />}
@@ -108,14 +111,18 @@ export default function Inicio() {
                 {!destaque.apoio?.length && <button className="pill p-gry" style={{ border: 0, cursor: 'pointer', font: 'inherit', fontSize: 12 }} onClick={() => setAberto(destaque)}>+ café, coffee break…</button>}
               </div>
             )}
-            {hojeJobs.length > 1 && <div className="sub" style={{ marginTop: 14 }}>Também hoje: {hojeJobs.slice(1).map((j) => <button key={j.id} className="pill p-gry" style={{ border: 0, cursor: 'pointer', font: 'inherit', fontSize: 12, marginRight: 6 }} onClick={() => setAberto(j)}>{grande(j) ? '★ ' : ''}{j.titulo} · {hora(j.inicio)}</button>)}</div>}
+            {hojeJobs.filter((j) => j.id !== destaque.id).length > 0 && <div className="sub" style={{ marginTop: 14 }}>Também hoje: {hojeJobs.filter((j) => j.id !== destaque.id).map((j) => <button key={j.id} className="pill p-gry" style={{ border: 0, cursor: 'pointer', font: 'inherit', fontSize: 12, marginRight: 6 }} onClick={() => setAberto(j)}>{grande(j) ? '★ ' : ''}{j.titulo} · {hora(j.inicio)}</button>)}</div>}
           </div>
           <div className="hero-lado">
             <Checklist jobId={destaque.id} compacto />
           </div>
         </div>
       ) : (
-        <div className="card"><h2>Nada agendado pros próximos dias</h2><div className="sub">Clique em "+ Agendar" para começar.</div></div>
+        <div className="card" style={{ padding: '14px 18px' }}>
+          <div className="rotulo" style={{ fontSize: 11 }}>HOJE NO ESTÚDIO</div>
+          {!hojeJobs.length && <div className="sub" style={{ marginTop: 4 }}>Nada agendado hoje. Você não está escalado em nenhum evento dos próximos dias.</div>}
+          {hojeJobs.map((j) => <button key={j.id} className="linha" onClick={() => setAberto(j)} style={{ all: 'unset', cursor: 'pointer', display: 'flex', gap: 10, padding: '6px 0', width: '100%' }}><b style={{ width: 48 }}>{hora(j.inicio)}</b><span style={{ flex: 1 }}>{j.titulo}</span><span className="sub">{j.local_externo || j.espacos?.nome}</span></button>)}
+        </div>
       )}
 
       <div className="kpis">
