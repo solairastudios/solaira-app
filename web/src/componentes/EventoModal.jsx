@@ -5,6 +5,7 @@ import { DIAS, dataCurta, hora, mapa, TIPOS_JOB } from '../util'
 import Checklist from './Checklist'
 import TarefaModal from './TarefaModal'
 import { APOIO } from './JobModal'
+import { BotaoCampo, RegistrosCampo } from './Campo'
 
 const CATS = { backup: 'Backup', edicao: 'Edição', entrega: 'Entrega', job: 'Produção', limpeza: 'Sala', social: 'Social media', geral: 'Geral' }
 const diaLongo = (d) => { const x = new Date(d); return `${['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][x.getDay()]}, ${x.getDate()}/${String(x.getMonth() + 1).padStart(2, '0')}` }
@@ -85,6 +86,7 @@ export default function EventoModal({ id, onEditar, onFechar }) {
 
         <div><div className="rotulo" style={{ fontSize: 11, marginBottom: 6 }}>CHECKLIST</div><Checklist jobId={j.id} /></div>
 
+        <RegistrosCampo jobId={j.id} />
         {!!tarefas.length && (
           <div><div className="rotulo" style={{ fontSize: 11, marginBottom: 4 }}>TAREFAS DESTE EVENTO · {abertas.length} PENDENTE{abertas.length === 1 ? '' : 'S'}</div>
             {tarefas.map((t) => {
@@ -102,6 +104,7 @@ export default function EventoModal({ id, onEditar, onFechar }) {
 
         <div className="acoes">
           <button className="btn sec" onClick={onFechar}>Fechar</button>
+          <BotaoCampo jobId={j.id} titulo={j.titulo} />
           <button className="btn" onClick={() => onEditar(j)}>Editar agendamento</button>
         </div>
       </div>

@@ -14,6 +14,7 @@ import { Conquistas, Metas } from '../componentes/Conquistas'
 import { Concluir, Delegar, NovaDemanda, PedidosParaMim, usePessoas } from '../componentes/Delegar'
 import TarefaModal from '../componentes/TarefaModal'
 import EventoModal from '../componentes/EventoModal'
+import { BotaoCampo } from '../componentes/Campo'
 
 export function useAlertas() {
   const cartoes = useDados(() => supabase.from('cartoes').select('*').eq('status', 'sem_backup'), ['cartoes']).dados || []
@@ -29,8 +30,10 @@ export function useAlertas() {
     if (outro) choquesEquip.push({ tag: 'EQUIPAMENTO', titulo: `${e.nome} não vai estar em "${j.titulo}"`, sub: `Está reservado para "${outro.titulo}" no mesmo horário · ${dataCurta(j.inicio)} ${hora(j.inicio)}` })
     else if (e.situacao === 'fora' && new Date(j.inicio) - Date.now() < 3 * 86400000) choquesEquip.push({ tag: 'EQUIPAMENTO', titulo: `${e.nome} está fora do estúdio`, sub: `Precisa voltar antes de "${j.titulo}" · ${dataCurta(j.inicio)} ${hora(j.inicio)}${e.fora_destino ? ' · está em ' + e.fora_destino : ''}` })
   }
+  const campo = useDados(() => supabase.from('tarefas').select('id,titulo,descricao,criado_em').eq('categoria', 'campo').neq('status', 'feita').order('criado_em', { ascending: false }), ['tarefas']).dados || []
   const semLocal = materiais.filter((m) => !m.hd && !m.link_drive && (!m.jobs?.fim || new Date(m.jobs.fim) < new Date(Date.now() - 86400000)))
   const alertas = [
+    ...campo.map((t) => ({ tag: 'EM CAMPO', titulo: t.titulo.replace(/^Resolver em campo: /, ''), sub: `${t.descricao || ''} · ${hora(t.criado_em)}` })),
     ...choquesEquip,
     ...cartoes.map((c) => ({ tag: 'NÃO FORMATAR', titulo: `Cartão ${c.numero} com material sem backup${c.conteudo ? ' · ' + c.conteudo : ''}`, sub: 'Bloqueado até cópia no HD + Drive e conferência de uma 2ª pessoa' })),
     ...semLocal.map((m) => ({ tag: 'ONDE ESTÁ?', titulo: `Informar onde está: ${m.titulo}`, sub: `Qual HD ou link do Drive?${m.responsavel?.nome ? ' · ' + m.responsavel.nome : ''} · responda em Backups e cartões`, link: '/backups' })),
@@ -104,6 +107,7 @@ export default function Inicio() {
       </div>
 
       {gestao && <Aprovar onJob={setAberto} admin={admin} />}
+      <BotaoCampo grande />
       <PedidosParaMim />
       <AlertaOrcamentos />
       {a && (

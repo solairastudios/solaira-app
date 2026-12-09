@@ -269,3 +269,10 @@ button.porta { font: inherit; color: inherit; text-align: left; cursor: pointer;
 .evento-horas span { font-size: 10.5px; font-weight: 700; letter-spacing: 1.5px; color: var(--muted); }
 .evento-horas b { font-size: 22px; }
 .evento-horas .forte { background: #F4F2EE; color: #0B0C0E; border-color: #F4F2EE; } .evento-horas .forte span { color: #444; }
+.campo-botao { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 18px; border-radius: 16px; background: linear-gradient(120deg, #9F1239, #4C0519); border: 1px solid #F43F5E; color: #FFE4E6; }
+.campo-botao b { display: block; font-size: 17px; } .campo-botao small { display: block; font-size: 12.5px; opacity: .85; margin-top: 2px; }
+.campo-mic { width: 48px; height: 48px; border-radius: 50%; background: #fff; color: #9F1239; display: flex; align-items: center; justify-content: center; font-size: 22px; flex: none; animation: pulsar 1.6s infinite; }
+.campo-janela { width: min(620px, 100%); display: flex; flex-direction: column; gap: 12px; }
+.campo-janela textarea { width: 100%; box-sizing: border-box; background: var(--soft); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font: inherit; font-size: 15px; }
+.campo-falar { all: unset; box-sizing: border-box; cursor: pointer; text-align: center; padding: 18px; border-radius: 16px; background: #F4F2EE; color: #0B0C0E; font-weight: 800; font-size: 18px; }
+.campo-falar.on { background: #F04438; color: #fff; animation: pulsar 1.2s infinite; }
