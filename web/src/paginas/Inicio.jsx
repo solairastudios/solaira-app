@@ -187,7 +187,7 @@ export default function Inicio() {
               <div className="linha" key={t.id}>
                 {t.prazo && <span className={'pill ' + (atrasada ? 'p-red' : new Date(t.prazo) < amanha ? 'p-amb' : 'p-gry')}>{new Date(t.prazo) < amanha && !atrasada ? hora(t.prazo) : atrasada ? 'atrasada' : `${DIAS[new Date(t.prazo).getDay()]} ${new Date(t.prazo).getDate()}`}</span>}
                 <button type="button" className="titulo-btn" style={{ flex: 1, fontSize: 13.5 }} onClick={() => setTarefa(t.id)}>{t.titulo}</button>
-                <Concluir t={t} rotulo="✓" />
+                <Concluir t={t} />
               </div>
             )
           })}

@@ -150,15 +150,15 @@ function Detalhe({ g }) {
                 <span style={{ flex: 1, minWidth: 180, textDecoration: t.status === 'feita' ? 'line-through' : undefined, color: t.status === 'feita' || travada(t) ? 'var(--muted)' : undefined }}>
                   <button type="button" className="titulo-btn" onClick={() => setAberta(t.id)}>{t.titulo.replace(/ · .*$/, '')}</button> <span className="sub">{t.prazo ? ` · até ${quando(t.prazo)}` : ''}{travada(t) ? ' · libera depois da etapa anterior' : ''}</span>
                 </span>
-                {pedeLink && <>
+                {false && pedeLink && <>
                   <select value={vias[t.id] || 'WhatsApp'} onChange={(ev) => setVias({ ...vias, [t.id]: ev.target.value })} aria-label="Como foi entregue" style={{ border: '1px solid var(--line)', borderRadius: 8, padding: 8, background: 'var(--soft)', color: 'var(--ink)' }}>{VIAS.map((v) => <option key={v}>{v}</option>)}</select>
                   <input autoFocus placeholder="Link enviado (opcional)" value={links[t.id]} onChange={(ev) => setLinks({ ...links, [t.id]: ev.target.value })} style={{ flex: 2, minWidth: 180, border: '1px solid var(--line)', borderRadius: 8, padding: 8, background: 'var(--soft)', color: 'var(--ink)' }} />
                 </>}
                 {t.status !== 'feita' && <Delegar t={t} pessoas={pessoas} compacto />}
                 {t.status === 'feita' && t.entregue_via && <span className="sub">entregue por {t.entregador?.nome?.split(' ')[0] || '—'} · {t.entregue_via} · {dataCurta(t.concluida_em)}</span>}
                 {t.status === 'feita'
-                  ? <button className="btn sec peq" onClick={() => feita(t, false)}>Reabrir</button>
-                  : <button className="btn peq" disabled={travada(t)} onClick={() => feita(t, true)}>{t.categoria === 'entrega' ? (pedeLink ? 'Confirmar entrega' : 'Entregue') : 'Feito'}</button>}
+                  ? <button className="btn sec peq" onClick={() => setAberta(t.id)}>Ver</button>
+                  : <button className="btn peq" disabled={travada(t)} onClick={() => setAberta(t.id)}>Fazer</button>}
               </div>
             )
           })}

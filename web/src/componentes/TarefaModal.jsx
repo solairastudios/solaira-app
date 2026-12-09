@@ -5,6 +5,7 @@ import { useDados } from '../dados'
 import { useSessao } from '../sessao'
 import { dataCurta, hora, paraInput } from '../util'
 import { Delegar, usePessoas } from './Delegar'
+import { VIAS } from './PosProducao'
 
 const CATS = { geral: 'Geral', job: 'Produção', backup: 'Backup', edicao: 'Edição', entrega: 'Entrega ao cliente', montagem: 'Montagem', manutencao: 'Manutenção', limpeza: 'Limpeza', social: 'Social media', cobranca: 'Cobrança' }
 const quando = (d) => d ? `${dataCurta(d)} ${hora(d)}` : '—'
@@ -15,18 +16,26 @@ async function abrirAnexo(path) {
 }
 
 // Janela da tarefa: tudo o que a pessoa precisa saber, atualizações com anexo e concluir
-export default function TarefaModal({ id, onFechar }) {
+export default function TarefaModal({ id: idInicial, onFechar }) {
   const { perfil, gestao } = useSessao()
+  const [id, setId] = useState(idInicial)
   const pessoas = usePessoas()
   const t = useDados(() => supabase.from('tarefas').select('*, jobs(id,titulo,inicio,fim,local_externo,espacos(nome)), quem:delegado_por(nome), feitoPor:concluida_por(nome), bloqueio:depende_de(titulo,status)').eq('id', id).single(), ['tarefas'], [id]).dados
   const notas = useDados(() => supabase.from('tarefa_notas').select('*, quem:autor(nome)').eq('tarefa_id', id).order('criado_em'), ['tarefa_notas'], [id]).dados || []
-  const materiais = useDados(() => t?.job_id && t.categoria === 'backup' ? supabase.from('materiais').select('id,titulo,status,hd,link_drive').eq('job_id', t.job_id) : Promise.resolve({ data: [] }), ['materiais'], [t?.job_id, t?.categoria]).dados || []
+  const materiais = useDados(() => t?.job_id && t.categoria === 'backup' ? supabase.from('materiais').select('id,titulo,status,hd,link_drive').eq('job_id', t.job_id).order('titulo') : Promise.resolve({ data: [] }), ['materiais'], [t?.job_id, t?.categoria]).dados || []
+  const refacoes = useDados(() => supabase.from('tarefas').select('id,titulo,status,criado_em').eq('refaz_de', id), ['tarefas'], [id]).dados || []
+  const original = useDados(() => t?.refaz_de ? supabase.from('tarefas').select('id,titulo').eq('id', t.refaz_de).single() : Promise.resolve({ data: null }), ['tarefas'], [t?.refaz_de]).dados
+  const [conc, setConc] = useState({ obs: '', link: '', via: 'WhatsApp', arquivo: null, mats: {} })
+  const [devolver, setDevolver] = useState(null)
+  const [agora, setAgora] = useState(new Date())
+  useEffect(() => { const x = setInterval(() => setAgora(new Date()), 30000); return () => clearInterval(x) }, [])
   const [texto, setTexto] = useState('')
   const [arquivo, setArquivo] = useState(null)
   const [enviando, setEnviando] = useState(false)
   const [concluindo, setConcluindo] = useState(false)
   const [nota, setNota] = useState('')
   const [ed, setEd] = useState(null)
+  useEffect(() => { setEd(null); setConcluindo(false); setDevolver(null) }, [id])
   useEffect(() => { if (t && ed === null) setEd({ titulo: t.titulo, descricao: t.descricao || '', prazo: t.prazo ? paraInput(new Date(t.prazo)) : '' }) }, [t?.id])
   if (!t) return null
 
@@ -51,10 +60,42 @@ export default function TarefaModal({ id, onFechar }) {
   }
   function alertaErro(m) { setTexto((x) => x + `\n[não consegui anexar: ${m}]`) }
 
+  async function subir(arq) {
+    const limpo = arq.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.-]+/g, '-')
+    const path = `${t.id}/${Date.now()}-${limpo}`
+    const { error } = await supabase.storage.from('anexos').upload(path, arq)
+    return error ? null : path
+  }
+  const faltaObs = conc.obs.trim().length < 3
   async function concluir() {
-    const link = /^https?:\/\//i.test(nota.trim()) ? nota.trim() : t.link || null
-    await supabase.from('tarefas').update({ status: 'feita', concluida_em: new Date().toISOString(), concluida_por: perfil.id, link, nota: link === nota.trim() ? t.nota : nota.trim() || t.nota || null }).eq('id', t.id)
-    setConcluindo(false)
+    if (faltaObs) return
+    setEnviando(true)
+    const quandoFez = new Date().toISOString()
+    const anexo_path = conc.arquivo ? await subir(conc.arquivo) : null
+    for (const [mid, v] of Object.entries(conc.mats)) {
+      if (!v.onde?.trim()) continue
+      const drive = /^https?:\/\//i.test(v.onde.trim())
+      await supabase.from('materiais').update(drive ? { status: 'drive', link_drive: v.onde.trim() } : { status: 'hd', hd: v.onde.trim() }).eq('id', mid)
+    }
+    const linhas = [conc.obs.trim(), conc.link.trim() && 'Link: ' + conc.link.trim(), t.categoria === 'entrega' && 'Enviado por: ' + conc.via].filter(Boolean).join('\n')
+    await supabase.from('tarefa_notas').insert({ tarefa_id: t.id, tipo: 'conclusao', texto: linhas, anexo_path, anexo_nome: conc.arquivo?.name || null })
+    await supabase.from('tarefas').update({
+      status: 'feita', concluida_em: quandoFez, concluida_por: perfil.id, nota: conc.obs.trim(), link: conc.link.trim() || t.link || null,
+      ...(t.categoria === 'entrega' ? { entregue_via: conc.via, entregue_por: perfil.id } : {}),
+    }).eq('id', t.id)
+    setEnviando(false); setConcluindo(false)
+  }
+  async function devolverTarefa() {
+    if (!devolver.motivo.trim()) return
+    const { data: nova } = await supabase.from('tarefas').insert({
+      titulo: 'Refazer: ' + t.titulo.replace(/^Refazer: /, ''), descricao: `${devolver.motivo.trim()}\n\n(Devolvida por ${perfil.nome?.split(' ')[0]}. Tarefa original: ${t.titulo})`,
+      categoria: t.categoria, job_id: t.job_id, produto: t.produto, responsavel_id: devolver.quem || null, prazo: devolver.prazo ? new Date(devolver.prazo).toISOString() : null,
+      status: 'a_fazer', prioridade: 1, refaz_de: t.id, delegado_por: perfil.id, delegado_em: new Date().toISOString(),
+    }).select('id').single()
+    await supabase.from('tarefa_notas').insert({ tarefa_id: t.id, tipo: 'devolvida', texto: 'Devolvida para refazer: ' + devolver.motivo.trim() })
+    await supabase.from('tarefas').update({ devolvida_em: new Date().toISOString(), devolvida_por: perfil.id }).eq('id', t.id)
+    setDevolver(null)
+    if (nova?.id) setId(nova.id)
   }
   async function reabrir() { await supabase.from('tarefas').update({ status: 'a_fazer', concluida_em: null, concluida_por: null }).eq('id', t.id) }
   async function salvarEdicao() {
@@ -73,6 +114,8 @@ export default function TarefaModal({ id, onFechar }) {
         </div>
         {gestao && ed ? <input className="tarefa-titulo" value={ed.titulo} onChange={(e) => setEd({ ...ed, titulo: e.target.value })} aria-label="Título" /> : <h2 style={{ margin: '4px 0 0', fontSize: 22, lineHeight: 1.25 }}>{t.titulo}</h2>}
 
+        {original && <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: '8px 12px' }}>↩ Refazer · veio da tarefa <button type="button" className="link-btn" onClick={() => setId(original.id)}>{original.titulo}</button>. O motivo está abaixo.</div>}
+        {!!refacoes.length && <div className="pill p-gry" style={{ whiteSpace: 'normal', padding: '8px 12px' }}>Devolvida para refazer: {refacoes.map((r) => <button key={r.id} type="button" className="link-btn" style={{ marginLeft: 6 }} onClick={() => setId(r.id)}>{r.status === 'feita' ? '✓ ' : ''}{r.titulo}</button>)}</div>}
         <div className="tarefa-info">
           {t.jobs && <div><span className="sub">Evento</span><b>{t.jobs.titulo}</b><span className="sub">{dataCurta(t.jobs.inicio)} {hora(t.jobs.inicio)} · {t.jobs.local_externo || t.jobs.espacos?.nome || ''}</span></div>}
           <div><span className="sub">Quem faz</span><Delegar t={t} pessoas={pessoas} />{t.quem && <span className="sub">pedido por {t.quem.nome.split(' ')[0]}{t.delegado_em ? ' em ' + quando(t.delegado_em) : ''}</span>}</div>
@@ -106,7 +149,7 @@ export default function TarefaModal({ id, onFechar }) {
               {n.anexo_path && <button type="button" className="link-btn" onClick={() => abrirAnexo(n.anexo_path)}>📎 {n.anexo_nome}</button>}
             </div>
           ))}
-          {!feita && <>
+          {!feita && !concluindo && <>
             <textarea rows={2} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Escreva como está, uma dúvida, onde salvou, um link…" />
             <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', marginTop: 6 }}>
               <label className="btn sec peq" style={{ cursor: 'pointer' }}>📎 {arquivo ? arquivo.name.slice(0, 28) : 'Anexar arquivo'}<input type="file" hidden onChange={(e) => setArquivo(e.target.files?.[0] || null)} /></label>
@@ -117,18 +160,57 @@ export default function TarefaModal({ id, onFechar }) {
         </div>
 
         {feita ? (
-          <div className="pill p-grn" style={{ whiteSpace: 'normal', padding: '10px 12px', display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
-            <span>Feita{t.feitoPor ? ' por ' + t.feitoPor.nome.split(' ')[0] : ''} em {quando(t.concluida_em)}{t.nota ? ` · ${t.nota}` : ''}{t.link && <> · <a href={t.link} target="_blank" rel="noreferrer">link ↗</a></>}</span>
-            <button className="btn sec peq" onClick={reabrir}>Reabrir</button>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div className="pill p-grn" style={{ whiteSpace: 'normal', padding: '10px 12px' }}>
+              ✓ Feita{t.feitoPor ? ' por ' + t.feitoPor.nome.split(' ')[0] : ''} em {quando(t.concluida_em)}{t.nota ? ` · ${t.nota}` : ''}{t.link && <> · <a href={t.link} target="_blank" rel="noreferrer">link ↗</a></>}
+            </div>
+            {devolver ? (
+              <div className="conclui" style={{ borderColor: '#F04438', background: 'rgba(240,68,56,.07)' }}>
+                <b>Devolver para refazer</b>
+                <textarea rows={3} autoFocus value={devolver.motivo} onChange={(e) => setDevolver({ ...devolver, motivo: e.target.value })} placeholder="O que deu errado e o que precisa ser refeito" />
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <label className="sub" style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: 1 }}>Quem refaz<select className="delegar" value={devolver.quem} onChange={(e) => setDevolver({ ...devolver, quem: e.target.value })}><option value="">—</option>{pessoas.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select></label>
+                  <label className="sub" style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: 1 }}>Até quando<input type="datetime-local" value={devolver.prazo} onChange={(e) => setDevolver({ ...devolver, prazo: e.target.value })} /></label>
+                </div>
+                <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}><button className="btn sec" onClick={() => setDevolver(null)}>Cancelar</button><button className="btn" style={{ background: '#F04438', color: '#fff' }} disabled={!devolver.motivo.trim()} onClick={devolverTarefa}>Devolver</button></div>
+                <span className="sub">Cria uma nova tarefa “Refazer”, ligada a esta, e avisa a pessoa no dashboard.</span>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                {gestao && <button className="btn sec" style={{ color: '#FF9C94' }} onClick={() => setDevolver({ motivo: '', quem: t.responsavel_id || '', prazo: paraInput(new Date(Date.now() + 86400000)) })}>↩ Devolver para refazer</button>}
+                <button className="btn sec" onClick={reabrir}>Reabrir</button>
+              </div>
+            )}
           </div>
         ) : concluindo ? (
           <div className="conclui">
-            <b>Concluir a tarefa</b>
-            <input autoFocus value={nota} onChange={(e) => setNota(e.target.value)} placeholder="O que foi feito, onde ficou ou o link (opcional)" />
-            <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}><button className="btn sec" onClick={() => setConcluindo(false)}>Voltar</button><button className="btn" style={{ background: '#12B76A', color: '#04210F' }} onClick={concluir}>✓ Confirmar: já fiz</button></div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'baseline' }}>
+              <b>Registrar o que foi feito</b>
+              <span className="sub">🕒 {agora.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })} · {agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · registrado automaticamente</span>
+            </div>
+            {!!materiais.length && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <span className="sub">Onde ficou cada arquivo? Nome do HD ou link do Drive.</span>
+                {materiais.map((m) => (
+                  <label key={m.id} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 13.5 }}>
+                    <span style={{ flex: 1, minWidth: 160 }}>{m.titulo}</span>
+                    <input style={{ flex: 1, minWidth: 180 }} value={conc.mats[m.id]?.onde ?? (m.hd || m.link_drive || '')} onChange={(e) => setConc({ ...conc, mats: { ...conc.mats, [m.id]: { onde: e.target.value } } })} placeholder="HD Solaira 2  ou  https://drive…" aria-label={'Onde está ' + m.titulo} />
+                  </label>
+                ))}
+              </div>
+            )}
+            <textarea rows={3} autoFocus value={conc.obs} onChange={(e) => setConc({ ...conc, obs: e.target.value })} placeholder="O que foi feito? (obrigatório) Ex.: backup das 3 câmeras no HD Solaira 2, conferido" />
+            <input value={conc.link} onChange={(e) => setConc({ ...conc, link: e.target.value })} placeholder="Link (Drive, WeTransfer, YouTube…) · opcional" />
+            {t.categoria === 'entrega' && <select className="delegar" value={conc.via} onChange={(e) => setConc({ ...conc, via: e.target.value })} aria-label="Como foi enviado">{VIAS.map((v) => <option key={v}>{v}</option>)}</select>}
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+              <label className="btn sec peq" style={{ cursor: 'pointer' }}>📎 {conc.arquivo ? conc.arquivo.name.slice(0, 28) : 'Anexar arquivo'}<input type="file" hidden onChange={(e) => setConc({ ...conc, arquivo: e.target.files?.[0] || null })} /></label>
+              <span style={{ flex: 1 }} />
+              <button className="btn sec" onClick={() => setConcluindo(false)}>Voltar</button>
+              <button className="btn" disabled={faltaObs || enviando} style={{ background: '#12B76A', color: '#04210F' }} onClick={concluir}>{enviando ? 'Registrando…' : '✓ Concluir tarefa'}</button>
+            </div>
           </div>
         ) : (
-          <button className="btn" disabled={travada} onClick={() => setConcluindo(true)} style={{ background: travada ? undefined : '#12B76A', color: travada ? undefined : '#04210F', minHeight: 50, fontSize: 16 }}>{travada ? 'Libera quando a etapa anterior for feita' : '✓ Já fiz esta tarefa'}</button>
+          <button className="btn" disabled={travada} onClick={() => setConcluindo(true)} style={{ background: travada ? undefined : '#F4F2EE', color: travada ? undefined : '#0B0C0E', minHeight: 50, fontSize: 16 }}>{travada ? 'Libera quando a etapa anterior for feita' : '▶ Fazer esta tarefa'}</button>
         )}
       </div>
     </div>

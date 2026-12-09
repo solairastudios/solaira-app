@@ -30,24 +30,13 @@ export function Delegar({ t, pessoas, compacto }) {
   )
 }
 
-// Concluir registrando o que foi feito (link ou observação), por quem e quando
-export function Concluir({ t, rotulo = '✓ Feito' }) {
-  const { perfil } = useSessao()
-  const [aberto, setAberto] = useState(false)
-  const [nota, setNota] = useState(t.link || '')
-  async function ok() {
-    const link = /^https?:\/\//i.test(nota.trim()) ? nota.trim() : t.link || null
-    await supabase.from('tarefas').update({ status: 'feita', concluida_em: new Date().toISOString(), concluida_por: perfil.id, link, nota: link === nota.trim() ? t.nota : nota.trim() || null }).eq('id', t.id)
-    setAberto(false)
-  }
-  if (!aberto) return <button type="button" className="btn sec peq" onClick={() => setAberto(true)}>{rotulo}</button>
-  return (
-    <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap', width: '100%', marginTop: 6 }}>
-      <input autoFocus value={nota} onChange={(e) => setNota(e.target.value)} placeholder="O que foi feito ou o link (opcional)" style={{ flex: 1, minWidth: 180, border: '1px solid var(--line)', borderRadius: 8, padding: 8, background: 'var(--soft)', color: 'var(--ink)' }} />
-      <button type="button" className="btn sec peq" onClick={() => setAberto(false)}>Voltar</button>
-      <button type="button" className="btn peq" onClick={ok}>Confirmar</button>
-    </span>
-  )
+// Botão "Fazer": abre a janela da tarefa, onde a pessoa registra o que fez
+export function Concluir({ t, rotulo = 'Fazer' }) {
+  const [aberta, setAberta] = useState(false)
+  return <>
+    <button type="button" className="btn sec peq" onClick={() => setAberta(true)}>{rotulo}</button>
+    {aberta && <TarefaModal id={t.id} onFechar={() => setAberta(false)} />}
+  </>
 }
 
 const quando = (p) => { const d = new Date(p); return `${DIAS[d.getDay()]} ${d.getDate()} · ${hora(p)}` }

@@ -75,7 +75,7 @@ export default function Tarefas() {
                     <td>{t.prazo ? <span className={atrasada ? 'pill p-red' : ''}>{dataCurta(t.prazo)} {hora(t.prazo)}</span> : '—'}</td>
                     <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                       {t.status !== 'feita'
-                        ? <Concluir t={t} rotulo="Feita" />
+                        ? <Concluir t={t} />
                         : <button className="btn sec peq" onClick={() => status(t, 'a_fazer')}>Reabrir</button>}
                     </td>
                   </tr>
