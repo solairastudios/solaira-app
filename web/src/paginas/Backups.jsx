@@ -75,7 +75,7 @@ export default function Backups() {
             )
           })}
         </div>
-        <div className="pill p-red" style={{ marginTop: 12, whiteSpace: 'normal', padding: 10 }}>Regra: cartão só é liberado com cópia no HD + Drive e conferência de uma 2ª pessoa.</div>
+        <div className="pill p-red" style={{ marginTop: 12, whiteSpace: 'normal', padding: 10 }}>Regra: o cartão é liberado assim que o material dele estiver no HD. Informe o HD em "Responder" e o cartão libera sozinho.</div>
       </div>
 
       <div className="card" style={{ overflowX: 'auto' }}>
@@ -123,7 +123,7 @@ function CartaoModal({ c, jobs, pessoas, eu, materiais, onFechar }) {
     if (status === 'em_uso' && (c.status === 'sem_backup')) { setErro(`Este cartão tem material sem backup${c.conteudo ? ': ' + c.conteudo : ''}. Faça o backup antes de usar.`); return }
     if (status === 'livre') {
       if (pendente.length) { setErro('Ainda há material deste cartão marcado como pendente. Atualize o material primeiro.'); return }
-      if (!confirm('Confirma que o backup está no HD e no Drive e foi conferido? O cartão será liberado para formatar.')) return
+      if (!confirm('Confirma que o material deste cartão está no HD? O cartão será liberado para formatar.')) return
     }
     const dados = status === 'livre'
       ? { status, job_id: null, camera: null, conteudo: null, responsavel_id: null }
@@ -196,9 +196,6 @@ function MaterialModal({ m, jobs, cartoes, pessoas, eu, pol, gestao, onFechar })
     if (!novo && f.status !== m.status && f.status !== 'pendente' && eu.id !== f.responsavel_id) dados.conferido_por = eu.id
     const r = novo ? await supabase.from('materiais').insert(dados) : await supabase.from('materiais').update(dados).eq('id', m.id)
     if (r.error) { setErro(r.error.message); return }
-    if (dados.cartao_id && f.status === 'drive' && f.hd) {
-      await supabase.from('cartoes').update({ status: 'backup_conferido' }).eq('id', dados.cartao_id).eq('status', 'sem_backup')
-    }
     onFechar()
   }
 
@@ -260,7 +257,6 @@ function LoteModal({ itens, eu, onFechar }) {
       if (m.status !== f.status && m.responsavel_id && m.responsavel_id !== eu.id) d.conferido_por = eu.id
       const { error } = await supabase.from('materiais').update(d).eq('id', m.id)
       if (error) { setSalvando(false); return setErro(`${m.titulo}: ${error.message}`) }
-      if (m.cartao_id && f.status === 'drive' && (d.hd || m.hd)) await supabase.from('cartoes').update({ status: 'backup_conferido' }).eq('id', m.cartao_id).eq('status', 'sem_backup')
     }
     setSalvando(false); onFechar(true)
   }
@@ -275,7 +271,7 @@ function LoteModal({ itens, eu, onFechar }) {
           <label className="campo" style={{ gridColumn: '1 / -1' }}>Link do Drive<input value={f.link_drive} onChange={muda('link_drive')} placeholder="https://drive.google.com/…" /></label>
           {f.status === 'entregue' && <label className="campo" style={{ gridColumn: '1 / -1' }}>Link enviado ao cliente<input value={f.link_entrega} onChange={muda('link_entrega')} placeholder="https://…" /></label>}
         </div>
-        <div className="sub" style={{ marginTop: 8 }}>O mesmo lugar vai para todos os selecionados. Cada um guarda no seu caminho quem respondeu e quando. Campo vazio não apaga o que já estava preenchido.</div>
+        <div className="sub" style={{ marginTop: 8 }}>O mesmo lugar vai para todos os selecionados. Cada um guarda no seu caminho quem respondeu e quando. Com o HD informado, os cartões são liberados. Campo vazio não apaga o que já estava preenchido.</div>
         {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 10 }}>{erro}</div>}
         <div className="acoes"><button type="button" className="btn sec" onClick={() => onFechar(false)}>Cancelar</button><button className="btn" disabled={salvando}>{salvando ? 'Salvando…' : `Salvar nos ${itens.length}`}</button></div>
       </form>
