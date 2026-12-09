@@ -241,3 +241,10 @@ button.porta { font: inherit; color: inherit; text-align: left; cursor: pointer;
   .entrada-linha { gap: 8px 10px; margin-top: 16px; font-size: 13.5px; }
   .entrada-portas { padding: 0 16px 28px; gap: 12px; grid-template-columns: 1fr; }
 }
+@media (max-width: 700px) {
+  .porta { padding: 16px 18px; border-radius: 18px; gap: 12px; }
+  .porta b { font-size: 19px; margin: 3px 0 2px; }
+  .porta small { font-size: 10px; letter-spacing: 2.5px; }
+  .porta span:not(.porta-seta) { font-size: 12.5px; }
+  .porta-seta { width: 42px !important; height: 42px !important; flex: none; }
+}
