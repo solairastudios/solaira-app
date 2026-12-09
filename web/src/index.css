@@ -298,3 +298,11 @@ button.porta { font: inherit; color: inherit; text-align: left; cursor: pointer;
 .tabela tr.marcada td { background: rgba(76,125,240,.08); }
 .tabela input[type=checkbox] { width: 18px; height: 18px; min-height: 0; accent-color: #4C7DF0; cursor: pointer; }
 .lote-lista { display: flex; flex-direction: column; gap: 4px; max-height: 160px; overflow-y: auto; margin-bottom: 12px; padding: 10px; border-radius: 10px; background: var(--soft); font-size: 13.5px; }
+.pos-ordem { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.pos-mini { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); font-size: 14.5px; }
+.pos-mini:hover { border-color: var(--line2); }
+.pos-mini b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pos-mini > span:nth-child(2) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pos-mini-seta { color: var(--sub, #8A919C); font-size: 12px; }
+.pos-mini-ent { white-space: nowrap; min-width: 92px; text-align: right; }
+@media (max-width: 600px) { .pos-mini { flex-wrap: wrap; } .pos-mini > span:nth-child(2) { flex-basis: calc(100% - 30px); white-space: normal; } .pos-mini-ent { min-width: 0; } }
