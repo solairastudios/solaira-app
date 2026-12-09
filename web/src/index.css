@@ -306,3 +306,19 @@ button.porta { font: inherit; color: inherit; text-align: left; cursor: pointer;
 .pos-mini-seta { color: var(--sub, #8A919C); font-size: 12px; }
 .pos-mini-ent { white-space: nowrap; min-width: 92px; text-align: right; }
 @media (max-width: 600px) { .pos-mini { flex-wrap: wrap; } .pos-mini > span:nth-child(2) { flex-basis: calc(100% - 30px); white-space: normal; } .pos-mini-ent { min-width: 0; } }
+.seg { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; }
+.mes { display: flex; flex-direction: column; gap: 6px; }
+.mes-cab { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; font-size: 11.5px; font-weight: 700; letter-spacing: 1px; color: var(--muted2); text-align: center; }
+.mes-grade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.mes-dia { min-height: 108px; border: 1px solid var(--line); border-radius: 10px; padding: 4px; display: flex; flex-direction: column; gap: 3px; cursor: copy; background: rgba(255,255,255,.015); min-width: 0; }
+.mes-dia.fora { opacity: .4; }
+.mes-dia.hoje { border-color: #F4F2EE; }
+.mes-num { all: unset; cursor: pointer; align-self: flex-start; font-size: 12.5px; font-weight: 700; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--ink); }
+.mes-dia.hoje .mes-num { background: #F4F2EE; color: #0B0C0E; }
+.mes-num:hover { background: rgba(255,255,255,.1); }
+.mes-ev { all: unset; cursor: pointer; font-size: 11.5px; line-height: 1.25; padding: 3px 5px; border-radius: 6px; border-left: 3px solid #D9488A; background: rgba(255,255,255,.05); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mes-ev.pes { border-left: 1px dotted var(--line); color: var(--muted); background: transparent; }
+.mes-ev:hover { background: rgba(255,255,255,.1); }
+.mes-h { color: var(--muted2); font-variant-numeric: tabular-nums; }
+.mes-mais { all: unset; cursor: pointer; font-size: 11px; color: var(--muted2); padding: 0 5px; }
+@media (max-width: 700px) { .mes-dia { min-height: 64px; padding: 2px; } .mes-ev { font-size: 0; padding: 0; height: 6px; border-left-width: 0; } .mes-ev:not(.pes) { background: var(--c, #D9488A); } .mes-ev .mes-h { display: none; } }
