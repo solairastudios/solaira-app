@@ -276,3 +276,5 @@ button.porta { font: inherit; color: inherit; text-align: left; cursor: pointer;
 .campo-janela textarea { width: 100%; box-sizing: border-box; background: var(--soft); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font: inherit; font-size: 15px; }
 .campo-falar { all: unset; box-sizing: border-box; cursor: pointer; text-align: center; padding: 18px; border-radius: 16px; background: #F4F2EE; color: #0B0C0E; font-weight: 800; font-size: 18px; }
 .campo-falar.on { background: #F04438; color: #fff; animation: pulsar 1.2s infinite; }
+.campo-item{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px;border-radius:10px;background:rgba(255,255,255,.04);font-size:13.5px}
+.campo-item input{background:var(--bg2,#111);color:var(--ink);border:1px solid var(--line,#333);border-radius:8px;padding:6px 8px;font:inherit}
