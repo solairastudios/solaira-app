@@ -85,7 +85,7 @@ export default function Orcamentos() {
                   <td><b>{o.clientes?.nome || '—'}</b><div className="sub">{o.projeto}</div></td>
                   <td className="sub">{o.categoria || '—'}</td>
                   <td><span className={'pill ' + (STATUS[o.status] || STATUS.pedido)[1]}>{(STATUS[o.status] || STATUS.pedido)[0]}</span>{o.ajuda_status === 'pedida' && <div><span className="pill" style={{ background: '#7C5CFF', color: '#fff', marginTop: 4 }}>precisa da gestão</span></div>}{o.status === 'recusado' && o.motivo_perda && <div className="sub">{o.motivo_perda}</div>}{['pedido', 'montando'].includes(o.status) && <div className="sub" style={{ color: '#FF9C94' }}>há {horasAtras(o.pedido_em)} h</div>}</td>
-                  <td className="sub">{o.evento_dia ? dataBR(o.evento_dia) : '—'}{o.evento_cidade ? ' · ' + o.evento_cidade : ''}</td>
+                  <td className="sub">{o.evento_dia ? dataBR(o.evento_dia) : o.data_a_definir ? 'a definir' : '—'}{o.evento_cidade ? ' · ' + o.evento_cidade : ''}</td>
                   <td style={{ textAlign: 'right', fontWeight: 700 }}>{brl(total(o))}</td>
                   <td style={{ textAlign: 'right' }}><button className="btn sec peq" onClick={() => setAberto(o)}>Abrir</button></td>
                 </tr>
@@ -188,7 +188,7 @@ function Editor({ orc, onFechar }) {
     cliente_id: orc.cliente_id || '', contato_id: orc.contato_id || '', projeto: orc.projeto || '', descricao: orc.descricao || '', status: orc.status || 'pedido', categoria: orc.categoria || '',
     validade: orc.validade || validadePadrao, desconto: orc.desconto || 0,
     evento_dia: orc.evento_dia || '', evento_inicio: (orc.evento_inicio || '').slice(0, 5), evento_fim: (orc.evento_fim || '').slice(0, 5),
-    evento_local: orc.evento_local || '', evento_cidade: orc.evento_cidade || '', deslocamento_km: orc.deslocamento_km ?? '',
+    data_a_definir: !!orc.data_a_definir, local_a_definir: !!orc.local_a_definir, evento_local: orc.evento_local || '', evento_cidade: orc.evento_cidade || '', deslocamento_km: orc.deslocamento_km ?? '',
     evento_data: orc.evento_data || '', prazo_entrega: orc.prazo_entrega || '', observacoes: orc.observacoes || '',
     condicoes: orc.condicoes || '50% de sinal na aprovação e 50% na entrega. PIX ou transferência.',
     motivo_perda: orc.motivo_perda || '',
@@ -243,9 +243,7 @@ function Editor({ orc, onFechar }) {
   const mudaItem = (i, k) => (e) => setItens(itens.map((it, j) => (j === i ? { ...it, [k]: e.target.value } : it)))
   const campoTab = { width: '100%', border: '1px solid var(--line)', borderRadius: 8, padding: 8 }
 
-  async function aoAprovar(o) {
-    const tarefas = []
-    const amanha = new Date(Date.now() + 86400000); amanha.setHours(12, 0, 0, 0)
+  async function criarAgendamento(o) {
     let jobId = o.job_id
     if (!jobId && o.evento_dia) {
       const { data: esp } = await supabase.from('espacos').select('id,tipo,nome').order('ordem')
@@ -263,8 +261,21 @@ function Editor({ orc, onFechar }) {
         observacoes: `Criado a partir do orçamento ${o.numero}.${fora ? '' : ' Definir a sala.'}${km ? ` Deslocamento ~${km} km (ida).` : ''}`,
         necessidades: o.descricao || '',
       }).select().single()
-      if (job) { jobId = job.id; await supabase.from('orcamentos').update({ job_id: job.id }).eq('id', o.id); await gerarRotinas(job) }
+      if (job) {
+        jobId = job.id; await supabase.from('orcamentos').update({ job_id: job.id }).eq('id', o.id); await gerarRotinas(job)
+        // a data chegou: fecha a tarefa de marcar a data e liga as outras ao agendamento
+        await supabase.from('tarefas').update({ status: 'feita', concluida_em: new Date().toISOString(), concluida_por: perfil.id, nota: `Data marcada: ${dataBR(o.evento_dia)}` }).eq('titulo', `Marcar a data com o cliente · ${o.projeto}`).neq('status', 'feita')
+        await supabase.from('tarefas').update({ job_id: job.id }).is('job_id', null).in('titulo', [`Contatar o cliente para o briefing · ${o.projeto}`, `Confirmar equipe e equipamentos · ${o.projeto}`, `Confirmar o local com o cliente · ${o.projeto}`])
+      }
     }
+    return jobId
+  }
+
+  async function aoAprovar(o) {
+    const tarefas = []
+    const amanha = new Date(Date.now() + 86400000); amanha.setHours(12, 0, 0, 0)
+    const jobId = await criarAgendamento(o)
+    if (!o.evento_local && !o.evento_cidade) tarefas.push({ titulo: `Confirmar o local com o cliente · ${o.projeto}`, categoria: 'job' })
     if (!o.evento_dia) tarefas.push({ titulo: `Marcar a data com o cliente · ${o.projeto}`, categoria: 'job' })
     tarefas.push({ titulo: `Contatar o cliente para o briefing · ${o.projeto}`, categoria: 'job', descricao: `Orçamento ${o.numero} aprovado. Pegar detalhes, roteiro, referências e contatos do dia.` })
     tarefas.push({ titulo: `Confirmar equipe e equipamentos · ${o.projeto}`, categoria: 'job' })
@@ -278,7 +289,8 @@ function Editor({ orc, onFechar }) {
     const st = extra.status || f.status
     const dados = {
       ...f, ...extra, cliente_id: f.cliente_id || null, contato_id: f.contato_id || null, desconto: Number(f.desconto) || 0,
-      evento_dia: f.evento_dia || null, evento_inicio: f.evento_inicio || null, evento_fim: f.evento_fim || null, deslocamento_km: f.deslocamento_km === '' ? null : Number(f.deslocamento_km),
+      evento_dia: f.data_a_definir ? null : f.evento_dia || null, evento_inicio: f.data_a_definir ? null : f.evento_inicio || null, evento_fim: f.data_a_definir ? null : f.evento_fim || null,
+      evento_local: f.local_a_definir ? null : f.evento_local || null, evento_cidade: f.local_a_definir ? null : f.evento_cidade || null, deslocamento_km: f.deslocamento_km === '' ? null : Number(f.deslocamento_km),
       categoria: f.categoria || null, motivo_perda: f.motivo_perda || null, responsavel_id: orc.responsavel_id || perfil.id,
       enviado_em: st === 'enviado' && !orc.enviado_em ? new Date().toISOString() : orc.enviado_em || null,
       aprovado_em: st === 'aprovado' && !orc.aprovado_em ? new Date().toISOString() : orc.aprovado_em || null,
@@ -289,6 +301,10 @@ function Editor({ orc, onFechar }) {
     if (extra.status) setF((x) => ({ ...x, status: extra.status }))
     await supabase.from('orcamento_itens').delete().eq('orcamento_id', r.data.id)
     if (itens.length) await supabase.from('orcamento_itens').insert(itens.map((it, k) => ({ orcamento_id: r.data.id, servico_id: it.servico_id || null, descricao: it.descricao, detalhe: it.detalhe, quantidade: Number(it.quantidade) || 0, valor_unitario: Number(it.valor_unitario) || 0, ordem: k })))
+    if (!vaiAprovar && r.data.status === 'aprovado' && !r.data.job_id && r.data.evento_dia) {
+      const jobId = await criarAgendamento(r.data)
+      if (jobId) setAviso('Data definida! Criei o agendamento deste orçamento aprovado.')
+    }
     if (vaiAprovar && gerarAoAprovar) {
       const jobId = await aoAprovar(r.data)
       setAviso(jobId ? 'Aprovado! Criei o agendamento e as tarefas de briefing.' : 'Aprovado! Criei as tarefas de briefing (sem data ainda, então sem agendamento).')
@@ -322,14 +338,24 @@ function Editor({ orc, onFechar }) {
 
         <ConversaInterna orc={orc} garantirId={() => salvar()} />
         <div className="form">
-          <label className="campo">Data do evento<input type="date" value={f.evento_dia} onChange={muda('evento_dia')} /></label>
-          <div className="campo">Horário
-            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="time" value={f.evento_inicio} onChange={muda('evento_inicio')} aria-label="Início" /><span className="sub">até</span><input type="time" value={f.evento_fim} onChange={muda('evento_fim')} aria-label="Fim" /></div>
+          <div className="campo">Data do evento
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+              {f.data_a_definir ? <span className="pill p-amb" style={{ flex: 1, padding: '10px 12px' }}>A definir com o cliente</span> : <input type="date" value={f.evento_dia} onChange={muda('evento_dia')} style={{ flex: 1 }} />}
+              <button type="button" className={'btn peq ' + (f.data_a_definir ? '' : 'sec')} onClick={() => setF({ ...f, data_a_definir: !f.data_a_definir })}>A definir</button>
+            </div>
           </div>
-          {f.evento_dia && <div className="campo" style={{ gridColumn: '1 / -1' }}><Agenda dia={f.evento_dia} /></div>}
-          <label className="campo">Local / endereço<input value={f.evento_local} onChange={muda('evento_local')} placeholder="Ex.: Colégio X, Rua tal, 100 · ou Solaira Studios" /></label>
-          <label className="campo">Cidade<input value={f.evento_cidade} onChange={muda('evento_cidade')} onBlur={() => calcular()} placeholder="Ex.: Vassouras" /></label>
-          {(km > 0 || calculando || (f.evento_cidade && rota === false)) && (
+          {!f.data_a_definir && <div className="campo">Horário
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="time" value={f.evento_inicio} onChange={muda('evento_inicio')} aria-label="Início" /><span className="sub">até</span><input type="time" value={f.evento_fim} onChange={muda('evento_fim')} aria-label="Fim" /></div>
+          </div>}
+          {f.evento_dia && !f.data_a_definir && <div className="campo" style={{ gridColumn: '1 / -1' }}><Agenda dia={f.evento_dia} /></div>}
+          <div className="campo">Local / endereço
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+              {f.local_a_definir ? <span className="pill p-amb" style={{ flex: 1, padding: '10px 12px' }}>A definir com o cliente</span> : <input value={f.evento_local} onChange={muda('evento_local')} placeholder="Ex.: Colégio X, Rua tal, 100 · ou Solaira Studios" style={{ flex: 1 }} />}
+              <button type="button" className={'btn peq ' + (f.local_a_definir ? '' : 'sec')} onClick={() => setF({ ...f, local_a_definir: !f.local_a_definir })}>A definir</button>
+            </div>
+          </div>
+          {!f.local_a_definir && <label className="campo">Cidade<input value={f.evento_cidade} onChange={muda('evento_cidade')} onBlur={() => calcular()} placeholder="Ex.: Vassouras" /></label>}
+          {!f.local_a_definir && (km > 0 || calculando || (f.evento_cidade && rota === false)) && (
             <div className="campo" style={{ gridColumn: '1 / -1' }}>
               <div className={'pill ' + (km >= 30 ? 'p-amb' : 'p-blu')} style={{ whiteSpace: 'normal', padding: '10px 12px', lineHeight: 1.5 }}>
                 {calculando ? 'Calculando o deslocamento a partir do estúdio…' : !km ? 'Não consegui calcular a distância automaticamente. Informe os km abaixo.' : <>
@@ -392,6 +418,7 @@ function Editor({ orc, onFechar }) {
 const dataBR = (d) => d ? new Date(d + 'T12:00').toLocaleDateString('pt-BR') : ''
 const hBR = (t) => t ? t.slice(0, 5).replace(':00', 'h').replace(':', 'h') : ''
 function dataEvento(f) {
+  if (f.data_a_definir) return 'A definir'
   if (!f.evento_dia) return f.evento_data || ''
   const d = new Date(f.evento_dia + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })
   return d + (f.evento_inicio ? `, ${f.evento_fim ? 'das ' + hBR(f.evento_inicio) + ' às ' + hBR(f.evento_fim) : 'às ' + hBR(f.evento_inicio)}` : '')
@@ -524,7 +551,7 @@ export function Folha({ numero, f, cliente, contato, responsavel, itens, subtota
             <div style={rot}>PROJETO</div>
             <div style={{ fontSize: 15, fontWeight: 700, color: TINTA, marginTop: 5, lineHeight: 1.3 }}>{f.projeto}</div>
             {dataEvento(f) && <div><b style={{ color: TINTA }}>Data</b> · {dataEvento(f)}</div>}
-            {(f.evento_local || f.evento_cidade) && <div><b style={{ color: TINTA }}>Local</b> · {[f.evento_local, f.evento_cidade].filter(Boolean).join(' · ')}</div>}
+            {f.local_a_definir ? <div><b style={{ color: TINTA }}>Local</b> · A definir</div> : (f.evento_local || f.evento_cidade) && <div><b style={{ color: TINTA }}>Local</b> · {[f.evento_local, f.evento_cidade].filter(Boolean).join(' · ')}</div>}
           </div>
         </div>
 
