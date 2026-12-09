@@ -12,6 +12,7 @@ import Equipe from './paginas/Equipe'
 import Telao from './paginas/Telao'
 import Orcamentos from './paginas/Orcamentos'
 import Financeiro from './paginas/Financeiro'
+import Fornecedores from './paginas/Fornecedores'
 import HistoricoPagina from './paginas/HistoricoPagina'
 import Resumo from './paginas/Resumo'
 import Busca from './componentes/Busca'
@@ -42,6 +43,7 @@ function Layout({ children }) {
           <div className="secao">GESTÃO</div>
           <NavLink className="nav" to="/orcamentos">Orçamentos</NavLink>
           <NavLink className="nav" to="/financeiro">Financeiro</NavLink>
+          <NavLink className="nav" to="/fornecedores">Fornecedores</NavLink>
           <NavLink className="nav" to="/historico">Histórico</NavLink>
           <NavLink className="nav" to="/telao">Modo telão</NavLink>
         </>}
@@ -86,6 +88,7 @@ export default function App() {
             <Route path="/clientes" element={gestao ? <Clientes /> : <Navigate to="/" />} />
             <Route path="/orcamentos" element={gestao ? <Orcamentos /> : <Navigate to="/" />} />
             <Route path="/financeiro" element={gestao ? <Financeiro /> : <Navigate to="/" />} />
+            <Route path="/fornecedores" element={gestao ? <Fornecedores /> : <Navigate to="/" />} />
             <Route path="/historico" element={gestao ? <HistoricoPagina /> : <Navigate to="/" />} />
             <Route path="/equipe" element={admin ? <Equipe /> : <Navigate to="/" />} />
             <Route path="*" element={<Navigate to="/" />} />
