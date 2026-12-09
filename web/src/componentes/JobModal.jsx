@@ -80,6 +80,8 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     setSalvando(true); setErro('')
     const dados = {
       ...f,
+      tipo: tipoEspaco === 'pessoal' ? 'pessoal' : f.tipo,
+      destaque: tipoEspaco === 'pessoal' ? false : f.destaque,
       cliente_id: f.cliente_id || null,
       contato_id: f.contato_id || null,
       espaco_id: f.espaco_id || null,
