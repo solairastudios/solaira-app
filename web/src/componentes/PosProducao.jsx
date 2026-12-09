@@ -4,6 +4,7 @@ import { useDados } from '../dados'
 import { dataCurta, DIAS, iniciais } from '../util'
 import { useSessao } from '../sessao'
 import { Delegar, usePessoas } from './Delegar'
+import TarefaModal from './TarefaModal'
 
 export const VIAS = ['WhatsApp', 'E-mail', 'Link do Drive', 'Pessoalmente', 'Outro']
 
@@ -125,6 +126,7 @@ export function PosCard({ g, compacto }) {
 
 function Detalhe({ g }) {
   const { perfil } = useSessao()
+  const [aberta, setAberta] = useState(null)
   const pessoas = usePessoas()
   const [links, setLinks] = useState({})
   const [vias, setVias] = useState({})
@@ -137,6 +139,7 @@ function Detalhe({ g }) {
   }
   return (
     <div className="pos-detalhe">
+      {aberta && <TarefaModal id={aberta} onFechar={() => setAberta(null)} />}
       {g.etapas.filter((e) => e.tarefas.length).map((e) => (
         <div key={e.chave}>
           <div className="rotulo" style={{ fontSize: 11, margin: '10px 0 4px' }}>{e.nome.toUpperCase()}</div>
@@ -145,7 +148,7 @@ function Detalhe({ g }) {
             return (
               <div key={t.id} className="linha" style={{ flexWrap: 'wrap' }}>
                 <span style={{ flex: 1, minWidth: 180, textDecoration: t.status === 'feita' ? 'line-through' : undefined, color: t.status === 'feita' || travada(t) ? 'var(--muted)' : undefined }}>
-                  {t.titulo.replace(/ · .*$/, '')} <span className="sub">{t.prazo ? ` · até ${quando(t.prazo)}` : ''}{travada(t) ? ' · libera depois da etapa anterior' : ''}</span>
+                  <button type="button" className="titulo-btn" onClick={() => setAberta(t.id)}>{t.titulo.replace(/ · .*$/, '')}</button> <span className="sub">{t.prazo ? ` · até ${quando(t.prazo)}` : ''}{travada(t) ? ' · libera depois da etapa anterior' : ''}</span>
                 </span>
                 {pedeLink && <>
                   <select value={vias[t.id] || 'WhatsApp'} onChange={(ev) => setVias({ ...vias, [t.id]: ev.target.value })} aria-label="Como foi entregue" style={{ border: '1px solid var(--line)', borderRadius: 8, padding: 8, background: 'var(--soft)', color: 'var(--ink)' }}>{VIAS.map((v) => <option key={v}>{v}</option>)}</select>

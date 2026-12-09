@@ -221,3 +221,13 @@ button, input, select, textarea { font: inherit; }
 .conversa { border: 1px solid #4B3BA8; background: rgba(124,92,255,.07); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
 .nota { border-left: 3px solid var(--line); padding: 4px 10px; }
 .nota-pedido { border-color: #7C5CFF; } .nota-parecer { border-color: #2E90FA; } .nota-autorizado { border-color: #12B76A; } .nota-perda { border-color: #F04438; } .nota-acompanhamento { border-color: #FDB022; }
+.titulo-btn { all: unset; cursor: pointer; text-align: left; } .titulo-btn:hover { text-decoration: underline; }
+.tarefa-modal { width: min(680px, 100%); display: flex; flex-direction: column; gap: 14px; }
+.tarefa-titulo { font-size: 20px; font-weight: 700; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 6px 8px; color: var(--ink); }
+.tarefa-titulo:hover, .tarefa-titulo:focus { border-color: var(--line); }
+.tarefa-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; background: var(--soft); border-radius: 12px; padding: 12px; }
+.tarefa-info > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.conclui { border: 1px solid #12B76A; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: rgba(18,183,106,.07); }
+@media (max-width: 600px) { .tarefa-modal { min-height: 100%; border-radius: 0; } }
+.tarefa-modal textarea, .tarefa-modal .conclui input, .tarefa-modal input[type=datetime-local] { width: 100%; box-sizing: border-box; background: var(--soft); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 14px; color-scheme: dark; }
+.tarefa-info input[type=datetime-local] { background: var(--card); }
