@@ -231,3 +231,13 @@ button, input, select, textarea { font: inherit; }
 @media (max-width: 600px) { .tarefa-modal { min-height: 100%; border-radius: 0; } }
 .tarefa-modal textarea, .tarefa-modal .conclui input, .tarefa-modal input[type=datetime-local] { width: 100%; box-sizing: border-box; background: var(--soft); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 14px; color-scheme: dark; }
 .tarefa-info input[type=datetime-local] { background: var(--card); }
+button.porta { font: inherit; color: inherit; text-align: left; cursor: pointer; }
+@media (max-width: 700px) {
+  .entrada-topo { padding: 22px 20px 8px; }
+  .entrada-marca { font-size: 12px; letter-spacing: 3.5px; gap: 10px; }
+  .entrada-centro { flex: none; justify-content: flex-start; padding: 18px 20px 22px; }
+  .entrada-sobre { font-size: 11px; letter-spacing: 4px; margin-bottom: 10px; }
+  .entrada-titulo { font-size: 54px; }
+  .entrada-linha { gap: 8px 10px; margin-top: 16px; font-size: 13.5px; }
+  .entrada-portas { padding: 0 16px 28px; gap: 12px; grid-template-columns: 1fr; }
+}

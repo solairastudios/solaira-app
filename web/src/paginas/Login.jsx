@@ -45,9 +45,22 @@ export default function Login() {
             <div><small>ÁREA DA EQUIPE</small><b>Entrar no Solaira Hub</b><span>Agenda, tarefas, backups e telão</span></div>
             <span className="porta-seta" style={{ background: '#0B0C0E' }}>{seta('#F4F2EE')}</span>
           </button>
-          <div className="porta" aria-disabled="true">
+          <button className="porta" onClick={() => setEtapa('cliente')}>
             <div><small>ÁREA DO CLIENTE · EM BREVE</small><b>Sou cliente</b><span>Orçamentos, agendamentos e entregas</span></div>
             <span className="porta-seta" style={{ border: '1px solid rgba(244,242,238,.3)' }}>{seta('#F4F2EE')}</span>
+          </button>
+        </div>
+      ) : etapa === 'cliente' ? (
+        <div className="entrada-portas">
+          <div className="porta login">
+            <div style={{ width: '100%' }}>
+              <small>ÁREA DO CLIENTE</small>
+              <b>Em breve, por aqui</b>
+              <span style={{ display: 'block', marginTop: 8, lineHeight: 1.6 }}>Estamos preparando um espaço para você acompanhar seus orçamentos, agendamentos e entregas com a Solaira Studios. Ele estará no ar em breve.</span>
+              <span style={{ display: 'block', marginTop: 10, lineHeight: 1.6 }}>Enquanto isso, fale com a gente pelo WhatsApp do estúdio ou conheça nossos trabalhos.</span>
+              <a className="btn-claro" href="https://solairastudios.com" style={{ textDecoration: 'none', display: 'inline-flex' }}>Ver portfólio</a>
+              <button className="entrada-voltar" onClick={() => setEtapa('portas')}>← voltar</button>
+            </div>
           </div>
         </div>
       ) : (
