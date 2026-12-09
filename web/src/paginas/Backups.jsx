@@ -42,6 +42,9 @@ export default function Backups() {
   const jobs = useDados(() => supabase.from('jobs').select('id,titulo,inicio,clientes(nome,telefone)').neq('status', 'cancelado').gte('inicio', new Date(Date.now() - 120 * 86400000).toISOString()).order('inicio', { ascending: false }), ['jobs']).dados || []
   const [cartao, setCartao] = useState(null)
   const [material, setMaterial] = useState(null)
+  const [marcados, setMarcados] = useState([])
+  const [emLote, setEmLote] = useState(false)
+  const marcar = (id) => setMarcados((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]))
 
   async function novoCartao() {
     const n = prompt('Número do cartão (ex.: 009)')
@@ -80,16 +83,18 @@ export default function Backups() {
           <span className="sub">Política: guardamos <b style={{ color: 'var(--ink)' }}>{pol.dias} dias</b> após a entrega · avisamos o cliente {pol.avisar} dias antes de remover</span>
           {gestao && <button className="btn sec peq" onClick={async () => { const d = prompt('Quantos dias guardamos o material depois da entrega?', pol.dias); const a = d && prompt('Quantos dias antes avisamos o cliente?', pol.avisar); if (d && a) await supabase.from('configuracoes').upsert({ chave: 'politica_guarda', valor: { dias_apos_entrega: +d, avisar_dias_antes: +a }, atualizado_em: new Date().toISOString() }) }}>Mudar</button>}
         </div>
+        {!!marcados.length && <div className="lote-barra"><b>{marcados.length} selecionado{marcados.length > 1 ? 's' : ''}</b><span className="sub" style={{ flex: 1 }}>Foram para o mesmo HD ou o mesmo link? Responda tudo de uma vez.</span><button className="btn sec peq" onClick={() => setMarcados([])}>Limpar</button><button className="btn peq" onClick={() => setEmLote(true)}>Responder selecionados</button></div>}
         {!materiais.length && <div className="vazio">Nenhum material registrado ainda.</div>}
         {!!materiais.length && (
           <table className="tabela">
-            <thead><tr><th>Material</th><th>Gravado em</th><th>Onde está</th><th>Guarda</th><th>Responsável</th><th></th></tr></thead>
+            <thead><tr><th style={{ width: 34 }}><input type="checkbox" aria-label="Selecionar todos" checked={!!materiais.length && marcados.length === materiais.filter((m) => !m.apagado_em).length} onChange={(e) => setMarcados(e.target.checked ? materiais.filter((m) => !m.apagado_em).map((m) => m.id) : [])} /></th><th>Material</th><th>Gravado em</th><th>Onde está</th><th>Guarda</th><th>Responsável</th><th></th></tr></thead>
             <tbody>
               {[...materiais].sort((x, y) => (!y.hd && !y.link_drive && y.status === 'pendente') - (!x.hd && !x.link_drive && x.status === 'pendente')).map((m) => (
-                <tr key={m.id}>
+                <tr key={m.id} className={marcados.includes(m.id) ? 'marcada' : ''}>
+                  <td><input type="checkbox" aria-label={'Selecionar ' + m.titulo} checked={marcados.includes(m.id)} disabled={!!m.apagado_em} onChange={() => marcar(m.id)} /></td>
                   <td><b>{m.titulo}</b><div className="sub">{m.tipo}{m.cartoes?.numero ? ' · cartão ' + m.cartoes.numero : ''}</div></td>
                   <td>{m.gravado_em ? quando(m.gravado_em) : <span className="pill p-red">sem data</span>}<div className="sub">{m.jobs?.titulo || 'sem agendamento'}</div></td>
-                  <td>{m.status === 'pendente' && !m.hd && !m.link_drive ? <span className="pill p-red">? informar onde está</span> : <span className={'pill ' + ST_MAT[m.status][1]}>{ST_MAT[m.status][0]}{m.hd ? ' · ' + m.hd : ''}</span>}{m.conferente && <div className="sub">conferido: {m.conferente.nome}</div>}</td>
+                  <td>{m.status === 'pendente' && !m.hd && !m.link_drive ? <span className="pill p-amb" title="Ainda só no cartão: falta o backup">🗂 No cartão{m.cartoes?.numero ? ' ' + m.cartoes.numero : ''}</span> : <span className={'pill ' + ST_MAT[m.status][1]}>{ST_MAT[m.status][0]}{m.hd ? ' · ' + m.hd : ''}</span>}{m.conferente && <div className="sub">conferido: {m.conferente.nome}</div>}</td>
                   <td>{(() => { const g = guarda(m, pol); return g ? <span className={'pill ' + g.cls} style={{ whiteSpace: 'normal' }}>{g.txt}</span> : m.link_drive ? <a href={m.link_drive} target="_blank" rel="noreferrer">Drive</a> : '—' })()}</td>
                   <td>{m.responsavel?.nome || '—'}</td>
                   <td><button className={'btn peq ' + (m.status === 'pendente' && !m.hd && !m.link_drive ? '' : 'sec')} onClick={() => setMaterial(m)}>{m.status === 'pendente' && !m.hd && !m.link_drive ? 'Responder' : 'Atualizar'}</button></td>
@@ -101,6 +106,7 @@ export default function Backups() {
       </div>
 
       {cartao && <CartaoModal c={cartao} jobs={jobs} pessoas={pessoas} eu={perfil} materiais={materiais} onFechar={() => setCartao(null)} />}
+      {emLote && <LoteModal itens={materiais.filter((m) => marcados.includes(m.id))} eu={perfil} onFechar={(ok) => { setEmLote(false); if (ok) setMarcados([]) }} />}
       {material && <MaterialModal m={material} jobs={jobs} cartoes={cartoes} pessoas={pessoas} eu={perfil} pol={pol} gestao={gestao} onFechar={() => setMaterial(null)} />}
     </>
   )
@@ -228,6 +234,50 @@ function MaterialModal({ m, jobs, cartoes, pessoas, eu, pol, gestao, onFechar })
         </div>}
         {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 10 }}>{erro}</div>}
         <div className="acoes"><button type="button" className="btn sec" onClick={onFechar}>Fechar</button><button className="btn">Salvar</button></div>
+      </form>
+    </div>
+  )
+}
+
+// Responder vários materiais de uma vez (ex.: câmeras diferentes no mesmo HD ou no mesmo Drive)
+function LoteModal({ itens, eu, onFechar }) {
+  const [f, setF] = useState({ status: 'drive', hd: '', link_drive: '', link_entrega: '' })
+  const [erro, setErro] = useState('')
+  const [salvando, setSalvando] = useState(false)
+  const muda = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  async function salvar(e) {
+    e.preventDefault(); setErro('')
+    if (f.status === 'hd' && !f.hd.trim()) return setErro('Informe em qual HD estão.')
+    if (f.status === 'drive' && !f.link_drive.trim()) return setErro('Cole o link do Drive.')
+    if (f.status === 'entregue' && !f.link_entrega.trim() && !f.link_drive.trim()) return setErro('Cole o link enviado ao cliente.')
+    setSalvando(true)
+    const agora = new Date().toISOString()
+    for (const m of itens) {
+      const d = { status: f.status, atualizado_em: agora }
+      if (f.hd.trim()) d.hd = f.hd.trim()
+      if (f.link_drive.trim()) d.link_drive = f.link_drive.trim()
+      if (f.link_entrega.trim()) d.link_entrega = f.link_entrega.trim()
+      if (m.status !== f.status && m.responsavel_id && m.responsavel_id !== eu.id) d.conferido_por = eu.id
+      const { error } = await supabase.from('materiais').update(d).eq('id', m.id)
+      if (error) { setSalvando(false); return setErro(`${m.titulo}: ${error.message}`) }
+      if (m.cartao_id && f.status === 'drive' && (d.hd || m.hd)) await supabase.from('cartoes').update({ status: 'backup_conferido' }).eq('id', m.cartao_id).eq('status', 'sem_backup')
+    }
+    setSalvando(false); onFechar(true)
+  }
+  return (
+    <div className="modal-fundo" onClick={() => onFechar(false)}>
+      <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={salvar}>
+        <h2>Responder {itens.length} materiais</h2>
+        <div className="lote-lista">{itens.map((m) => <div key={m.id}>• <b>{m.titulo}</b> <span className="sub">{m.cartoes?.numero ? 'cartão ' + m.cartoes.numero + ' · ' : ''}{m.gravado_em ? quando(m.gravado_em) : ''}</span></div>)}</div>
+        <div className="form">
+          <label className="campo">Onde estão<select value={f.status} onChange={muda('status')}><option value="hd">No HD</option><option value="drive">No HD + Drive</option><option value="entregue">Entregue / postado</option></select></label>
+          <label className="campo">Qual HD<input value={f.hd} onChange={muda('hd')} placeholder="HD 1, HD 2, HD 3…" /></label>
+          <label className="campo" style={{ gridColumn: '1 / -1' }}>Link do Drive<input value={f.link_drive} onChange={muda('link_drive')} placeholder="https://drive.google.com/…" /></label>
+          {f.status === 'entregue' && <label className="campo" style={{ gridColumn: '1 / -1' }}>Link enviado ao cliente<input value={f.link_entrega} onChange={muda('link_entrega')} placeholder="https://…" /></label>}
+        </div>
+        <div className="sub" style={{ marginTop: 8 }}>O mesmo lugar vai para todos os selecionados. Cada um guarda no seu caminho quem respondeu e quando. Campo vazio não apaga o que já estava preenchido.</div>
+        {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 10 }}>{erro}</div>}
+        <div className="acoes"><button type="button" className="btn sec" onClick={() => onFechar(false)}>Cancelar</button><button className="btn" disabled={salvando}>{salvando ? 'Salvando…' : `Salvar nos ${itens.length}`}</button></div>
       </form>
     </div>
   )
