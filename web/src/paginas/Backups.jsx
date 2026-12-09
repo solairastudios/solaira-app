@@ -27,7 +27,7 @@ export function guarda(m, pol) {
   const dias = Math.ceil((new Date(m.guardar_ate + 'T23:59') - Date.now()) / 86400000)
   if (dias < 0) return m.cliente_avisado_em ? { txt: 'Prazo acabou · pode liberar', cls: 'p-amb', liberar: true } : { txt: 'Prazo acabou · avisar o cliente', cls: 'p-red', avisar: true }
   if (dias <= pol.avisar && !m.cliente_avisado_em) return { txt: `Faltam ${dias} dia(s) · avisar o cliente`, cls: 'p-red', avisar: true }
-  return { txt: `Guardado até ${diaBR(m.guardar_ate)}`, cls: 'p-grn' }
+  return { txt: `Guardar até ${diaBR(m.guardar_ate)}`, cls: 'p-grn' }
 }
 
 const paraLocal = (d) => { const x = new Date(d); return new Date(x.getTime() - x.getTimezoneOffset() * 60000).toISOString().slice(0, 16) }
@@ -49,6 +49,36 @@ export default function Backups() {
   const SEM_GRAVACAO = ['pessoal', 'ensaio', 'edicao', 'mixagem', 'reuniao', 'locacao']
   const terminados = useDados(() => supabase.from('jobs').select('id,titulo,inicio,fim,tipo').neq('status', 'cancelado').eq('sem_captacao', false).lt('fim', new Date().toISOString()).gte('fim', new Date(Date.now() - 21 * 86400000).toISOString()).order('fim', { ascending: false }), ['jobs']).dados || []
   const semMaterial = terminados.filter((j) => !SEM_GRAVACAO.includes(j.tipo) && !materiais.some((m) => m.job_id === j.id))
+  const [aba, setAba] = useState('pend')
+  const trocarAba = (a) => { setAba(a); setMarcados([]) }
+  const pendente = (m) => m.status === 'nao_definido' || (m.status === 'pendente' && !m.hd && !m.link_drive)
+  const grupos = { pend: [], hd: [], ent: [] }
+  for (const m of visiveis) (m.status === 'entregue' || m.status === 'apagado' ? grupos.ent : pendente(m) ? grupos.pend : grupos.hd).push(m)
+  grupos.pend.sort((x, y) => (y.status === 'nao_definido') - (x.status === 'nao_definido') || new Date(x.gravado_em || 0) - new Date(y.gravado_em || 0))
+  grupos.ent.sort((x, y) => new Date(y.entregue_em || y.atualizado_em || 0) - new Date(x.entregue_em || x.atualizado_em || 0))
+  const porProjeto = (lista) => { const g = {}; for (const m of lista) (g[m.job_id || 'sem'] ||= []).push(m); return Object.entries(g).sort((a, b) => new Date(b[1][0].jobs?.inicio || 0) - new Date(a[1][0].jobs?.inicio || 0)) }
+  const ondeEsta = (m) => m.status === 'nao_definido' ? <span className="pill p-red" style={{ background: '#D92D20', color: '#fff' }}>❓ Não sabemos onde está</span>
+    : pendente(m) ? (m.tipo === 'audio' ? <span className="pill p-amb" title="Áudio ainda sendo mixado">🎚 Pendente / mixando</span> : m.cartoes?.numero ? <span className="pill p-amb" title="Ainda só no cartão: falta o backup">🗂 No cartão {m.cartoes.numero}</span> : <span className="pill p-amb" title="Informe em qual cartão está">🗂 Qual cartão?</span>)
+    : <span style={{ display: 'inline-flex', gap: 4, flexWrap: 'wrap' }}><span className={'pill ' + (ST_MAT[m.status]?.[1] || 'p-gry')}>{m.hd ? '💽 ' + m.hd : ST_MAT[m.status]?.[0] || m.status}</span>{m.link_drive && <a className="pill p-grn" href={m.link_drive} target="_blank" rel="noreferrer">☁️ Drive ↗</a>}</span>
+  function Tabela({ lista, comGuardar }) {
+    if (!lista.length) return <div className="vazio">Nada aqui.</div>
+    const sel = lista.filter((m) => !m.apagado_em)
+    return <table className="tabela">
+      <thead><tr><th style={{ width: 34 }}><input type="checkbox" aria-label="Selecionar todos" checked={!!sel.length && sel.every((m) => marcados.includes(m.id))} onChange={(e) => setMarcados((l) => e.target.checked ? [...new Set([...l, ...sel.map((m) => m.id)])] : l.filter((id) => !sel.some((m) => m.id === id)))} /></th><th>Material</th><th>Gravado em</th><th>Onde está</th>{comGuardar && <th>Guardar</th>}<th>Responsável</th><th></th></tr></thead>
+      <tbody>{lista.map((m) => {
+        const resp = pendente(m)
+        return <tr key={m.id} className={marcados.includes(m.id) ? 'marcada' : ''}>
+          <td><input type="checkbox" aria-label={'Selecionar ' + m.titulo} checked={marcados.includes(m.id)} disabled={!!m.apagado_em} onChange={() => marcar(m.id)} /></td>
+          <td><b>{m.titulo}</b><div className="sub">{m.tipo}{m.cartoes?.numero ? ' · cartão ' + m.cartoes.numero : ''}</div></td>
+          <td>{m.gravado_em ? quando(m.gravado_em) : <span className="pill p-red">sem data</span>}<div className="sub">{m.jobs?.titulo || 'sem agendamento'}</div></td>
+          <td>{ondeEsta(m)}{m.conferente && <div className="sub">conferido: {m.conferente.nome}</div>}</td>
+          {comGuardar && <td>{(() => { const g = guarda(m, pol); return g ? <span className={'pill ' + g.cls} style={{ whiteSpace: 'normal' }}>{g.txt}</span> : '—' })()}</td>}
+          <td>{m.responsavel?.nome || '—'}</td>
+          <td><button className={'btn peq ' + (resp ? '' : 'sec')} onClick={() => setMaterial(m)}>{resp ? 'Responder' : 'Atualizar'}</button></td>
+        </tr>
+      })}</tbody>
+    </table>
+  }
   const [cartao, setCartao] = useState(null)
   const [material, setMaterial] = useState(null)
   const [marcados, setMarcados] = useState([])
@@ -98,31 +128,31 @@ export default function Backups() {
       </div>}
 
       <div className="card" style={{ overflowX: 'auto' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}><h2 style={{ flex: 1, margin: 0 }}>Materiais</h2>
-          <span className="sub">Política: guardamos <b style={{ color: 'var(--ink)' }}>{pol.dias} dias</b> após a entrega · avisamos o cliente {pol.avisar} dias antes de remover</span>
-          {gestao && <button className="btn sec peq" onClick={async () => { const d = prompt('Quantos dias guardamos o material depois da entrega?', pol.dias); const a = d && prompt('Quantos dias antes avisamos o cliente?', pol.avisar); if (d && a) await supabase.from('configuracoes').upsert({ chave: 'politica_guarda', valor: { dias_apos_entrega: +d, avisar_dias_antes: +a }, atualizado_em: new Date().toISOString() }) }}>Mudar</button>}
+        <div className="bk-abas" role="tablist">
+          <button role="tab" aria-selected={aba === 'pend'} className={'bk-aba principal' + (aba === 'pend' ? ' on' : '')} onClick={() => trocarAba('pend')}><span>🗂 No cartão e pendentes</span><b>{grupos.pend.length}</b></button>
+          <button role="tab" aria-selected={aba === 'hd'} className={'bk-aba' + (aba === 'hd' ? ' on' : '')} onClick={() => trocarAba('hd')}><span>💽 No HD / HD + Drive</span><b>{grupos.hd.length}</b></button>
+          <button role="tab" aria-selected={aba === 'ent'} className={'bk-aba discreta' + (aba === 'ent' ? ' on' : '')} onClick={() => trocarAba('ent')}><span>📦 Entregues</span><b>{grupos.ent.length}</b></button>
         </div>
         {!!marcados.length && <div className="lote-barra"><b>{marcados.length} selecionado{marcados.length > 1 ? 's' : ''}</b><span className="sub" style={{ flex: 1 }}>Foram para o mesmo HD ou o mesmo link? Responda tudo de uma vez.</span><button className="btn sec peq" onClick={() => setMarcados([])}>Limpar</button><button className="btn peq" onClick={() => setEmLote(true)}>Responder selecionados</button></div>}
-        {!!futuros && <div className="sub" style={{ margin: '6px 0' }}>{futuros} material(is) de gravações que ainda não aconteceram só aparecem aqui depois da gravação.</div>}
-        {!visiveis.length && <div className="vazio">Nenhum material registrado ainda.</div>}
-        {!!visiveis.length && (
-          <table className="tabela">
-            <thead><tr><th style={{ width: 34 }}><input type="checkbox" aria-label="Selecionar todos" checked={!!visiveis.length && marcados.length === visiveis.filter((m) => !m.apagado_em).length} onChange={(e) => setMarcados(e.target.checked ? visiveis.filter((m) => !m.apagado_em).map((m) => m.id) : [])} /></th><th>Material</th><th>Gravado em</th><th>Onde está</th><th>Guarda</th><th>Responsável</th><th></th></tr></thead>
-            <tbody>
-              {[...visiveis].sort((x, y) => (y.status === 'nao_definido') - (x.status === 'nao_definido') || (!y.hd && !y.link_drive && y.status === 'pendente') - (!x.hd && !x.link_drive && x.status === 'pendente')).map((m) => (
-                <tr key={m.id} className={marcados.includes(m.id) ? 'marcada' : ''}>
-                  <td><input type="checkbox" aria-label={'Selecionar ' + m.titulo} checked={marcados.includes(m.id)} disabled={!!m.apagado_em} onChange={() => marcar(m.id)} /></td>
-                  <td><b>{m.titulo}</b><div className="sub">{m.tipo}{m.cartoes?.numero ? ' · cartão ' + m.cartoes.numero : ''}</div></td>
-                  <td>{m.gravado_em ? quando(m.gravado_em) : <span className="pill p-red">sem data</span>}<div className="sub">{m.jobs?.titulo || 'sem agendamento'}</div></td>
-                  <td>{m.status === 'nao_definido' ? <span className="pill p-red" style={{ background: '#D92D20', color: '#fff' }}>❓ Não sabemos onde está</span> : m.status === 'pendente' && !m.hd && !m.link_drive ? (m.tipo === 'audio' ? <span className="pill p-amb" title="Áudio ainda sendo mixado">🎚 Pendente / mixando</span> : m.cartoes?.numero ? <span className="pill p-amb" title="Ainda só no cartão: falta o backup">🗂 No cartão {m.cartoes.numero}</span> : <span className="pill p-amb" title="Informe em qual cartão está">🗂 Qual cartão?</span>) : <span className={'pill ' + ST_MAT[m.status][1]}>{ST_MAT[m.status][0]}{m.hd ? ' · ' + m.hd : ''}</span>}{m.conferente && <div className="sub">conferido: {m.conferente.nome}</div>}</td>
-                  <td>{(() => { const g = guarda(m, pol); return g ? <span className={'pill ' + g.cls} style={{ whiteSpace: 'normal' }}>{g.txt}</span> : m.link_drive ? <a href={m.link_drive} target="_blank" rel="noreferrer">Drive</a> : '—' })()}</td>
-                  <td>{m.responsavel?.nome || '—'}</td>
-                  <td><button className={'btn peq ' + ((m.status === 'pendente' && !m.hd && !m.link_drive) || m.status === 'nao_definido' ? '' : 'sec')} onClick={() => setMaterial(m)}>{(m.status === 'pendente' && !m.hd && !m.link_drive) || m.status === 'nao_definido' ? 'Responder' : 'Atualizar'}</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+        {aba === 'pend' && <>
+          <div className="sub" style={{ margin: '4px 0 8px' }}>Material que ainda não está seguro: no cartão, mixando ou que não sabemos onde está.{futuros ? ` ${futuros} de gravações que ainda não aconteceram aparecem aqui depois da gravação.` : ''}</div>
+          <Tabela lista={grupos.pend} />
+        </>}
+        {aba === 'hd' && <>
+          <div className="sub" style={{ margin: '4px 0 8px' }}>Agrupados por projeto (o mesmo da pós-produção).</div>
+          {!grupos.hd.length && <div className="vazio">Nenhum material no HD.</div>}
+          {porProjeto(grupos.hd).map(([pid, itens]) => <div key={pid} className="bk-projeto">
+            <div className="bk-projeto-cab"><b>{itens[0].jobs?.titulo || 'Sem projeto'}</b><span className="sub">{itens[0].jobs?.inicio ? dataCurta(itens[0].jobs.inicio) + ' · ' : ''}{itens.length} {itens.length > 1 ? 'materiais' : 'material'}</span></div>
+            <Tabela lista={itens} />
+          </div>)}
+        </>}
+        {aba === 'ent' && <>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', margin: '4px 0 8px' }}>
+            <span className="sub" style={{ flex: 1 }}>Política: guardamos <b style={{ color: 'var(--ink)' }}>{pol.dias} dias</b> após a entrega · avisamos o cliente {pol.avisar} dias antes de remover</span>
+            {gestao && <button className="btn sec peq" onClick={async () => { const d = prompt('Quantos dias guardamos o material depois da entrega?', pol.dias); const a = d && prompt('Quantos dias antes avisamos o cliente?', pol.avisar); if (d && a) await supabase.from('configuracoes').upsert({ chave: 'politica_guarda', valor: { dias_apos_entrega: +d, avisar_dias_antes: +a }, atualizado_em: new Date().toISOString() }) }}>Mudar</button>}
+          </div>
+          <Tabela lista={grupos.ent} comGuardar />
+        </>}
       </div>
 
       {cartao && <CartaoModal c={cartao} jobs={jobs} pessoas={pessoas} eu={perfil} materiais={materiais} onFechar={() => setCartao(null)} />}
