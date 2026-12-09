@@ -9,6 +9,7 @@ import Checklist from '../componentes/Checklist'
 import { useOnline } from '../componentes/Online'
 import { useBase } from './Agenda'
 import { PosCard, usePosProducao } from '../componentes/PosProducao'
+import { AlertaOrcamentos } from '../componentes/OrcamentoGestao'
 import { Concluir, Delegar, NovaDemanda, PedidosParaMim, usePessoas } from '../componentes/Delegar'
 
 export function useAlertas() {
@@ -87,6 +88,7 @@ export default function Inicio() {
 
       {admin && <Aprovar onJob={setAberto} />}
       <PedidosParaMim />
+      <AlertaOrcamentos />
       {a && (
         <div className="alerta">
           <span className="tag">{a.tag}</span>
