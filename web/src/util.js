@@ -13,6 +13,7 @@ export const TIPOS_JOB = {
   evento_externo: 'Evento externo',
   transmissao: 'Transmissão ao vivo',
   mixagem: 'Mixagem',
+  ensaio: 'Ensaio',
   edicao: 'Edição',
   reuniao: 'Reunião',
   pessoal: 'Pessoal',

@@ -83,6 +83,12 @@ export default function TarefaModal({ id: idInicial, onFechar }) {
       status: 'feita', concluida_em: quandoFez, concluida_por: perfil.id, nota: conc.obs.trim(), link: conc.link.trim() || t.link || null,
       ...(t.categoria === 'entrega' ? { entregue_via: conc.via, entregue_por: perfil.id } : {}),
     }).eq('id', t.id)
+    if (t.espaco_id) {
+      const { data: jj } = t.job_id ? await supabase.from('jobs').select('salas_extras').eq('id', t.job_id).single() : { data: null }
+      const ids = [t.espaco_id, ...(jj?.salas_extras || [])]
+      const quandoTxt = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+      await supabase.from('espacos').update({ estado: 'padrao', estado_obs: `Pronta · ${perfil.nome?.split(' ')[0]} · ${quandoTxt}` }).in('id', ids)
+    }
     setEnviando(false); setConcluindo(false)
   }
   async function devolverTarefa() {
@@ -199,7 +205,7 @@ export default function TarefaModal({ id: idInicial, onFechar }) {
                 ))}
               </div>
             )}
-            <textarea rows={3} autoFocus value={conc.obs} onChange={(e) => setConc({ ...conc, obs: e.target.value })} placeholder="O que foi feito? (obrigatório) Ex.: backup das 3 câmeras no HD Solaira 2, conferido" />
+            <textarea rows={3} autoFocus value={conc.obs} onChange={(e) => setConc({ ...conc, obs: e.target.value })} placeholder={t.espaco_id ? 'Como ficou a sala? (obrigatório) Ex.: Estúdio 1 limpo, formação padrão, retorno e JBL no lugar' : 'O que foi feito? (obrigatório) Ex.: backup das 3 câmeras no HD Solaira 2, conferido'} />
             <input value={conc.link} onChange={(e) => setConc({ ...conc, link: e.target.value })} placeholder="Link (Drive, WeTransfer, YouTube…) · opcional" />
             {t.categoria === 'entrega' && <select className="delegar" value={conc.via} onChange={(e) => setConc({ ...conc, via: e.target.value })} aria-label="Como foi enviado">{VIAS.map((v) => <option key={v}>{v}</option>)}</select>}
             <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>

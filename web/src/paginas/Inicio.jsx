@@ -18,8 +18,19 @@ export function useAlertas() {
   const cartoes = useDados(() => supabase.from('cartoes').select('*').eq('status', 'sem_backup'), ['cartoes']).dados || []
   const atrasadas = (useDados(() => supabase.from('tarefas').select('*, perfis:responsavel_id(nome), bloqueio:depende_de(status)').in('status', ['a_fazer', 'fazendo', 'aguardando']).lt('prazo', new Date().toISOString()).order('prazo'), ['tarefas']).dados || []).filter((t) => !t.bloqueio || t.bloqueio.status === 'feita')
   const materiais = useDados(() => supabase.from('materiais').select('*, jobs(fim), responsavel:responsavel_id(nome)').eq('status', 'pendente'), ['materiais']).dados || []
+  const fim7 = new Date(Date.now() + 8 * 86400000).toISOString()
+  const comEquip = useDados(() => supabase.from('jobs').select('id,titulo,inicio,fim,montagem_inicio,equipamentos').neq('status', 'cancelado').not('equipamentos', 'eq', '{}').gt('fim', new Date().toISOString()).lt('inicio', fim7).order('inicio'), ['jobs'], [fim7.slice(0, 10)]).dados || []
+  const equipsLista = useDados(() => supabase.from('equipamentos').select('id,nome,situacao,fora_destino'), ['equipamentos']).dados || []
+  const choquesEquip = []
+  for (const j of comEquip) for (const id of (j.equipamentos || [])) {
+    const e = equipsLista.find((x) => x.id === id); if (!e) continue
+    const outro = comEquip.find((k) => k.id !== j.id && (k.equipamentos || []).includes(id) && new Date(k.inicio) < new Date(j.fim) && new Date(k.fim) > new Date(j.montagem_inicio || j.inicio) && new Date(k.inicio) <= new Date(j.inicio))
+    if (outro) choquesEquip.push({ tag: 'EQUIPAMENTO', titulo: `${e.nome} não vai estar em "${j.titulo}"`, sub: `Está reservado para "${outro.titulo}" no mesmo horário · ${dataCurta(j.inicio)} ${hora(j.inicio)}` })
+    else if (e.situacao === 'fora' && new Date(j.inicio) - Date.now() < 3 * 86400000) choquesEquip.push({ tag: 'EQUIPAMENTO', titulo: `${e.nome} está fora do estúdio`, sub: `Precisa voltar antes de "${j.titulo}" · ${dataCurta(j.inicio)} ${hora(j.inicio)}${e.fora_destino ? ' · está em ' + e.fora_destino : ''}` })
+  }
   const semLocal = materiais.filter((m) => !m.hd && !m.link_drive && (!m.jobs?.fim || new Date(m.jobs.fim) < new Date(Date.now() - 86400000)))
   const alertas = [
+    ...choquesEquip,
     ...cartoes.map((c) => ({ tag: 'NÃO FORMATAR', titulo: `Cartão ${c.numero} com material sem backup${c.conteudo ? ' · ' + c.conteudo : ''}`, sub: 'Bloqueado até cópia no HD + Drive e conferência de uma 2ª pessoa' })),
     ...semLocal.map((m) => ({ tag: 'ONDE ESTÁ?', titulo: `Informar onde está: ${m.titulo}`, sub: `Qual HD ou link do Drive?${m.responsavel?.nome ? ' · ' + m.responsavel.nome : ''} · responda em Backups e cartões`, link: '/backups' })),
     ...atrasadas.map((t) => ({ tag: 'ATRASADO', titulo: t.titulo, sub: `prazo ${dataCurta(t.prazo)} ${hora(t.prazo)}${t.perfis?.nome ? ' · ' + t.perfis.nome : ''}` })),
@@ -66,6 +77,7 @@ export default function Inicio() {
   const eHoje = destaque && new Date(destaque.inicio) < amanha
   const separar = destaque?.tarefas?.filter((t) => /separar/i.test(t.titulo)).sort((a, b) => a.prazo?.localeCompare(b.prazo))[0]
   const salas = base.espacos.filter((e) => e.tipo === 'sala' && !e.nome.startsWith('Estúdio inteiro'))
+  const arrumar = useDados(() => supabase.from('tarefas').select('id,espaco_id,prazo,jobs(salas_extras),resp:responsavel_id(nome)').not('espaco_id', 'is', null).neq('status', 'feita'), ['tarefas']).dados || []
   const proximos = jobs.filter((j) => new Date(j.inicio) >= amanha).slice(0, 6)
   const onlineLista = base.pessoas.filter((p) => online[p.id])
 
@@ -89,7 +101,7 @@ export default function Inicio() {
         </div>
       </div>
 
-      {admin && <Aprovar onJob={setAberto} />}
+      {gestao && <Aprovar onJob={setAberto} admin={admin} />}
       <PedidosParaMim />
       <AlertaOrcamentos />
       {a && (
@@ -159,7 +171,9 @@ export default function Inicio() {
           <h2 className="rotulo">No estúdio hoje</h2>
           {salas.map((s) => {
             const js = jobs.filter((j) => (j.espaco_id === s.id || (j.salas_extras || []).includes(s.id)) && new Date(j.inicio) < amanha)
-            return <div className="linha" key={s.id}><span style={{ flex: 1 }}>{s.nome}</span>{js.length ? js.map((j) => <button key={j.id} className={'pill ' + (j.espaco_id === s.id ? 'p-amb' : 'p-gry')} style={{ border: 0, cursor: 'pointer', font: 'inherit', fontSize: 11.5 }} onClick={() => setAberto(j)}>{hora(j.inicio)} · {j.titulo}</button>) : <span className="pill p-grn">livre</span>}</div>
+            const pend = arrumar.find((t) => t.espaco_id === s.id || (t.jobs?.salas_extras || []).includes(s.id))
+            const deixar = pend && new Date(pend.prazo) - Date.now() < 18 * 3600000 && !js.some((j) => new Date(j.fim) > new Date())
+            return <div className="linha" key={s.id} style={{ flexWrap: 'wrap' }}><span style={{ flex: 1 }}>{s.nome}{deixar ? <button type="button" className="pill p-red" style={{ border: 0, marginLeft: 6, cursor: 'pointer', font: 'inherit', fontSize: 11 }} onClick={() => setTarefa(pend.id)}>arrumar · {pend.resp?.nome?.split(' ')[0] || 'sem responsável'}</button> : s.estado_obs ? <span className="sub" style={{ display: 'block', fontSize: 11.5 }}>{s.estado_obs}</span> : null}</span>{js.length ? js.map((j) => <button key={j.id} className={'pill ' + (j.espaco_id === s.id ? 'p-amb' : 'p-gry')} style={{ border: 0, cursor: 'pointer', font: 'inherit', fontSize: 11.5 }} onClick={() => setAberto(j)}>{hora(j.inicio)} · {j.titulo}</button>) : <span className="pill p-grn">livre</span>}</div>
           })}
         </div>
         <div className="card">
@@ -232,13 +246,14 @@ function Hora({ rot, h, forte }) {
   )
 }
 
-function Aprovar({ onJob }) {
-  const pend = useDados(() => supabase.from('jobs').select('*, job_equipe(perfil_id)').eq('status', 'aguardando_aprovacao').order('inicio'), ['jobs']).dados || []
+function Aprovar({ onJob, admin }) {
+  const pend = (useDados(() => supabase.from('jobs').select('*, espacos(nome), job_equipe(perfil_id)').eq('status', 'aguardando_aprovacao').order('inicio'), ['jobs']).dados || [])
+    .filter((j) => admin || !j.espacos?.nome?.startsWith('Estúdio inteiro'))
   if (!pend.length) return null
   return (
     <div className="alerta" style={{ background: '#B54708' }}>
       <span className="tag" style={{ color: '#B54708' }}>APROVAR</span>
-      <div style={{ flex: 1 }}><b>{pend.length} agendamento(s) com o estúdio inteiro esperando sua aprovação</b><div style={{ fontSize: 13, opacity: .9 }}>{pend.map((j) => `${j.titulo} (${new Date(j.inicio).toLocaleDateString('pt-BR')})`).join(' · ')}</div></div>
+      <div style={{ flex: 1 }}><b>{pend.length} pré-reserva(s) usando mais de uma sala esperando aprovação</b><div style={{ fontSize: 13, opacity: .9 }}>{pend.map((j) => `${j.titulo} (${new Date(j.inicio).toLocaleDateString('pt-BR')})`).join(' · ')}</div></div>
       <button className="btn peq" style={{ background: '#fff', color: '#B54708' }} onClick={() => onJob(pend[0])}>Ver</button>
     </div>
   )
