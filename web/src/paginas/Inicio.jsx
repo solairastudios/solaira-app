@@ -9,6 +9,8 @@ import Checklist from '../componentes/Checklist'
 import { useOnline } from '../componentes/Online'
 import { useBase } from './Agenda'
 import { PosCard, usePosProducao } from '../componentes/PosProducao'
+import { AlertaOrcamentos } from '../componentes/OrcamentoGestao'
+import { Conquistas, Metas } from '../componentes/Conquistas'
 import { Concluir, Delegar, NovaDemanda, PedidosParaMim, usePessoas } from '../componentes/Delegar'
 
 export function useAlertas() {
@@ -87,6 +89,7 @@ export default function Inicio() {
 
       {admin && <Aprovar onJob={setAberto} />}
       <PedidosParaMim />
+      <AlertaOrcamentos />
       {a && (
         <div className="alerta">
           <span className="tag">{a.tag}</span>
@@ -195,6 +198,7 @@ export default function Inicio() {
           {semDonoLivres.length > 6 && <Link to="/tarefas" className="sub">+{semDonoLivres.length - 6} em Tarefas</Link>}
         </div>
       )}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 12 }}><Metas /><Conquistas /></div>
       {demanda && <NovaDemanda pessoas={pessoas} onFechar={() => setDemanda(false)} />}
       {!!pos.length && (
         <div className="card">

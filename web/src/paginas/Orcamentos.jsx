@@ -4,6 +4,8 @@ import { useDados, gerarRotinas } from '../dados'
 import { dataCurta, horasAtras, hora } from '../util'
 import { useSessao } from '../sessao'
 import { antecedencia } from '../componentes/JobModal'
+import { useSearchParams } from 'react-router-dom'
+import { ConversaInterna, Cutucar, MOTIVOS_PERDA } from '../componentes/OrcamentoGestao'
 
 const brl = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const STATUS = {
@@ -26,11 +28,21 @@ async function calcularDeslocamento(destino) {
 
 export default function Orcamentos() {
   const [aberto, setAberto] = useState(null)
+  const [params, setParams] = useSearchParams()
   const [servicosAberto, setServicosAberto] = useState(false)
   const [filtro, setFiltro] = useState('abertos')
   const [cat, setCat] = useState('')
-  const lista = useDados(() => supabase.from('orcamentos').select('*, clientes(nome), orcamento_itens(quantidade, valor_unitario)').order('pedido_em', { ascending: false }), ['orcamentos', 'orcamento_itens']).dados || []
+  const lista = useDados(() => supabase.from('orcamentos').select('*, clientes(nome), pediu:ajuda_pedida_por(nome), orcamento_itens(quantidade, valor_unitario)').order('pedido_em', { ascending: false }), ['orcamentos', 'orcamento_itens']).dados || []
 
+  const abrirId = params.get('abrir')
+  useEffect(() => { if (abrirId && lista.length) { const o = lista.find((x) => x.id === abrirId); if (o) { setAberto(o); setParams({}, { replace: true }) } } }, [abrirId, lista.length])
+  const ano = new Date().getFullYear()
+  const doAno = lista.filter((o) => new Date(o.pedido_em).getFullYear() === ano)
+  const fechados = doAno.filter((o) => ['aprovado', 'concluido'].includes(o.status)).length
+  const perdidos = doAno.filter((o) => o.status === 'recusado')
+  const decididos = fechados + perdidos.length
+  const motivos = Object.entries(perdidos.reduce((m, o) => ({ ...m, [o.motivo_perda || 'Sem motivo registrado']: (m[o.motivo_perda || 'Sem motivo registrado'] || 0) + 1 }), {})).sort((a, b) => b[1] - a[1])
+  const enviados = lista.filter((o) => o.status === 'enviado')
   const total = (o) => (o.orcamento_itens || []).reduce((s, i) => s + i.quantidade * i.valor_unitario, 0) - (Number(o.desconto) || 0)
   const abertos = lista.filter((o) => ['pedido', 'montando'].includes(o.status))
   const GRUPOS = { abertos: ['pedido', 'montando'], enviado: ['enviado'], aprovado: ['aprovado'], concluido: ['concluido'], recusado: ['recusado'], todos: Object.keys(STATUS) }
@@ -47,6 +59,12 @@ export default function Orcamentos() {
         </div>
       </div>
       {!!abertos.length && <div className="alerta"><span className="tag">RESPONDER</span><b>{abertos.length} solicitação(ões) de preço esperando · a mais antiga há {horasAtras(abertos[abertos.length - 1].pedido_em)} h</b></div>}
+      <div className="grade-kpi" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10, marginBottom: 12 }}>
+        <div className="card" style={{ padding: '12px 16px' }}><div className="sub">Fechamento em {ano}</div><b style={{ fontSize: 26 }}>{decididos ? Math.round(fechados / decididos * 100) + '%' : '—'}</b><div className="sub">{fechados} fechados · {perdidos.length} não fecharam · {doAno.length} pedidos</div></div>
+        <div className="card" style={{ padding: '12px 16px' }}><div className="sub">Esperando resposta do cliente</div><b style={{ fontSize: 26 }}>{enviados.length}</b><div className="sub">{enviados.filter((o) => !o.ultimo_contato).length} sem nenhum contato depois do envio</div></div>
+        <div className="card" style={{ padding: '12px 16px' }}><div className="sub">Por que não fechou</div>{!motivos.length && <div className="sub" style={{ marginTop: 6 }}>Nenhum registrado ainda</div>}{motivos.slice(0, 3).map(([m, n]) => <div key={m} style={{ fontSize: 13.5, marginTop: 4 }}><b>{n}×</b> {m}</div>)}</div>
+      </div>
+      {filtro === 'enviado' && !!enviados.length && <div className="card" style={{ marginBottom: 12 }}><h2 className="rotulo">Acompanhamento</h2>{enviados.map((o) => <Cutucar key={o.id} o={o} escuro={false} />)}</div>}
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
         {[['abertos', 'A responder'], ['enviado', 'Enviados'], ['aprovado', 'Aprovados'], ['concluido', 'Concluídos'], ['recusado', 'Recusados'], ['todos', 'Todos']].map(([k, v]) => (
           <button key={k} className={'btn peq ' + (filtro === k ? '' : 'sec')} onClick={() => setFiltro(k)}>{v} <span style={{ opacity: .6 }}>{conta(k)}</span></button>
@@ -66,7 +84,7 @@ export default function Orcamentos() {
                   <td><b>{o.numero}</b></td>
                   <td><b>{o.clientes?.nome || '—'}</b><div className="sub">{o.projeto}</div></td>
                   <td className="sub">{o.categoria || '—'}</td>
-                  <td><span className={'pill ' + (STATUS[o.status] || STATUS.pedido)[1]}>{(STATUS[o.status] || STATUS.pedido)[0]}</span>{['pedido', 'montando'].includes(o.status) && <div className="sub" style={{ color: '#FF9C94' }}>há {horasAtras(o.pedido_em)} h</div>}</td>
+                  <td><span className={'pill ' + (STATUS[o.status] || STATUS.pedido)[1]}>{(STATUS[o.status] || STATUS.pedido)[0]}</span>{o.ajuda_status === 'pedida' && <div><span className="pill" style={{ background: '#7C5CFF', color: '#fff', marginTop: 4 }}>precisa da gestão</span></div>}{o.status === 'recusado' && o.motivo_perda && <div className="sub">{o.motivo_perda}</div>}{['pedido', 'montando'].includes(o.status) && <div className="sub" style={{ color: '#FF9C94' }}>há {horasAtras(o.pedido_em)} h</div>}</td>
                   <td className="sub">{o.evento_dia ? dataBR(o.evento_dia) : '—'}{o.evento_cidade ? ' · ' + o.evento_cidade : ''}</td>
                   <td style={{ textAlign: 'right', fontWeight: 700 }}>{brl(total(o))}</td>
                   <td style={{ textAlign: 'right' }}><button className="btn sec peq" onClick={() => setAberto(o)}>Abrir</button></td>
@@ -173,6 +191,7 @@ function Editor({ orc, onFechar }) {
     evento_local: orc.evento_local || '', evento_cidade: orc.evento_cidade || '', deslocamento_km: orc.deslocamento_km ?? '',
     evento_data: orc.evento_data || '', prazo_entrega: orc.prazo_entrega || '', observacoes: orc.observacoes || '',
     condicoes: orc.condicoes || '50% de sinal na aprovação e 50% na entrega. PIX ou transferência.',
+    motivo_perda: orc.motivo_perda || '',
   })
   const [verDesconto, setVerDesconto] = useState(Number(orc.desconto) > 0)
   const [itens, setItens] = useState(null)
@@ -260,7 +279,7 @@ function Editor({ orc, onFechar }) {
     const dados = {
       ...f, ...extra, cliente_id: f.cliente_id || null, contato_id: f.contato_id || null, desconto: Number(f.desconto) || 0,
       evento_dia: f.evento_dia || null, evento_inicio: f.evento_inicio || null, evento_fim: f.evento_fim || null, deslocamento_km: f.deslocamento_km === '' ? null : Number(f.deslocamento_km),
-      categoria: f.categoria || null, responsavel_id: orc.responsavel_id || perfil.id,
+      categoria: f.categoria || null, motivo_perda: f.motivo_perda || null, responsavel_id: orc.responsavel_id || perfil.id,
       enviado_em: st === 'enviado' && !orc.enviado_em ? new Date().toISOString() : orc.enviado_em || null,
       aprovado_em: st === 'aprovado' && !orc.aprovado_em ? new Date().toISOString() : orc.aprovado_em || null,
     }
@@ -275,7 +294,7 @@ function Editor({ orc, onFechar }) {
       setAviso(jobId ? 'Aprovado! Criei o agendamento e as tarefas de briefing.' : 'Aprovado! Criei as tarefas de briefing (sem data ainda, então sem agendamento).')
       orc.status = 'aprovado'
     }
-    return true
+    return r.data.id
   }
 
   if (ver) return <Visualizar numero={numero} f={f} cliente={cliente} contato={contato} responsavel={responsavel} itens={itens} subtotal={subtotal} total={total} onVoltar={() => setVer(false)}
@@ -291,6 +310,7 @@ function Editor({ orc, onFechar }) {
           <label className="campo" style={{ gridColumn: '1 / -1' }}>Descrição da proposta<input value={f.projeto} onChange={muda('projeto')} placeholder="Ex.: Cobertura audiovisual · Festival de dança" /></label>
           <label className="campo">Categoria<select value={f.categoria} onChange={muda('categoria')}><option value="">—</option>{CATEGORIAS_ORC.map((c) => <option key={c}>{c}</option>)}</select></label>
           <label className="campo">Status<select value={f.status} onChange={muda('status')}>{Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v[0]}</option>)}</select></label>
+          {f.status === 'recusado' && <label className="campo" style={{ gridColumn: '1 / -1' }}>Por que não fechou?<select value={f.motivo_perda} onChange={muda('motivo_perda')}><option value="">—</option>{MOTIVOS_PERDA.map((m) => <option key={m}>{m}</option>)}</select></label>}
           {vaiAprovar && <label className="campo" style={{ gridColumn: '1 / -1', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <input type="checkbox" checked={gerarAoAprovar} onChange={(e) => setGerarAoAprovar(e.target.checked)} style={{ minHeight: 0, width: 18, height: 18 }} />
             <span><b>Ao salvar, criar o agendamento e as tarefas</b> <span className="sub">· contatar o cliente para o briefing, confirmar equipe e equipamentos{f.evento_dia ? '' : ', marcar a data'}</span></span>
@@ -300,6 +320,7 @@ function Editor({ orc, onFechar }) {
           </label>
         </div>
 
+        <ConversaInterna orc={orc} garantirId={() => salvar()} />
         <div className="form">
           <label className="campo">Data do evento<input type="date" value={f.evento_dia} onChange={muda('evento_dia')} /></label>
           <div className="campo">Horário

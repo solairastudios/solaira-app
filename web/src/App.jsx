@@ -13,6 +13,7 @@ import Telao from './paginas/Telao'
 import Orcamentos from './paginas/Orcamentos'
 import Financeiro from './paginas/Financeiro'
 import HistoricoPagina from './paginas/HistoricoPagina'
+import Resumo from './paginas/Resumo'
 import Online from './componentes/Online'
 import Equipamentos from './paginas/Equipamentos'
 import PosProducao from './paginas/PosProducao'
@@ -28,10 +29,11 @@ function Layout({ children }) {
         <NavLink className="nav" to="/" end>Dashboard</NavLink>
         <NavLink className="nav" to="/agendamentos">Agendamentos</NavLink>
         <NavLink className="nav" to="/pos-producao">Pós-produção</NavLink>
+        <NavLink className="nav" to="/tarefas">{gestao ? 'Tarefas' : 'Minhas tarefas'}</NavLink>
+        <NavLink className="nav" to="/backups">Backups e cartões</NavLink>
         <NavLink className="nav" to="/equipamentos">Equipamentos</NavLink>
+        <NavLink className="nav" to="/resumo">Resumo do mês</NavLink>
         {gestao && <>
-          <NavLink className="nav" to="/tarefas">Tarefas</NavLink>
-          <NavLink className="nav" to="/backups">Backups e cartões</NavLink>
           <NavLink className="nav" to="/clientes">Clientes</NavLink>
           <div className="secao">GESTÃO</div>
           <NavLink className="nav" to="/orcamentos">Orçamentos</NavLink>
@@ -73,6 +75,7 @@ export default function App() {
             <Route path="/agenda" element={<Navigate to="/agendamentos" />} />
             <Route path="/tarefas" element={<Tarefas />} />
             <Route path="/backups" element={<Backups />} />
+            <Route path="/resumo" element={<Resumo />} />
             <Route path="/pos-producao" element={<PosProducao />} />
             <Route path="/equipamentos" element={<Equipamentos />} />
             <Route path="/clientes" element={gestao ? <Clientes /> : <Navigate to="/" />} />

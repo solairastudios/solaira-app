@@ -5,6 +5,7 @@ import { useDados } from '../dados'
 import { addDias, dataCurta, dataLonga, DIAS, hora, iniciais, mesmoDia } from '../util'
 import { useAlertas } from './Inicio'
 import { useOnline } from '../componentes/Online'
+import { Conquistas, Metas } from '../componentes/Conquistas'
 
 const H0 = 8, H1 = 22
 
@@ -87,6 +88,7 @@ export default function Telao() {
             </div>
           </div>
 
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.2vw' }}><Metas grande /><Conquistas grande limite={3} /></div>
           <div className="card" style={{ borderRadius: '1.4em', padding: '1em 1.4em', flex: 1, minHeight: 0, overflow: 'hidden' }}>
             <h2 style={{ fontSize: '1.4em' }}>Próximos dias</h2>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0,1fr))', gap: '.8em' }}>

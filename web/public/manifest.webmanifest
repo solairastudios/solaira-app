@@ -1,0 +1,13 @@
+{
+  "name": "Solaira Hub",
+  "short_name": "Solaira",
+  "description": "Gestão do Solaira Studios",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B0C0E",
+  "theme_color": "#0B0C0E",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "/icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

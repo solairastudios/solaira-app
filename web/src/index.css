@@ -216,3 +216,8 @@ button, input, select, textarea { font: inherit; }
 .pedidos { background: linear-gradient(120deg, #7A4B05, #3D2A0C); border: 1px solid #B8862E; color: #FFF4DD; border-radius: 16px; padding: 14px 18px; display: flex; flex-direction: column; gap: 2px; }
 .delegar { background: var(--soft); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font-size: 12.5px; }
 .delegar.vazio { border-color: #B8862E; color: #F5C46B; }
+.alerta-orc { background: linear-gradient(120deg, #3B2A8C, #1E1650); border: 1px solid #7C5CFF; color: #F1EDFF; border-radius: 16px; padding: 14px 18px; display: flex; flex-direction: column; gap: 4px; }
+.tag-orc { background: #fff; color: #1E1650; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .6px; }
+.conversa { border: 1px solid #4B3BA8; background: rgba(124,92,255,.07); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.nota { border-left: 3px solid var(--line); padding: 4px 10px; }
+.nota-pedido { border-color: #7C5CFF; } .nota-parecer { border-color: #2E90FA; } .nota-autorizado { border-color: #12B76A; } .nota-perda { border-color: #F04438; } .nota-acompanhamento { border-color: #FDB022; }
