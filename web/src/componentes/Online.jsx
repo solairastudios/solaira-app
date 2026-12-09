@@ -7,6 +7,10 @@ import { iniciais } from '../util'
 // Quem está com o site aberto agora (presença em tempo real).
 // Um único canal compartilhado: abrir o mesmo canal duas vezes derruba o site.
 let canal = null, chave = null, estado = {}
+const APARELHO = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ? 'celular' : 'computador'
+// em quais aparelhos a pessoa está agora (pode estar no PC e no celular ao mesmo tempo)
+export const aparelhos = (metas) => [...new Set((metas || []).map((m) => m.aparelho || 'computador'))]
+export const ondeOnline = (metas) => { const a = aparelhos(metas); return a.length > 1 ? 'no computador e no celular' : a[0] === 'celular' ? 'no celular' : 'no computador' }
 const ouvintes = new Set()
 function ligar(perfil) {
   if (canal && chave === perfil.id) return
@@ -15,7 +19,7 @@ function ligar(perfil) {
   canal = supabase.channel('online-agora', { config: { presence: { key: perfil.id } } })
   canal.on('presence', { event: 'sync' }, () => { estado = { ...canal.presenceState() }; ouvintes.forEach((f) => f(estado)) })
   canal.subscribe(async (status) => {
-    if (status === 'SUBSCRIBED') await canal.track({ nome: perfil.nome, desde: new Date().toISOString() })
+    if (status === 'SUBSCRIBED') await canal.track({ nome: perfil.nome, aparelho: APARELHO, desde: new Date().toISOString() })
   })
 }
 export function useOnline() {
@@ -41,9 +45,9 @@ export default function Online() {
       <div className="online-tit"><i className="ponto on" />{qtd} online agora</div>
       <div className="online-lista">
         {lista.map((p) => (
-          <div key={p.id} className="online-pessoa" title={online[p.id] ? `${p.nome} · online` : `${p.nome} · offline`}>
+          <div key={p.id} className="online-pessoa" title={online[p.id] ? `${p.nome} · online ${ondeOnline(online[p.id])}` : `${p.nome} · offline`}>
             <span className="av" style={{ width: 28, height: 28, fontSize: 11, background: p.cor || '#9AA3AF', opacity: online[p.id] ? 1 : .45 }}>{iniciais(p.nome)}</span>
-            <span className="online-nome" style={{ color: online[p.id] ? undefined : '#8A919C' }}>{p.nome.split(' ')[0]}</span>
+            <span className="online-nome" style={{ color: online[p.id] ? undefined : '#8A919C' }}>{p.nome.split(' ')[0]}{online[p.id] && <small className="sub" style={{ marginLeft: 4 }}>{aparelhos(online[p.id]).map((a) => (a === 'celular' ? '📱' : '💻')).join('')}</small>}</span>
             <i className={'ponto ' + (online[p.id] ? 'on' : '')} />
           </div>
         ))}

@@ -27,7 +27,7 @@ export function SessaoProvider({ children }) {
     admin: papel === 'admin',
     gestao: ['financeiro', 'admin'].includes(papel),
     equipe: ['equipe', 'financeiro', 'admin', 'telao'].includes(papel),
-    sair: () => supabase.auth.signOut(),
+    sair: () => supabase.auth.signOut({ scope: 'local' }), // sai só deste aparelho; o celular e o PC continuam cada um com sua sessão
   }
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>
 }
