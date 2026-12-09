@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import TarefaModal from './TarefaModal'
 import { usePessoas } from './Delegar'
+import { Torre } from './Icones'
 import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { useSessao } from '../sessao'
@@ -96,15 +97,16 @@ export function useEventoAgora() {
   return { rolando, hoje: jobs }
 }
 
-export function BotaoCampo({ grande, lateral, jobId, titulo }) {
+export function BotaoCampo({ grande, lateral, flutuante, jobId, titulo }) {
   const { rolando, hoje } = useEventoAgora()
   const [aberto, setAberto] = useState(false)
   const alvo = jobId ? { id: jobId, titulo } : rolando
   return <>
-    {grande && rolando && <button className="campo-botao" onClick={() => setAberto(true)}><span className="campo-mic">🎙</span><span><b>Falar com a Torre</b><small>{rolando.titulo} · fale a câmera, o cartão ou um problema</small></span></button>}
-    {grande && !rolando && <button className="campo-botao calmo" onClick={() => setAberto(true)}><span className="campo-mic">🎙</span><span><b>Falar com a Torre</b><small>Pergunte suas pendências, como ficou um trabalho, ou peça uma demanda</small></span></button>}
-    {lateral && <button className="busca-botao" onClick={() => setAberto(true)}><span aria-hidden="true">🎙</span> Falar com a Torre</button>}
-    {!grande && !lateral && <button type="button" className="btn sec" onClick={() => setAberto(true)}>🎙 Falar com a Torre</button>}
+    {grande && rolando && <button className="campo-botao" onClick={() => setAberto(true)}><span className="campo-mic"><Torre tamanho={26} /></span><span><b>Falar com a Torre</b><small>{rolando.titulo} · fale a câmera, o cartão ou um problema</small></span></button>}
+    {grande && !rolando && <button className="campo-botao calmo" onClick={() => setAberto(true)}><span className="campo-mic"><Torre tamanho={26} /></span><span><b>Falar com a Torre</b><small>Pergunte suas pendências, como ficou um trabalho, ou peça uma demanda</small></span></button>}
+    {lateral && <button className={'atalho torre' + (rolando ? ' ao-vivo' : '')} onClick={() => setAberto(true)} aria-label="Falar com a Torre" title="Falar com a Torre"><Torre /></button>}
+    {flutuante && <button className={'torre-flutuante' + (rolando ? ' ao-vivo' : '')} onClick={() => setAberto(true)} aria-label="Falar com a Torre" title="Falar com a Torre"><Torre tamanho={26} /></button>}
+    {!grande && !lateral && !flutuante && <button type="button" className="btn sec" onClick={() => setAberto(true)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Torre tamanho={18} /> Falar com a Torre</button>}
     {aberto && createPortal(<JanelaCampo jobPadrao={alvo} hoje={hoje} onFechar={() => setAberto(false)} />, document.body)}
   </>
 }
@@ -170,7 +172,7 @@ function JanelaCampo({ jobPadrao, hoje, onFechar }) {
         else await supabase.from('cartoes').insert({ numero: a.numero, capacidade: 'cadastrado em campo', ...dados })
         const { data: ja } = await supabase.from('tarefas').select('id').eq('job_id', jobId).ilike('titulo', `%cartão ${a.numero}%`).limit(1)
         if (!ja?.length) await supabase.from('tarefas').insert({ titulo: `Backup do cartão ${a.numero} · ${nome}`, descricao: `${a.camera}. Registrado em campo em ${carimbo}. Copiar para o HD e o Drive antes de formatar.`, categoria: 'backup', job_id: jobId, responsavel_id: perfil.id, prazo: amanha12.toISOString(), status: 'a_fazer', prioridade: 1 })
-        await supabase.from('materiais').insert({ job_id: jobId, titulo: `${a.camera} · cartão ${a.numero} · ${nome}`, tipo: 'video', status: 'pendente', responsavel_id: perfil.id })
+        await supabase.from('materiais').insert({ job_id: jobId, titulo: `${a.camera} · cartão ${a.numero} · ${nome}`, tipo: 'video', status: 'pendente', responsavel_id: perfil.id, gravado_em: quando.toISOString() })
         feitos.push(`Cartão ${a.numero} ligado a você (${a.camera}) e backup do cartão criado para amanhã às 12h.`)
       }
       if (a.tipo === 'problema') {
@@ -207,7 +209,7 @@ function JanelaCampo({ jobPadrao, hoje, onFechar }) {
     <div className="modal-fundo" onClick={onFechar}>
       <div className="modal campo-janela" onClick={(e) => e.stopPropagation()}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <h2 style={{ margin: 0, flex: 1 }}>🎙 Falar com a Torre</h2>
+          <h2 style={{ margin: 0, flex: 1, display: 'flex', alignItems: 'center', gap: 8 }}><Torre tamanho={24} /> Falar com a Torre</h2>
           <button className="btn sec peq" onClick={onFechar} aria-label="Fechar">✕</button>
         </div>
         <label className="sub" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>Evento

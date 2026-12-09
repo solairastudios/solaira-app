@@ -29,8 +29,7 @@ function Layout({ children }) {
     <div className="app">
       <aside className="lado">
         <div className="marca"><i>S</i><div><b>Solaira Hub</b><div className="sub">Solaira Studios</div></div></div>
-        <Busca />
-        <BotaoCampo lateral />
+        <div className="atalhos"><Busca /><BotaoCampo lateral /></div>
         <NavLink className="nav" to="/" end>Dashboard</NavLink>
         <NavLink className="nav" to="/agendamentos">Agendamentos</NavLink>
         <NavLink className="nav" to="/pos-producao">Pós-produção</NavLink>
@@ -58,6 +57,7 @@ function Layout({ children }) {
           <button className="btn sec peq" onClick={sair}>Sair</button>
         </div>
       </aside>
+      <BotaoCampo flutuante />
       <Busca flutuante />
       <main className="conteudo">{children}</main>
     </div>

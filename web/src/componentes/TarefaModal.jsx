@@ -9,6 +9,34 @@ import { VIAS } from './PosProducao'
 
 const CATS = { geral: 'Geral', job: 'Produção', backup: 'Backup', edicao: 'Edição', entrega: 'Entrega ao cliente', montagem: 'Montagem', manutencao: 'Manutenção', limpeza: 'Limpeza', social: 'Social media', cobranca: 'Cobrança' }
 const quando = (d) => d ? `${dataCurta(d)} ${hora(d)}` : '—'
+// tarefas que geram algo para alguém (vídeo, nota fiscal, orçamento, áudio…) perguntam quem entrega
+const GERA_ENTREGA = ['edicao', 'geral', 'job', 'social', 'cobranca']
+const ehEnvio = (t) => t.categoria === 'entrega' || /^(enviar|entregar|mandar|encaminhar)\b/i.test(t.titulo)
+export const oQue = (titulo) => { const x = titulo.replace(/^Refazer:\s*/i, '').replace(/\s+·\s+.*$/, '').replace(/^(editar|fazer|emitir|gerar|criar|preparar|montar|finalizar|mixar|masterizar|gravar|produzir|tratar|escrever|elaborar)\s+(o |a |os |as |um |uma )?/i, '').trim(); return x ? x[0].toUpperCase() + x.slice(1) : x }
+export function mensagemPronta({ para, oque, evento, link }) {
+  const p = (para || '').trim()
+  const empresa = /\b(academia|escola|col[eé]gio|teatro|funda[cç][aã]o|instituto|ltda|me|eireli|associa[cç][aã]o|prefeitura|secretaria|sesc|sesi|senai|igreja|clube|studio|est[uú]dio|empresa|grupo|rep[uú]blica|companhia|cia)\b/i.test(p) || p.split(/\s+/).length > 3
+  const nome = empresa ? '' : p.split(' ')[0]
+  return `Oi${nome ? ' ' + nome : ''}, tudo bem?\nSegue ${oque ? `*${oque}*` : 'o material'}${evento ? ` (${evento})` : ''}:\n${link || '[link]'}\n\nQualquer dúvida, é só chamar!\nEquipe Solaira Studios`
+}
+export const linkZap = (tel, txt) => 'https://wa.me/' + (tel || '').replace(/\D/g, '').replace(/^(?=\d{10,11}$)/, '55') + '?text=' + encodeURIComponent(txt)
+function prazoEnvio() { const d = new Date(); if (d.getHours() < 16) d.setHours(18, 0, 0, 0); else { d.setDate(d.getDate() + 1); d.setHours(12, 0, 0, 0) } return d.toISOString() }
+
+// Mensagem pronta para colar no WhatsApp (tarefas de envio)
+function MensagemPronta({ t }) {
+  const [copiado, setCopiado] = useState(false)
+  if (!t.mensagem) return null
+  return <div className="conclui" style={{ borderColor: '#12B76A', background: 'rgba(18,183,106,.07)', gap: 8 }}>
+    <b>Mensagem pronta para enviar{t.enviar_para ? ` a ${t.enviar_para}` : ''}</b>
+    <div style={{ whiteSpace: 'pre-wrap', fontSize: 14, background: 'var(--soft)', borderRadius: 10, padding: 10, wordBreak: 'break-word' }}>{t.mensagem}</div>
+    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+      <button type="button" className="btn peq" onClick={() => { navigator.clipboard?.writeText(t.mensagem); setCopiado(true); setTimeout(() => setCopiado(false), 2000) }}>{copiado ? '✓ Copiada' : 'Copiar mensagem'}</button>
+      {t.enviar_tel && <a className="btn sec peq" href={linkZap(t.enviar_tel, t.mensagem)} target="_blank" rel="noreferrer">Abrir no WhatsApp</a>}
+      {t.link && <a className="btn sec peq" href={t.link} target="_blank" rel="noreferrer">Abrir o link</a>}
+    </div>
+    <span className="sub">Depois de enviar, toque em "Fazer esta tarefa" e registre como foi enviado.</span>
+  </div>
+}
 
 async function abrirAnexo(path) {
   const { data } = await supabase.storage.from('anexos').createSignedUrl(path, 3600)
@@ -20,12 +48,14 @@ export default function TarefaModal({ id: idInicial, onFechar }) {
   const { perfil, gestao } = useSessao()
   const [id, setId] = useState(idInicial)
   const pessoas = usePessoas()
-  const t = useDados(() => supabase.from('tarefas').select('*, jobs(id,titulo,inicio,fim,local_externo,espacos(nome)), quem:delegado_por(nome), feitoPor:concluida_por(nome), bloqueio:depende_de(titulo,status)').eq('id', id).single(), ['tarefas'], [id]).dados
+  const t = useDados(() => supabase.from('tarefas').select('*, jobs(id,titulo,inicio,fim,local_externo,espacos(nome),clientes(nome,telefone)), quem:delegado_por(nome), feitoPor:concluida_por(nome), bloqueio:depende_de(titulo,status)').eq('id', id).single(), ['tarefas'], [id]).dados
   const notas = useDados(() => supabase.from('tarefa_notas').select('*, quem:autor(nome)').eq('tarefa_id', id).order('criado_em'), ['tarefa_notas'], [id]).dados || []
   const materiais = useDados(() => t?.job_id && t.categoria === 'backup' ? supabase.from('materiais').select('id,titulo,status,hd,link_drive').eq('job_id', t.job_id).order('titulo') : Promise.resolve({ data: [] }), ['materiais'], [t?.job_id, t?.categoria]).dados || []
   const refacoes = useDados(() => supabase.from('tarefas').select('id,titulo,status,criado_em').eq('refaz_de', id), ['tarefas'], [id]).dados || []
   const original = useDados(() => t?.refaz_de ? supabase.from('tarefas').select('id,titulo').eq('id', t.refaz_de).single() : Promise.resolve({ data: null }), ['tarefas'], [t?.refaz_de]).dados
   const [conc, setConc] = useState({ obs: '', link: '', via: 'WhatsApp', arquivo: null, mats: {} })
+  const [ent, setEnt] = useState(null) // quem entrega: { quem: 'eu'|'outra'|'ja'|'nao', pessoa, oque, para, tel, msg, msgEditada }
+  const envioExistente = useDados(() => supabase.from('tarefas').select('id,status,responsavel_id').eq('depende_de', id).eq('categoria', 'entrega'), ['tarefas'], [id]).dados || []
   const [devolver, setDevolver] = useState(null)
   const [agora, setAgora] = useState(new Date())
   useEffect(() => { const x = setInterval(() => setAgora(new Date()), 30000); return () => clearInterval(x) }, [])
@@ -35,7 +65,7 @@ export default function TarefaModal({ id: idInicial, onFechar }) {
   const [concluindo, setConcluindo] = useState(false)
   const [nota, setNota] = useState('')
   const [ed, setEd] = useState(null)
-  useEffect(() => { setEd(null); setConcluindo(false); setDevolver(null) }, [id])
+  useEffect(() => { setEd(null); setConcluindo(false); setDevolver(null); setEnt(null) }, [id])
   useEffect(() => { if (t && ed === null) setEd({ titulo: t.titulo, descricao: t.descricao || '', prazo: t.prazo ? paraInput(new Date(t.prazo)) : '' }) }, [t?.id])
   if (!t) return null
 
@@ -66,9 +96,16 @@ export default function TarefaModal({ id: idInicial, onFechar }) {
     const { error } = await supabase.storage.from('anexos').upload(path, arq)
     return error ? null : path
   }
+  const perguntaEntrega = GERA_ENTREGA.includes(t.categoria) && !ehEnvio(t)
+  const entregaDados = ent || { quem: '', pessoa: '', oque: oQue(t.titulo), para: t.jobs?.clientes?.nome || '', tel: t.jobs?.clientes?.telefone || '', msg: '', msgEditada: false }
+  const msgAuto = mensagemPronta({ para: entregaDados.para, oque: entregaDados.oque, evento: t.jobs?.titulo, link: conc.link.trim() || t.link })
+  const msgFinal = entregaDados.msgEditada ? entregaDados.msg : msgAuto
+  const setE = (x) => setEnt({ ...entregaDados, ...x })
+  const vaiEntregar = ['eu', 'outra'].includes(entregaDados.quem)
+  const faltaEntrega = perguntaEntrega && (!entregaDados.quem || (entregaDados.quem === 'outra' && !entregaDados.pessoa) || (vaiEntregar && !(conc.link.trim() || t.link)))
   const faltaObs = conc.obs.trim().length < 3
   async function concluir() {
-    if (faltaObs) return
+    if (faltaObs || faltaEntrega) return
     setEnviando(true)
     const quandoFez = new Date().toISOString()
     const anexo_path = conc.arquivo ? await subir(conc.arquivo) : null
@@ -83,6 +120,21 @@ export default function TarefaModal({ id: idInicial, onFechar }) {
       status: 'feita', concluida_em: quandoFez, concluida_por: perfil.id, nota: conc.obs.trim(), link: conc.link.trim() || t.link || null,
       ...(t.categoria === 'entrega' ? { entregue_via: conc.via, entregue_por: perfil.id } : {}),
     }).eq('id', t.id)
+    if (perguntaEntrega && entregaDados.quem && entregaDados.quem !== 'nao') {
+      const linkFinal = conc.link.trim() || t.link || null
+      const pend = envioExistente.find((x) => x.status !== 'feita')
+      if (vaiEntregar) {
+        const resp = entregaDados.quem === 'eu' ? perfil.id : entregaDados.pessoa
+        const dados = { responsavel_id: resp, link: linkFinal, mensagem: msgFinal, enviar_para: entregaDados.para || null, enviar_tel: entregaDados.tel || null, origem_id: t.id, delegado_por: resp !== perfil.id ? perfil.id : null, delegado_em: resp !== perfil.id ? quandoFez : null, prazo: prazoEnvio() }
+        if (pend) await supabase.from('tarefas').update(dados).eq('id', pend.id)
+        else await supabase.from('tarefas').insert({ ...dados, titulo: `Enviar ${entregaDados.oque || 'o material'}${entregaDados.para ? ' para ' + entregaDados.para.split(' ')[0] : ''}${t.jobs?.titulo ? ' · ' + t.jobs.titulo : ''}`, descricao: `Material pronto, feito por ${perfil.nome?.split(' ')[0]} em ${quando(quandoFez)}. Use a mensagem pronta abaixo.`, categoria: 'entrega', job_id: t.job_id, produto: t.produto, depende_de: t.id, status: 'a_fazer', prioridade: 1 })
+        const nomeResp = resp === perfil.id ? 'eu mesmo(a)' : pessoas.find((p) => p.id === resp)?.nome?.split(' ')[0]
+        await supabase.from('tarefa_notas').insert({ tarefa_id: t.id, tipo: 'entrega', texto: `Quem entrega: ${nomeResp}${entregaDados.para ? ' · para ' + entregaDados.para : ''}` })
+      } else if (entregaDados.quem === 'ja') {
+        await supabase.from('tarefas').update({ entregue_via: conc.via, entregue_por: perfil.id }).eq('id', t.id)
+        if (pend) await supabase.from('tarefas').update({ status: 'feita', concluida_em: quandoFez, concluida_por: perfil.id, entregue_via: conc.via, entregue_por: perfil.id, link: linkFinal, nota: 'Entregue junto com a tarefa anterior' }).eq('id', pend.id)
+      }
+    }
     if (t.espaco_id) {
       const { data: jj } = t.job_id ? await supabase.from('jobs').select('salas_extras').eq('id', t.job_id).single() : { data: null }
       const ids = [t.espaco_id, ...(jj?.salas_extras || [])]
@@ -137,6 +189,7 @@ export default function TarefaModal({ id: idInicial, onFechar }) {
           {mudou && <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 6 }}><button className="btn peq" onClick={salvarEdicao}>Salvar alterações</button></div>}
         </div>
 
+        {!feita && <MensagemPronta t={t} />}
         {!!materiais.length && (
           <div>
             <div className="rotulo" style={{ fontSize: 11, marginBottom: 4 }}>ARQUIVOS DESTE EVENTO</div>
@@ -208,11 +261,30 @@ export default function TarefaModal({ id: idInicial, onFechar }) {
             <textarea rows={3} autoFocus value={conc.obs} onChange={(e) => setConc({ ...conc, obs: e.target.value })} placeholder={t.espaco_id ? 'Como ficou a sala? (obrigatório) Ex.: Estúdio 1 limpo, formação padrão, retorno e JBL no lugar' : 'O que foi feito? (obrigatório) Ex.: backup das 3 câmeras no HD Solaira 2, conferido'} />
             <input value={conc.link} onChange={(e) => setConc({ ...conc, link: e.target.value })} placeholder="Link (Drive, WeTransfer, YouTube…) · opcional" />
             {t.categoria === 'entrega' && <select className="delegar" value={conc.via} onChange={(e) => setConc({ ...conc, via: e.target.value })} aria-label="Como foi enviado">{VIAS.map((v) => <option key={v}>{v}</option>)}</select>}
+            {perguntaEntrega && <div className="quem-entrega">
+              <b>Quem vai entregar isto?</b>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {[['eu', 'Eu mesmo(a)'], ['outra', 'Outra pessoa'], ['ja', 'Já entreguei'], ['nao', 'Não precisa enviar']].map(([k, n]) => <button key={k} type="button" className={'btn peq ' + (entregaDados.quem === k ? '' : 'sec')} onClick={() => setE({ quem: k })}>{n}</button>)}
+              </div>
+              {entregaDados.quem === 'outra' && <select className="delegar" value={entregaDados.pessoa} onChange={(e) => setE({ pessoa: e.target.value })} aria-label="Quem entrega"><option value="">— quem vai entregar? —</option>{pessoas.filter((p) => p.id !== perfil.id).map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select>}
+              {entregaDados.quem === 'ja' && <select className="delegar" value={conc.via} onChange={(e) => setConc({ ...conc, via: e.target.value })} aria-label="Como foi entregue">{VIAS.map((v) => <option key={v}>{v}</option>)}</select>}
+              {vaiEntregar && <>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  <input style={{ flex: 2, minWidth: 160 }} value={entregaDados.oque} onChange={(e) => setE({ oque: e.target.value })} placeholder="O que vai ser entregue (ex.: nota fiscal, vídeo editado)" aria-label="O que vai ser entregue" />
+                  <input style={{ flex: 1, minWidth: 130 }} value={entregaDados.para} onChange={(e) => setE({ para: e.target.value })} placeholder="Para quem" aria-label="Para quem" />
+                  <input style={{ flex: 1, minWidth: 130 }} inputMode="tel" value={entregaDados.tel} onChange={(e) => setE({ tel: e.target.value })} placeholder="WhatsApp de quem recebe" aria-label="WhatsApp de quem recebe" />
+                </div>
+                {!(conc.link.trim() || t.link) && <span className="sub" style={{ color: '#FDA29B' }}>Cole acima o link de onde o material está postado.</span>}
+                <span className="sub">Mensagem que vai pronta para {entregaDados.quem === 'eu' ? 'você' : pessoas.find((p) => p.id === entregaDados.pessoa)?.nome?.split(' ')[0] || 'a pessoa'} colar no WhatsApp:</span>
+                <textarea rows={6} value={msgFinal} onChange={(e) => setE({ msg: e.target.value, msgEditada: true })} aria-label="Mensagem pronta" />
+                <span className="sub">Ao concluir, cria a tarefa <b style={{ color: 'var(--ink)' }}>Enviar {entregaDados.oque || 'o material'}</b> para {entregaDados.quem === 'eu' ? 'você' : 'a pessoa escolhida'}, com o link e esta mensagem.</span>
+              </>}
+            </div>}
             <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
               <label className="btn sec peq" style={{ cursor: 'pointer' }}>📎 {conc.arquivo ? conc.arquivo.name.slice(0, 28) : 'Anexar arquivo'}<input type="file" hidden onChange={(e) => setConc({ ...conc, arquivo: e.target.files?.[0] || null })} /></label>
               <span style={{ flex: 1 }} />
               <button className="btn sec" onClick={() => setConcluindo(false)}>Voltar</button>
-              <button className="btn" disabled={faltaObs || enviando} style={{ background: '#12B76A', color: '#04210F' }} onClick={concluir}>{enviando ? 'Registrando…' : '✓ Concluir tarefa'}</button>
+              <button className="btn" disabled={faltaObs || faltaEntrega || enviando} title={faltaEntrega ? 'Responda quem vai entregar' : ''} style={{ background: '#12B76A', color: '#04210F' }} onClick={concluir}>{enviando ? 'Registrando…' : '✓ Concluir tarefa'}</button>
             </div>
           </div>
         ) : (
