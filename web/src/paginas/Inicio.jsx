@@ -13,6 +13,7 @@ import { AlertaOrcamentos } from '../componentes/OrcamentoGestao'
 import { Conquistas, Metas } from '../componentes/Conquistas'
 import { Concluir, Delegar, NovaDemanda, PedidosParaMim, usePessoas } from '../componentes/Delegar'
 import TarefaModal from '../componentes/TarefaModal'
+import EventoModal from '../componentes/EventoModal'
 
 export function useAlertas() {
   const cartoes = useDados(() => supabase.from('cartoes').select('*').eq('status', 'sem_backup'), ['cartoes']).dados || []
@@ -60,6 +61,7 @@ export default function Inicio() {
   const pessoas = usePessoas()
   const [demanda, setDemanda] = useState(false)
   const [tarefa, setTarefa] = useState(null)
+  const [evento, setEvento] = useState(null)
   const semDono = useDados(() => gestao ? supabase.from('tarefas').select('*, jobs(titulo), bloqueio:depende_de(status)').is('responsavel_id', null).neq('status', 'feita').order('prazo', { nullsFirst: false }).limit(20) : Promise.resolve({ data: [] }), ['tarefas'], [gestao]).dados || []
   const semDonoLivres = semDono.filter((t) => !t.bloqueio || t.bloqueio.status === 'feita')
 
@@ -128,8 +130,9 @@ export default function Inicio() {
               {destaque.equipe_toda && <span className="pill" style={{ background: 'rgba(255,255,255,.1)', color: '#fff' }}>EQUIPE TODA</span>}
               {destaque.status === 'aguardando_aprovacao' && <span className="pill p-amb">AGUARDANDO APROVAÇÃO</span>}
             </div>
-            <button onClick={() => setAberto(destaque)} style={{ all: 'unset', cursor: 'pointer', display: 'block', fontSize: 'clamp(22px, 2.2vw, 30px)', fontWeight: 700, letterSpacing: -.6, marginTop: 8 }}>{destaque.titulo}</button>
+            <button onClick={() => setEvento(destaque.id)} style={{ all: 'unset', cursor: 'pointer', display: 'block', fontSize: 'clamp(22px, 2.2vw, 30px)', fontWeight: 700, letterSpacing: -.6, marginTop: 8 }}>{destaque.titulo}</button>
             <div style={{ fontSize: 15, color: 'var(--muted2)', marginTop: 4 }}>{destaque.local_externo ? <a href={mapa(destaque.local_externo)} target="_blank" rel="noreferrer" style={{ color: 'var(--ink)' }}>📍 {destaque.local_externo}</a> : destaque.espacos?.nome}{destaque.clientes?.nome ? ' · ' + destaque.clientes.nome : ''}</div>
+            <button type="button" className="btn peq" style={{ marginTop: 10, background: 'rgba(255,255,255,.12)', color: '#fff' }} onClick={() => setEvento(destaque.id)}>Ver tudo sobre o evento →</button>
             <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
               {separar && <Hora rot="SEPARAR" h={hora(separar.prazo)} />}
               {destaque.montagem_inicio && <Hora rot="MONTAGEM" h={hora(destaque.montagem_inicio)} />}
@@ -144,7 +147,7 @@ export default function Inicio() {
                 {!destaque.apoio?.length && <button className="pill p-gry" style={{ border: 0, cursor: 'pointer', font: 'inherit', fontSize: 12 }} onClick={() => setAberto(destaque)}>+ café, coffee break…</button>}
               </div>
             )}
-            {hojeJobs.filter((j) => j.id !== destaque.id).length > 0 && <div className="sub" style={{ marginTop: 14 }}>Também hoje: {hojeJobs.filter((j) => j.id !== destaque.id).map((j) => <button key={j.id} className="pill p-gry" style={{ border: 0, cursor: 'pointer', font: 'inherit', fontSize: 12, marginRight: 6 }} onClick={() => setAberto(j)}>{grande(j) ? '★ ' : ''}{j.titulo} · {hora(j.inicio)}</button>)}</div>}
+            {hojeJobs.filter((j) => j.id !== destaque.id).length > 0 && <div className="sub" style={{ marginTop: 14 }}>Também hoje: {hojeJobs.filter((j) => j.id !== destaque.id).map((j) => <button key={j.id} className="pill p-gry" style={{ border: 0, cursor: 'pointer', font: 'inherit', fontSize: 12, marginRight: 6 }} onClick={() => setEvento(j.id)}>{grande(j) ? '★ ' : ''}{j.titulo} · {hora(j.inicio)}</button>)}</div>}
           </div>
           <div className="hero-lado">
             <Checklist jobId={destaque.id} compacto />
@@ -154,7 +157,7 @@ export default function Inicio() {
         <div className="card" style={{ padding: '14px 18px' }}>
           <div className="rotulo" style={{ fontSize: 11 }}>HOJE NO ESTÚDIO</div>
           {!hojeJobs.length && <div className="sub" style={{ marginTop: 4 }}>Nada agendado hoje. Você não está escalado em nenhum evento dos próximos dias.</div>}
-          {hojeJobs.map((j) => <button key={j.id} className="linha" onClick={() => setAberto(j)} style={{ all: 'unset', cursor: 'pointer', display: 'flex', gap: 10, padding: '6px 0', width: '100%' }}><b style={{ width: 48 }}>{hora(j.inicio)}</b><span style={{ flex: 1 }}>{j.titulo}</span><span className="sub">{j.local_externo || j.espacos?.nome}</span></button>)}
+          {hojeJobs.map((j) => <button key={j.id} className="linha" onClick={() => setEvento(j.id)} style={{ all: 'unset', cursor: 'pointer', display: 'flex', gap: 10, padding: '6px 0', width: '100%' }}><b style={{ width: 48 }}>{hora(j.inicio)}</b><span style={{ flex: 1 }}>{j.titulo}</span><span className="sub">{j.local_externo || j.espacos?.nome}</span></button>)}
         </div>
       )}
 
@@ -173,7 +176,7 @@ export default function Inicio() {
             const js = jobs.filter((j) => (j.espaco_id === s.id || (j.salas_extras || []).includes(s.id)) && new Date(j.inicio) < amanha)
             const pend = arrumar.find((t) => t.espaco_id === s.id || (t.jobs?.salas_extras || []).includes(s.id))
             const deixar = pend && new Date(pend.prazo) - Date.now() < 18 * 3600000 && !js.some((j) => new Date(j.fim) > new Date())
-            return <div className="linha" key={s.id} style={{ flexWrap: 'wrap' }}><span style={{ flex: 1 }}>{s.nome}{deixar ? <button type="button" className="pill p-red" style={{ border: 0, marginLeft: 6, cursor: 'pointer', font: 'inherit', fontSize: 11 }} onClick={() => setTarefa(pend.id)}>arrumar · {pend.resp?.nome?.split(' ')[0] || 'sem responsável'}</button> : s.estado_obs ? <span className="sub" style={{ display: 'block', fontSize: 11.5 }}>{s.estado_obs}</span> : null}</span>{js.length ? js.map((j) => <button key={j.id} className={'pill ' + (j.espaco_id === s.id ? 'p-amb' : 'p-gry')} style={{ border: 0, cursor: 'pointer', font: 'inherit', fontSize: 11.5 }} onClick={() => setAberto(j)}>{hora(j.inicio)} · {j.titulo}</button>) : <span className="pill p-grn">livre</span>}</div>
+            return <div className="linha" key={s.id} style={{ flexWrap: 'wrap' }}><span style={{ flex: 1 }}>{s.nome}{deixar ? <button type="button" className="pill p-red" style={{ border: 0, marginLeft: 6, cursor: 'pointer', font: 'inherit', fontSize: 11 }} onClick={() => setTarefa(pend.id)}>arrumar · {pend.resp?.nome?.split(' ')[0] || 'sem responsável'}</button> : s.estado_obs ? <span className="sub" style={{ display: 'block', fontSize: 11.5 }}>{s.estado_obs}</span> : null}</span>{js.length ? js.map((j) => <button key={j.id} className={'pill ' + (j.espaco_id === s.id ? 'p-amb' : 'p-gry')} style={{ border: 0, cursor: 'pointer', font: 'inherit', fontSize: 11.5 }} onClick={() => setEvento(j.id)}>{hora(j.inicio)} · {j.titulo}</button>) : <span className="pill p-grn">livre</span>}</div>
           })}
         </div>
         <div className="card">
@@ -182,7 +185,7 @@ export default function Inicio() {
           {proximos.map((j) => {
             const d = new Date(j.inicio)
             return (
-              <button key={j.id} className="linha" onClick={() => setAberto(j)} style={{ all: 'unset', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, padding: '9px 0', borderTop: '1px solid var(--line2)', width: '100%' }}>
+              <button key={j.id} className="linha" onClick={() => setEvento(j.id)} style={{ all: 'unset', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, padding: '9px 0', borderTop: '1px solid var(--line2)', width: '100%' }}>
                 <b style={{ width: 62, fontSize: 13 }}>{DIAS[d.getDay()]} {d.getDate()}</b>
                 <span style={{ flex: 1, color: ePessoal(j) ? 'var(--muted)' : undefined }}>{j.titulo}{ePessoal(j) ? ' · pessoal' : ''}</span>
                 {!ePessoal(j) && grande(j) && <span className="pill" style={{ background: '#F4F2EE', color: '#0B0C0E' }}>★</span>}
@@ -232,6 +235,7 @@ export default function Inicio() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>{pos.slice(0, 3).map((g) => <PosCard key={g.job.id} g={g} compacto />)}</div>
         </div>
       )}
+      {evento && <EventoModal id={evento} onFechar={() => setEvento(null)} onEditar={(j) => { setEvento(null); setAberto(jobs.find((x) => x.id === j.id) || j) }} />}
       {aberto && <JobModal job={aberto} {...base} onFechar={() => setAberto(null)} />}
     </>
   )

@@ -14,6 +14,7 @@ import Orcamentos from './paginas/Orcamentos'
 import Financeiro from './paginas/Financeiro'
 import HistoricoPagina from './paginas/HistoricoPagina'
 import Resumo from './paginas/Resumo'
+import Busca from './componentes/Busca'
 import Online from './componentes/Online'
 import Equipamentos from './paginas/Equipamentos'
 import PosProducao from './paginas/PosProducao'
@@ -26,6 +27,7 @@ function Layout({ children }) {
     <div className="app">
       <aside className="lado">
         <div className="marca"><i>S</i><div><b>Solaira Hub</b><div className="sub">Solaira Studios</div></div></div>
+        <Busca />
         <NavLink className="nav" to="/" end>Dashboard</NavLink>
         <NavLink className="nav" to="/agendamentos">Agendamentos</NavLink>
         <NavLink className="nav" to="/pos-producao">Pós-produção</NavLink>
@@ -52,6 +54,7 @@ function Layout({ children }) {
           <button className="btn sec peq" onClick={sair}>Sair</button>
         </div>
       </aside>
+      <Busca flutuante />
       <main className="conteudo">{children}</main>
     </div>
   )
