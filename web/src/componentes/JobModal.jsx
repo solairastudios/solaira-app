@@ -5,6 +5,7 @@ import { paraInput, TIPOS_JOB } from '../util'
 import { useSessao } from '../sessao'
 import Checklist from './Checklist'
 import { UltimasAlteracoes } from './Historico'
+import { gerarLinhas } from './linhas'
 
 export const APOIO = { camarim: 'Camarim pronto', cafe: 'Café', coffee_break: 'Coffee break', agua: 'Água', recepcao: 'Recepção do cliente' }
 const GRANDES = ['podcast', 'evento_externo', 'transmissao']
@@ -39,7 +40,10 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     destaque: job?.destaque || false,
     apoio: job?.apoio || [],
     cenario_montado: job?.cenario_montado || false,
+    tem_foto: job?.tem_foto || false,
+    tem_video: job?.tem_video || false,
   })
+  const [produtosTxt, setProdutosTxt] = useState((job?.produtos || []).join(', '))
   const [chegadaManual, setChegadaManual] = useState(!!job?.montagem_inicio)
   const [equipe, setEquipe] = useState(job?.job_equipe?.map((e) => e.perfil_id) || [])
   const [contatos, setContatos] = useState([])
@@ -83,6 +87,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
       ...f,
       tipo: tipoEspaco === 'pessoal' ? 'pessoal' : f.tipo,
       destaque: tipoEspaco === 'pessoal' ? false : f.destaque,
+      produtos: produtosTxt.split(',').map((x) => x.trim()).filter(Boolean),
       cliente_id: f.cliente_id || null,
       contato_id: f.contato_id || null,
       espaco_id: f.espaco_id || null,
@@ -127,6 +132,10 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
       await supabase.from('cartoes').update({ status, job_id: salvo.id, camera: u.camera, conteudo: salvo.titulo, responsavel_id: u.responsavel_id || null, atualizado_em: new Date().toISOString() }).eq('id', u.cartao_id)
     }
     if (novo && !pessoal) await gerarRotinas(salvo)
+    if (!pessoal) {
+      const foto = f.tem_foto && !job?.tem_foto, video = f.tem_video && !job?.tem_video
+      if (foto || video) await gerarLinhas(salvo, { foto, video, produtos: salvo.produtos || [], quemVideo: f.responsavel_backup || perfil?.id })
+    }
     if (!pessoal && f.apoio.length) {
       const { data: ja } = await supabase.from('checklist_itens').select('texto').eq('job_id', salvo.id).eq('grupo', 'Recepção e apoio')
       const faltam = f.apoio.map((k) => APOIO[k]).filter((t) => !(ja || []).some((x) => x.texto === t))
@@ -241,6 +250,14 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
           {!pessoal && <label className="campo" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, gridColumn: '1 / -1' }}>
             <input type="checkbox" checked={f.destaque} onChange={muda('destaque')} style={{ minHeight: 0, width: 18, height: 18 }} /> <span><b>Em destaque no dashboard</b> <span className="sub">· externo, podcast ou gravação grande que pede mais cuidado</span></span>
           </label>}
+          {!pessoal && <div className="campo" style={{ gridColumn: '1 / -1' }}>Entregas deste evento
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              <button type="button" className={'btn peq ' + (f.tem_foto ? '' : 'sec')} disabled={job?.tem_foto} onClick={() => setF({ ...f, tem_foto: !f.tem_foto })}>{f.tem_foto ? '✓ ' : '+ '}Tem foto</button>
+              <button type="button" className={'btn peq ' + (f.tem_video ? '' : 'sec')} disabled={job?.tem_video} onClick={() => setF({ ...f, tem_video: !f.tem_video })}>{f.tem_video ? '✓ ' : '+ '}Tem vídeo</button>
+            </div>
+            <input value={produtosTxt} onChange={(e) => setProdutosTxt(e.target.value)} placeholder="Produtos / sessões, separados por vírgula (ex.: Infantil, Fundamental, Aftermovie)" style={{ marginTop: 6 }} />
+            <span className="sub">Ao salvar, a pós-produção é criada: foto (com a fotógrafa) backup → decupagem → edição → entrega; vídeo backup → edição → entrega. Uma edição e uma entrega para cada produto.</span>
+          </div>}
           {!pessoal && <div className="campo" style={{ gridColumn: '1 / -1' }}>Recepção e apoio
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {Object.entries(APOIO).map(([k, v]) => { const on = f.apoio.includes(k); return <button type="button" key={k} className={'btn peq ' + (on ? '' : 'sec')} onClick={() => setF({ ...f, apoio: on ? f.apoio.filter((x) => x !== k) : [...f.apoio, k] })}>{v}</button> })}

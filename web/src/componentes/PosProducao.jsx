@@ -64,6 +64,31 @@ function agoraDe(g) {
 
 const quando = (p) => { const d = new Date(p); return `${DIAS[d.getDay()]} ${d.getDate()}` }
 
+function Produtos({ g }) {
+  const nomes = [...new Set(g.tarefas.map((t) => t.produto).filter(Boolean))]
+  if (!nomes.length) return null
+  const agora = new Date()
+  const estado = (t) => t.status === 'feita' ? 'ok' : travada(t) ? 'aguardando' : t.prazo && new Date(t.prazo) < agora ? 'atrasada' : 'aberta'
+  const rotulo = (t) => {
+    const base = t.titulo.replace(/ · .*$/, '').replace(/ do (Infantil|Fundamental|Aftermovie)$/i, '').replace(new RegExp(' do ' + (t.produto || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'), '')
+    return t.categoria === 'entrega' ? base.replace(/^Enviar ao cliente: /, 'enviar ') : base.replace(/^Editar /, 'editar ')
+  }
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 10 }}>
+      {nomes.map((p) => {
+        const ts = g.tarefas.filter((t) => t.produto === p)
+        const pronto = ts.every((t) => t.status === 'feita')
+        return (
+          <div key={p} style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+            <b style={{ minWidth: 92, fontSize: 13 }}>{pronto ? '✓ ' : ''}{p}</b>
+            {ts.map((t) => { const e = estado(t); return <span key={t.id} className={'pill ' + ({ ok: 'p-grn', atrasada: 'p-red', aguardando: 'p-gry', aberta: 'p-amb' }[e])} style={{ opacity: e === 'aguardando' ? .6 : 1 }}>{e === 'ok' ? '✓ ' : ''}{rotulo(t)}</span> })}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 export function PosCard({ g, compacto }) {
   const [aberto, setAberto] = useState(false)
   const agora = agoraDe(g)
@@ -77,6 +102,7 @@ export function PosCard({ g, compacto }) {
         </div>
         <Trilha etapas={g.etapas} />
       </button>
+      <Produtos g={g} />
       {!!agora.tarefas.length && (
         <div className="pos-agora">
           {agora.tarefas.slice(0, compacto ? 2 : 9).map((t) => {
