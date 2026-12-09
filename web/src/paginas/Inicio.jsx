@@ -12,6 +12,7 @@ import { PosCard, usePosProducao } from '../componentes/PosProducao'
 import { AlertaOrcamentos } from '../componentes/OrcamentoGestao'
 import { Conquistas, Metas } from '../componentes/Conquistas'
 import { Concluir, Delegar, NovaDemanda, PedidosParaMim, usePessoas } from '../componentes/Delegar'
+import TarefaModal from '../componentes/TarefaModal'
 
 export function useAlertas() {
   const cartoes = useDados(() => supabase.from('cartoes').select('*').eq('status', 'sem_backup'), ['cartoes']).dados || []
@@ -47,6 +48,7 @@ export default function Inicio() {
   const pos = usePosProducao().filter((g) => g.aberta)
   const pessoas = usePessoas()
   const [demanda, setDemanda] = useState(false)
+  const [tarefa, setTarefa] = useState(null)
   const semDono = useDados(() => gestao ? supabase.from('tarefas').select('*, jobs(titulo), bloqueio:depende_de(status)').is('responsavel_id', null).neq('status', 'feita').order('prazo', { nullsFirst: false }).limit(20) : Promise.resolve({ data: [] }), ['tarefas'], [gestao]).dados || []
   const semDonoLivres = semDono.filter((t) => !t.bloqueio || t.bloqueio.status === 'feita')
 
@@ -95,7 +97,13 @@ export default function Inicio() {
           <span className="tag">{a.tag}</span>
           <div style={{ flex: 1, minWidth: 200 }}><b style={{ fontSize: 15 }}>{a.titulo}</b><div style={{ fontSize: 13, opacity: .92 }}>{a.sub}</div></div>
           {a.link && <Link to={a.link} className="btn peq" style={{ background: 'rgba(255,255,255,.18)', color: '#fff' }}>Responder</Link>}
-          {alertas.length > 1 && <button className="btn peq" style={{ background: '#fff', color: '#B42318' }} onClick={() => setI(i + 1)}>{(i % alertas.length) + 1} de {alertas.length} ›</button>}
+          {alertas.length > 1 && (
+            <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+              <button className="btn peq" style={{ background: '#fff', color: '#B42318', minWidth: 40 }} onClick={() => setI((i - 1 + alertas.length) % alertas.length)} aria-label="Alerta anterior">‹</button>
+              <span style={{ fontSize: 13, fontWeight: 700, minWidth: 54, textAlign: 'center' }}>{(i % alertas.length) + 1} de {alertas.length}</span>
+              <button className="btn peq" style={{ background: '#fff', color: '#B42318', minWidth: 40 }} onClick={() => setI((i + 1) % alertas.length)} aria-label="Próximo alerta">›</button>
+            </span>
+          )}
         </div>
       )}
 
@@ -178,8 +186,8 @@ export default function Inicio() {
             return (
               <div className="linha" key={t.id}>
                 {t.prazo && <span className={'pill ' + (atrasada ? 'p-red' : new Date(t.prazo) < amanha ? 'p-amb' : 'p-gry')}>{new Date(t.prazo) < amanha && !atrasada ? hora(t.prazo) : atrasada ? 'atrasada' : `${DIAS[new Date(t.prazo).getDay()]} ${new Date(t.prazo).getDate()}`}</span>}
-                <span style={{ flex: 1, fontSize: 13.5 }}>{t.titulo}</span>
-                <Concluir t={t} rotulo="✓" />
+                <button type="button" className="titulo-btn" style={{ flex: 1, fontSize: 13.5 }} onClick={() => setTarefa(t.id)}>{t.titulo}</button>
+                <Concluir t={t} />
               </div>
             )
           })}
@@ -191,7 +199,7 @@ export default function Inicio() {
           <h2 className="rotulo">Sem responsável · delegue</h2>
           {semDonoLivres.slice(0, 6).map((t) => (
             <div key={t.id} className="linha" style={{ flexWrap: 'wrap' }}>
-              <span style={{ flex: 1, minWidth: 200, fontSize: 13.5 }}>{t.titulo}{t.prazo && new Date(t.prazo) < new Date() && <span className="pill p-red" style={{ marginLeft: 6 }}>atrasada</span>}</span>
+              <span style={{ flex: 1, minWidth: 200, fontSize: 13.5 }}><button type="button" className="titulo-btn" onClick={() => setTarefa(t.id)}>{t.titulo}</button>{t.prazo && new Date(t.prazo) < new Date() && <span className="pill p-red" style={{ marginLeft: 6 }}>atrasada</span>}</span>
               <Delegar t={t} pessoas={pessoas} />
             </div>
           ))}
@@ -199,6 +207,7 @@ export default function Inicio() {
         </div>
       )}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 12 }}><Metas /><Conquistas /></div>
+      {tarefa && <TarefaModal id={tarefa} onFechar={() => setTarefa(null)} />}
       {demanda && <NovaDemanda pessoas={pessoas} onFechar={() => setDemanda(false)} />}
       {!!pos.length && (
         <div className="card">

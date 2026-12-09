@@ -5,6 +5,7 @@ import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { dataCurta, hora, paraInput } from '../util'
 import { useBase } from './Agenda'
+import TarefaModal from '../componentes/TarefaModal'
 
 const CATEGORIAS = { geral: 'Geral', job: 'Job', backup: 'Backup', edicao: 'Edição', entrega: 'Entrega ao cliente', montagem: 'Montagem', manutencao: 'Manutenção', limpeza: 'Limpeza', social: 'Social media', cobranca: 'Cobrança' }
 
@@ -16,6 +17,7 @@ export default function Tarefas() {
   const [quem, setQuem] = useState('')
   const [nova, setNova] = useState(null)
   const [demanda, setDemanda] = useState(false)
+  const [aberta, setAberta] = useState(null)
   const alvo = gestao ? quem : perfil.id
   const { dados } = useDados(() => {
     let q = supabase.from('tarefas').select('*, responsavel:responsavel_id(nome,cor), quem:delegado_por(nome), feitoPor:concluida_por(nome), jobs(titulo), bloqueio:depende_de(titulo,status)').order(filtro === 'abertas' ? 'prazo' : 'concluida_em', { ascending: filtro === 'abertas', nullsFirst: false })
@@ -67,13 +69,13 @@ export default function Tarefas() {
                 const travada = t.bloqueio && t.bloqueio.status !== 'feita'
                 return (
                   <tr key={t.id}>
-                    <td><b>{t.titulo}</b>{t.quem && <div className="sub">delegada por {t.quem.nome.split(' ')[0]}{t.delegado_em ? ` em ${dataCurta(t.delegado_em)} ${hora(t.delegado_em)}` : ''}</div>}{t.status === 'feita' && <div className="sub">feita{t.feitoPor ? ' por ' + t.feitoPor.nome.split(' ')[0] : ''}{t.concluida_em ? ` em ${dataCurta(t.concluida_em)} ${hora(t.concluida_em)}` : ''}</div>}{t.status === 'feita' && (t.nota || t.link) && <div className="sub">✓ {t.nota || ''} {t.link && <a href={t.link} target="_blank" rel="noreferrer">link ↗</a>}</div>}{travada && <div className="sub" style={{ color: '#B42318' }}>aguardando: {t.bloqueio.titulo}</div>}</td>
+                    <td><button type="button" className="titulo-btn" onClick={() => setAberta(t.id)}><b>{t.titulo}</b></button>{t.quem && <div className="sub">delegada por {t.quem.nome.split(' ')[0]}{t.delegado_em ? ` em ${dataCurta(t.delegado_em)} ${hora(t.delegado_em)}` : ''}</div>}{t.status === 'feita' && <div className="sub">feita{t.feitoPor ? ' por ' + t.feitoPor.nome.split(' ')[0] : ''}{t.concluida_em ? ` em ${dataCurta(t.concluida_em)} ${hora(t.concluida_em)}` : ''}</div>}{t.status === 'feita' && (t.nota || t.link) && <div className="sub">✓ {t.nota || ''} {t.link && <a href={t.link} target="_blank" rel="noreferrer">link ↗</a>}</div>}{travada && <div className="sub" style={{ color: '#B42318' }}>aguardando: {t.bloqueio.titulo}</div>}</td>
                     <td><span className={'pill ' + (t.categoria === 'backup' ? 'p-red' : 'p-gry')}>{CATEGORIAS[t.categoria] || t.categoria}</span></td>
                     <td>{t.status !== 'feita' ? <Delegar t={t} pessoas={todas} /> : t.responsavel?.nome || '—'}</td>
                     <td>{t.prazo ? <span className={atrasada ? 'pill p-red' : ''}>{dataCurta(t.prazo)} {hora(t.prazo)}</span> : '—'}</td>
                     <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                       {t.status !== 'feita'
-                        ? <Concluir t={t} rotulo="Feita" />
+                        ? <Concluir t={t} />
                         : <button className="btn sec peq" onClick={() => status(t, 'a_fazer')}>Reabrir</button>}
                     </td>
                   </tr>
@@ -83,6 +85,7 @@ export default function Tarefas() {
           </table>
         )}
       </div>
+      {aberta && <TarefaModal id={aberta} onFechar={() => setAberta(null)} />}
       {demanda && <NovaDemanda pessoas={todas} onFechar={() => setDemanda(false)} />}
       {nova && <NovaTarefa t={nova} pessoas={pessoas} abertas={tarefas} onFechar={() => setNova(null)} />}
     </>

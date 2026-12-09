@@ -3,6 +3,7 @@ import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { useSessao } from '../sessao'
 import { DIAS, hora, paraInput } from '../util'
+import TarefaModal from './TarefaModal'
 
 export function usePessoas() {
   return useDados(() => supabase.from('perfis').select('id,nome,cor,funcao').eq('ativo', true).neq('papel', 'pendente').neq('papel', 'telao').order('nome'), ['perfis']).dados || []
@@ -29,24 +30,13 @@ export function Delegar({ t, pessoas, compacto }) {
   )
 }
 
-// Concluir registrando o que foi feito (link ou observação), por quem e quando
-export function Concluir({ t, rotulo = '✓ Feito' }) {
-  const { perfil } = useSessao()
-  const [aberto, setAberto] = useState(false)
-  const [nota, setNota] = useState(t.link || '')
-  async function ok() {
-    const link = /^https?:\/\//i.test(nota.trim()) ? nota.trim() : t.link || null
-    await supabase.from('tarefas').update({ status: 'feita', concluida_em: new Date().toISOString(), concluida_por: perfil.id, link, nota: link === nota.trim() ? t.nota : nota.trim() || null }).eq('id', t.id)
-    setAberto(false)
-  }
-  if (!aberto) return <button type="button" className="btn sec peq" onClick={() => setAberto(true)}>{rotulo}</button>
-  return (
-    <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap', width: '100%', marginTop: 6 }}>
-      <input autoFocus value={nota} onChange={(e) => setNota(e.target.value)} placeholder="O que foi feito ou o link (opcional)" style={{ flex: 1, minWidth: 180, border: '1px solid var(--line)', borderRadius: 8, padding: 8, background: 'var(--soft)', color: 'var(--ink)' }} />
-      <button type="button" className="btn sec peq" onClick={() => setAberto(false)}>Voltar</button>
-      <button type="button" className="btn peq" onClick={ok}>Confirmar</button>
-    </span>
-  )
+// Botão "Fazer": abre a janela da tarefa, onde a pessoa registra o que fez
+export function Concluir({ t, rotulo = 'Fazer' }) {
+  const [aberta, setAberta] = useState(false)
+  return <>
+    <button type="button" className="btn sec peq" onClick={() => setAberta(true)}>{rotulo}</button>
+    {aberta && <TarefaModal id={t.id} onFechar={() => setAberta(false)} />}
+  </>
 }
 
 const quando = (p) => { const d = new Date(p); return `${DIAS[d.getDay()]} ${d.getDate()} · ${hora(p)}` }
@@ -54,6 +44,7 @@ const quando = (p) => { const d = new Date(p); return `${DIAS[d.getDay()]} ${d.g
 // Faixa no topo do dashboard: o que a direção pediu para mim
 export function PedidosParaMim() {
   const { perfil } = useSessao()
+  const [aberta, setAberta] = useState(null)
   const lista = (useDados(() => supabase.from('tarefas').select('*, quem:delegado_por(nome), bloqueio:depende_de(status)').eq('responsavel_id', perfil.id).not('delegado_por', 'is', null).neq('delegado_por', perfil.id).neq('status', 'feita').order('prazo', { nullsFirst: false }), ['tarefas'], [perfil.id]).dados || [])
     .filter((t) => !t.bloqueio || t.bloqueio.status === 'feita')
   if (!lista.length) return null
@@ -65,10 +56,11 @@ export function PedidosParaMim() {
       </div>
       {lista.slice(0, 4).map((t) => (
         <div key={t.id} className="linha" style={{ flexWrap: 'wrap', borderColor: 'rgba(255,255,255,.15)' }}>
-          <span style={{ flex: 1, minWidth: 200 }}><b>{t.titulo}</b><div style={{ fontSize: 12.5, opacity: .85 }}>pedido por {t.quem?.nome?.split(' ')[0]}{t.delegado_em ? ` em ${quando(t.delegado_em)}` : ''}{t.prazo ? ` · até ${quando(t.prazo)}` : ''}{t.prazo && new Date(t.prazo) < new Date() ? ' · ATRASADA' : ''}</div></span>
-          <Concluir t={t} rotulo="Já fiz" />
+          <span style={{ flex: 1, minWidth: 200 }}><button type="button" className="titulo-btn" onClick={() => setAberta(t.id)}><b>{t.titulo}</b></button><div style={{ fontSize: 12.5, opacity: .85 }}>pedido por {t.quem?.nome?.split(' ')[0]}{t.delegado_em ? ` em ${quando(t.delegado_em)}` : ''}{t.prazo ? ` · até ${quando(t.prazo)}` : ''}{t.prazo && new Date(t.prazo) < new Date() ? ' · ATRASADA' : ''}</div></span>
+          <button type="button" className="btn peq" style={{ background: '#F4F2EE', color: '#1A1205' }} onClick={() => setAberta(t.id)}>Abrir</button>
         </div>
       ))}
+      {aberta && <TarefaModal id={aberta} onFechar={() => setAberta(null)} />}
       {lista.length > 4 && <div style={{ fontSize: 12.5, opacity: .8, marginTop: 4 }}>+{lista.length - 4} em Minhas ordens do dia</div>}
     </div>
   )
