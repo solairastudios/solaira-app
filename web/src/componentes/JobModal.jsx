@@ -134,10 +134,10 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
       cliente_id: f.cliente_id || null,
       contato_id: f.contato_id || null,
       espaco_id: f.espaco_id || null,
-      responsavel_backup: f.responsavel_backup || null,
+      responsavel_backup: pessoal ? null : f.responsavel_backup || null,
       inicio: new Date(f.inicio).toISOString(),
       fim: new Date(f.fim).toISOString(),
-      montagem_inicio: f.montagem_inicio ? new Date(f.montagem_inicio).toISOString() : null,
+      montagem_inicio: f.montagem_inicio && !pessoal ? new Date(f.montagem_inicio).toISOString() : null,
       reuniao_em: f.reuniao_em ? new Date(f.reuniao_em).toISOString() : null,
     }
     const bloqueado = cams.map((c) => cartoes.find((x) => x.id === c.cartao_id)).find((x) => x && x.status === 'sem_backup' && x.job_id !== job?.id)
@@ -198,7 +198,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
       const foto = f.tem_foto && !job?.tem_foto, video = f.tem_video && !job?.tem_video
       if (foto || video) await gerarLinhas(salvo, { foto, video, produtos: salvo.produtos || [], quemVideo: f.responsavel_backup || perfil?.id })
     }
-    if (!pessoal && f.apoio.length) {
+    if (tipoEspaco === 'sala' && f.apoio.length) {
       const { data: ja } = await supabase.from('checklist_itens').select('texto').eq('job_id', salvo.id).eq('grupo', 'Recepção e apoio')
       const faltam = f.apoio.map((k) => APOIO[k]).filter((t) => !(ja || []).some((x) => x.texto === t))
       if (faltam.length) await supabase.from('checklist_itens').insert(faltam.map((texto, k) => ({ job_id: salvo.id, grupo: 'Recepção e apoio', texto, ordem: 100 + k })))
@@ -303,8 +303,8 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
               <span className="sub">Quem prepara também deixa a sala pronta na formação padrão quando terminar (vira uma tarefa com prazo).</span>
             </div>
           )}
-          <label className="campo">Chegada / montagem<input type="datetime-local" value={f.montagem_inicio} onChange={(e) => { setChegadaManual(true); setF({ ...f, montagem_inicio: e.target.value }) }} />
-            <span className="sub">{chegadaManual ? <>ajustada à mão · <button type="button" className="link-btn" onClick={() => setChegadaManual(false)}>voltar ao padrão</button></> : minAntes ? `automático: ${minAntes >= 60 ? minAntes / 60 + 'h' : minAntes + ' min'} antes do início` : 'sem chegada antecipada'}</span></label>
+          {!pessoal && <label className="campo">Chegada / montagem<input type="datetime-local" value={f.montagem_inicio} onChange={(e) => { setChegadaManual(true); setF({ ...f, montagem_inicio: e.target.value }) }} />
+            <span className="sub">{chegadaManual ? <>ajustada à mão · <button type="button" className="link-btn" onClick={() => setChegadaManual(false)}>voltar ao padrão</button></> : minAntes ? `automático: ${minAntes >= 60 ? minAntes / 60 + 'h' : minAntes + ' min'} antes do início` : 'sem chegada antecipada'}</span></label>}
           <label className="campo">Início<input type="datetime-local" required value={f.inicio} onChange={muda('inicio')} /></label>
           <label className="campo">Fim<input type="datetime-local" required value={f.fim} onChange={muda('fim')} /></label>
           {novo && <label className="campo">Repetir
@@ -323,9 +323,9 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
           {novo && rep.tipo === 'mensal' && <div className="campo">Repete<span className="sub">todo dia {new Date(f.inicio).getDate()} de cada mês</span></div>}
           {novo && rep.tipo && <label className="campo">Repetir até<input type="date" required value={rep.ate} onChange={(e) => setRep({ ...rep, ate: e.target.value })} /></label>}
           {!novo && job?.repeticao && <div className="campo">Repetição<span className="pill p-blu" style={{ alignSelf: 'flex-start' }}>evento recorrente · {job.repeticao}</span></div>}
-          <label className="campo">Responsável pelo backup
+          {!pessoal && <label className="campo">Responsável pelo backup
             <select value={f.responsavel_backup} onChange={muda('responsavel_backup')}><option value="">—</option>{pessoas.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select>
-          </label>
+          </label>}
           <label className="campo" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <input type="checkbox" checked={f.equipe_toda} onChange={muda('equipe_toda')} style={{ minHeight: 0, width: 18, height: 18 }} /> Equipe toda
           </label>
@@ -349,7 +349,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
             <input value={produtosTxt} onChange={(e) => setProdutosTxt(e.target.value)} placeholder="Produtos / sessões, separados por vírgula (ex.: Infantil, Fundamental, Aftermovie)" style={{ marginTop: 6 }} />
             <span className="sub">Ao salvar, a pós-produção é criada: foto (com a fotógrafa) backup → decupagem → edição → entrega; vídeo backup → edição → entrega. Uma edição e uma entrega para cada produto.</span>
           </div>}
-          {!pessoal && <div className="campo" style={{ gridColumn: '1 / -1' }}>Recepção e apoio
+          {tipoEspaco === 'sala' && <div className="campo" style={{ gridColumn: '1 / -1' }}>Recepção e apoio
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {Object.entries(APOIO).map(([k, v]) => { const on = f.apoio.includes(k); return <button type="button" key={k} className={'btn peq ' + (on ? '' : 'sec')} onClick={() => setF({ ...f, apoio: on ? f.apoio.filter((x) => x !== k) : [...f.apoio, k] })}>{v}</button> })}
             </div>
@@ -385,13 +385,13 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
           })}
           <button type="button" className="btn sec peq" style={{ alignSelf: 'flex-start' }} onClick={() => setCams([...cams, { camera: '', cartao_id: '', responsavel_id: '' }])}>+ Câmera / cartão</button>
         </div>}
-        <label className="campo">Outros equipamentos e checklist
+        {!pessoal && <label className="campo">Outros equipamentos e checklist
           <textarea value={f.necessidades} onChange={muda('necessidades')} placeholder="Ex.: A6400 nº3 + 17-135, Blackmagic, laptop, 2 tripés, cartões livres" />
-        </label>
-        {!novo && <div className="card" style={{ background: 'var(--soft)' }}><Checklist jobId={job.id} /></div>}
+        </label>}
+        {!novo && !pessoal && <div className="card" style={{ background: 'var(--soft)' }}><Checklist jobId={job.id} /></div>}
         <label className="campo">Observações<textarea value={f.observacoes} onChange={muda('observacoes')} /></label>
         {!novo && <UltimasAlteracoes jobId={job.id} limite={5} />}
-        {novo && <div className="sub">Ao salvar, as rotinas automáticas deste tipo de job (backup, fundo infinito, checklist…) são criadas sozinhas.</div>}
+        {novo && !pessoal && <div className="sub">Ao salvar, as rotinas automáticas deste tipo de job (backup, fundo infinito, checklist…) são criadas sozinhas.</div>}
         {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8 }}>{erro}</div>}
         <div className="acoes">
           {!novo && admin && <button type="button" className="btn sec" onClick={cancelar} style={{ marginRight: 'auto', color: '#B42318' }}>Cancelar job</button>}
