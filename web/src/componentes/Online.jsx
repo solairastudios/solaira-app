@@ -4,18 +4,28 @@ import { useSessao } from '../sessao'
 import { useDados } from '../dados'
 import { iniciais } from '../util'
 
-// Quem está com o site aberto agora (presença em tempo real)
+// Quem está com o site aberto agora (presença em tempo real).
+// Um único canal compartilhado: abrir o mesmo canal duas vezes derruba o site.
+let canal = null, chave = null, estado = {}
+const ouvintes = new Set()
+function ligar(perfil) {
+  if (canal && chave === perfil.id) return
+  if (canal) supabase.removeChannel(canal)
+  chave = perfil.id
+  canal = supabase.channel('online-agora', { config: { presence: { key: perfil.id } } })
+  canal.on('presence', { event: 'sync' }, () => { estado = { ...canal.presenceState() }; ouvintes.forEach((f) => f(estado)) })
+  canal.subscribe(async (status) => {
+    if (status === 'SUBSCRIBED') await canal.track({ nome: perfil.nome, desde: new Date().toISOString() })
+  })
+}
 export function useOnline() {
   const { perfil } = useSessao()
-  const [online, setOnline] = useState({})
+  const [online, setOnline] = useState(estado)
   useEffect(() => {
     if (!perfil) return
-    const canal = supabase.channel('online-agora', { config: { presence: { key: perfil.id } } })
-    canal.on('presence', { event: 'sync' }, () => setOnline({ ...canal.presenceState() }))
-    canal.subscribe(async (status) => {
-      if (status === 'SUBSCRIBED') await canal.track({ nome: perfil.nome, desde: new Date().toISOString() })
-    })
-    return () => { supabase.removeChannel(canal) }
+    try { ligar(perfil) } catch (e) { console.warn('online', e) }
+    ouvintes.add(setOnline); setOnline(estado)
+    return () => { ouvintes.delete(setOnline) }
   }, [perfil?.id])
   return online
 }
