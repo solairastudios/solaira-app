@@ -38,7 +38,7 @@ export function RecadosParceiro() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       {abertos.map((r) => (
         <div key={r.id} className="alerta" style={{ alignItems: 'center' }}>
-          <span className="tag">RECADO DA SOLAIRA</span>
+          <span className="tag">RECADO DA DIREÇÃO</span>
           <div style={{ flex: 1 }}><b>{r.texto}</b><div style={{ fontSize: 12.5, opacity: .85 }}>{dataCurta(r.criado_em)} às {hora(r.criado_em)}</div></div>
           <button className="btn peq" style={{ background: '#fff', color: '#B42318' }} onClick={() => supabase.from('recados_lidos').insert({ recado_id: r.id, parceiro_id: perfil.id })}>Ok, li</button>
         </div>
