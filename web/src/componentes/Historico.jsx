@@ -62,3 +62,29 @@ export function UltimasAlteracoes({ tabela, id, jobId, limite = 6 }) {
     </div>
   )
 }
+
+// Quando o agendamento foi criado e quando foi alterado pela última vez (e por quem)
+export function CarimboAgendamento({ job }) {
+  const [ver, setVer] = useState(false)
+  const pessoas = useDados(() => supabase.from('perfis').select('id,nome,cor'), ['perfis']).dados || []
+  const hist = useDados(() => supabase.from('historico').select('id,acao,quem,quando,mudou').eq('tabela', 'jobs').eq('registro_id', job.id).order('quando', { ascending: false }).limit(200), ['historico'], [job.id]).dados || []
+  const nome = (id) => pessoas.find((p) => p.id === id)?.nome?.split(' ')[0]
+  const criacao = hist.find((h) => h.acao === 'insert')
+  const criadoEm = job.criado_em || criacao?.quando
+  const criadoPor = nome(job.criado_por) || nome(criacao?.quem)
+  const alts = hist.filter((h) => h.acao === 'update' && (h.mudou || []).some((c) => !['aprovado_em', 'google_event_id', 'destaque'].includes(c)))
+  const ult = alts[0]
+  const q = (d) => `${dataCurta(d)} às ${hora(d)}`
+  return (
+    <div className="carimbo">
+      <button type="button" className="carimbo-btn" onClick={() => setVer(!ver)} title="Quem agendou e quem alterou">
+        ⓘ agendado {criadoEm ? `${q(criadoEm)}` : ''}{criadoPor ? ` · ${criadoPor}` : ''}{ult ? ' · alterado' : ''}
+      </button>
+      {ver && <div className="carimbo-det">
+        <div>📅 Agendado {criadoPor ? `por ${criadoPor} ` : ''}{criadoEm ? `em ${q(criadoEm)}` : ''}</div>
+        <div>{ult ? <>✏️ Última alteração {nome(ult.quem) ? `por ${nome(ult.quem)} ` : ''}em {q(ult.quando)}{alts.length > 1 ? ` · ${alts.length} alterações` : ''}</> : 'Sem alterações desde o agendamento'}</div>
+        {!!alts.length && <UltimasAlteracoes tabela="jobs" id={job.id} limite={20} />}
+      </div>}
+    </div>
+  )
+}

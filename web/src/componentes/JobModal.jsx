@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 import { gerarRotinas } from '../dados'
-import { paraInput, TIPOS_JOB } from '../util'
+import { paraInput, TIPOS_JOB, dataCurta, hora } from '../util'
 import { useSessao } from '../sessao'
 import Checklist from './Checklist'
-import { UltimasAlteracoes } from './Historico'
+import { UltimasAlteracoes, CarimboAgendamento } from './Historico'
 import { gerarLinhas } from './linhas'
 
 export const APOIO = { camarim: 'Camarim pronto', cafe: 'Café', coffee_break: 'Coffee break', agua: 'Água', recepcao: 'Recepção do cliente' }
@@ -153,18 +153,18 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     if (tipoEspaco === 'sala' && dados.espaco_id) {
       const idInteiro = espacos.find((e) => e.nome?.startsWith('Estúdio inteiro'))?.id
       const alvo = inteiro ? salas.map((e) => e.id) : [dados.espaco_id, idInteiro].filter(Boolean)
-      let q = supabase.from('jobs').select('id,titulo').in('espaco_id', alvo).neq('status', 'cancelado')
+      let q = supabase.from('jobs').select('id,titulo,inicio,fim,criado_em,autor:criado_por(nome)').in('espaco_id', alvo).neq('status', 'cancelado')
         .lt('inicio', dados.fim).gt('fim', dados.inicio)
       if (!novo) q = q.neq('id', job.id)
       const { data: conflito } = await q
       const todas = [...alvo, ...(dados.salas_extras || [])]
-      let q2 = supabase.from('jobs').select('id,titulo').overlaps('salas_extras', todas).neq('status', 'cancelado').lt('inicio', dados.fim).gt('fim', dados.inicio)
+      let q2 = supabase.from('jobs').select('id,titulo,inicio,fim,criado_em,autor:criado_por(nome)').overlaps('salas_extras', todas).neq('status', 'cancelado').lt('inicio', dados.fim).gt('fim', dados.inicio)
       if (!novo) q2 = q2.neq('id', job.id)
-      let q3 = supabase.from('jobs').select('id,titulo').in('espaco_id', (dados.salas_extras || []).length ? dados.salas_extras : ['00000000-0000-0000-0000-000000000000']).neq('status', 'cancelado').lt('inicio', dados.fim).gt('fim', dados.inicio)
+      let q3 = supabase.from('jobs').select('id,titulo,inicio,fim,criado_em,autor:criado_por(nome)').in('espaco_id', (dados.salas_extras || []).length ? dados.salas_extras : ['00000000-0000-0000-0000-000000000000']).neq('status', 'cancelado').lt('inicio', dados.fim).gt('fim', dados.inicio)
       if (!novo) q3 = q3.neq('id', job.id)
       const [{ data: c2 }, { data: c3 }] = await Promise.all([q2, q3])
       const choque = [...(conflito || []), ...(c2 || []), ...(c3 || [])][0]
-      if (choque) { setErro(`Conflito de sala com "${choque.titulo}".`); setSalvando(false); return }
+      if (choque) { setErro(`Conflito de sala com "${choque.titulo}" (${hora(choque.inicio)}–${hora(choque.fim)}), agendado${choque.autor?.nome ? ' por ' + choque.autor.nome.split(' ')[0] : ''} em ${dataCurta(choque.criado_em)} às ${hora(choque.criado_em)}.`); setSalvando(false); return }
     }
 
     const r = novo
@@ -251,6 +251,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     <div className="modal-fundo" onClick={() => onFechar(false)}>
       <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={salvar}>
         <h2>{novo ? 'Novo agendamento' : 'Editar agendamento'}</h2>
+        {!novo && <CarimboAgendamento job={job} />}
         {aguardando && <div className="alerta" style={{ background: '#B54708' }}><span className="tag" style={{ color: '#B54708' }}>AGUARDANDO APROVAÇÃO</span><b style={{ flex: 1 }}>{(job.salas_extras || []).length ? 'Pré-reserva usando mais de uma sala' : 'Uso do estúdio inteiro'}{job.reuniao_em ? ` · reunião ${new Date(job.reuniao_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}</b>
           {(job.espaco_id && espacos.find((e) => e.id === job.espaco_id)?.nome?.startsWith('Estúdio inteiro') ? admin : gestao) && <><button type="button" className="btn peq" onClick={() => decidir(true)}>Aprovar</button><button type="button" className="btn sec peq" onClick={() => decidir(false)}>Recusar</button></>}</div>}
         <div className="form">

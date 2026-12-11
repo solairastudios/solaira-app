@@ -6,6 +6,7 @@ import Checklist from './Checklist'
 import TarefaModal from './TarefaModal'
 import { APOIO } from './JobModal'
 import { BotaoCampo, RegistrosCampo } from './Campo'
+import { CarimboAgendamento } from './Historico'
 
 const CATS = { backup: 'Backup', edicao: 'Edição', entrega: 'Entrega', job: 'Produção', limpeza: 'Sala', social: 'Social media', geral: 'Geral' }
 const diaLongo = (d) => { const x = new Date(d); return `${['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][x.getDay()]}, ${x.getDate()}/${String(x.getMonth() + 1).padStart(2, '0')}` }
@@ -40,6 +41,7 @@ export default function EventoModal({ id, onEditar, onFechar }) {
         <div>
           <h2 style={{ margin: 0, fontSize: 26, lineHeight: 1.2, letterSpacing: -.5 }}>{j.titulo}</h2>
           <div className="sub" style={{ fontSize: 14.5, marginTop: 4 }}>{diaLongo(j.inicio)}{j.clientes?.nome ? ' · ' + j.clientes.nome : ''}</div>
+          <CarimboAgendamento job={j} />
         </div>
 
         <div className="evento-horas">

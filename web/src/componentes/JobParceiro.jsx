@@ -1,0 +1,91 @@
+import { useEffect, useState } from 'react'
+import { supabase } from '../supabase'
+import { paraInput, dataCurta, hora } from '../util'
+import { brl } from '../paginas/Fornecedores'
+
+const TIPOS_PARCEIRO = { gravacao_audio: 'Gravação de áudio', mixagem: 'Mixagem', ensaio: 'Ensaio', podcast: 'Podcast', gravacao_video: 'Gravação de vídeo', outro: 'Outro' }
+
+// Agendamento feito por um parceiro: só sala, horário, equipamentos (com preço da locação interna) e observações
+export default function JobParceiro({ job, espacos, onFechar }) {
+  const novo = !job?.id
+  const agora = new Date(); agora.setMinutes(0, 0, 0); agora.setHours(agora.getHours() + 1)
+  const salas = espacos.filter((e) => e.tipo === 'sala')
+  const [f, setF] = useState({
+    titulo: job?.titulo || '', tipo: TIPOS_PARCEIRO[job?.tipo] ? job.tipo : 'gravacao_audio',
+    espaco_id: job?.espaco_id || salas.find((s) => !s.nome.startsWith('Estúdio inteiro'))?.id || '',
+    inicio: paraInput(job?.inicio || agora), fim: paraInput(job?.fim || new Date(agora.getTime() + 3 * 3600000)),
+    equipamentos: job?.equipamentos || [], observacoes: job?.observacoes || '',
+  })
+  const [equips, setEquips] = useState([])
+  const [ocup, setOcup] = useState([])
+  const [erro, setErro] = useState('')
+  const [salvando, setSalvando] = useState(false)
+  useEffect(() => { supabase.from('equipamentos').select('id,nome,categoria,situacao,fora_destino,cobra_locacao,preco_locacao').order('nome').then(({ data }) => setEquips(data || [])) }, [])
+  useEffect(() => {
+    if (!f.inicio || !f.fim) return
+    supabase.rpc('agenda_ocupacao', { de: new Date(f.inicio).toISOString(), ate: new Date(f.fim).toISOString() }).then(({ data }) => setOcup((data || []).filter((j) => j.id !== job?.id)))
+  }, [f.inicio, f.fim])
+  const muda = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  const fixos = equips.filter((e) => !e.cobra_locacao), locacao = equips.filter((e) => e.cobra_locacao)
+  const escolhidosLoc = locacao.filter((e) => f.equipamentos.includes(e.id))
+  const total = escolhidosLoc.reduce((s, e) => s + Number(e.preco_locacao || 0), 0)
+  const semPreco = escolhidosLoc.filter((e) => e.preco_locacao == null)
+  const idInteiro = espacos.find((e) => e.nome?.startsWith('Estúdio inteiro'))?.id
+  const usa = (j, id) => j.espaco_id === id || (j.salas_extras || []).includes(id) || j.espaco_id === idInteiro || id === idInteiro
+  const choqueSala = ocup.find((j) => usa(j, f.espaco_id))
+  const ocupados = new Set(ocup.flatMap((j) => j.equipamentos || []))
+  const marcar = (id) => setF({ ...f, equipamentos: f.equipamentos.includes(id) ? f.equipamentos.filter((x) => x !== id) : [...f.equipamentos, id] })
+  const chip = (e) => {
+    const on = f.equipamentos.includes(e.id), ocupado = ocupados.has(e.id), fora = e.situacao === 'fora'
+    return <button type="button" key={e.id} disabled={ocupado && !on} className={'btn peq ' + (on ? '' : 'sec')} onClick={() => marcar(e.id)} title={ocupado ? 'Já reservado nesse horário' : fora ? 'Fora do estúdio agora' : ''}>
+      {on ? '✓ ' : '+ '}{e.nome}{e.cobra_locacao ? ` · ${e.preco_locacao != null ? brl(e.preco_locacao) : 'preço a definir'}` : ''}{ocupado ? ' · reservado' : fora ? ' · fora agora' : ''}
+    </button>
+  }
+  async function salvar(ev) {
+    ev.preventDefault(); setErro('')
+    if (!f.titulo.trim()) return setErro('Dê um nome ao agendamento.')
+    if (new Date(f.fim) <= new Date(f.inicio)) return setErro('O fim precisa ser depois do início.')
+    if (choqueSala) return setErro(`Essa sala já está ocupada das ${hora(choqueSala.inicio)} às ${hora(choqueSala.fim)}. Escolha outro horário ou outra sala.`)
+    const ocupadoAgora = f.equipamentos.find((id) => ocupados.has(id))
+    if (ocupadoAgora) return setErro(`${equips.find((e) => e.id === ocupadoAgora)?.nome} já está reservado nesse horário.`)
+    setSalvando(true)
+    const dados = { titulo: f.titulo.trim(), tipo: f.tipo, espaco_id: f.espaco_id, inicio: new Date(f.inicio).toISOString(), fim: new Date(f.fim).toISOString(), equipamentos: f.equipamentos, observacoes: f.observacoes || null, salas_extras: [] }
+    if (novo) dados.status = f.espaco_id === idInteiro ? 'aguardando_aprovacao' : 'confirmado'
+    const r = novo ? await supabase.from('jobs').insert(dados) : await supabase.from('jobs').update(dados).eq('id', job.id)
+    setSalvando(false)
+    if (r.error) return setErro(r.error.message)
+    onFechar(true)
+  }
+  async function cancelar() {
+    if (!confirm('Cancelar este agendamento?')) return
+    await supabase.from('jobs').update({ status: 'cancelado' }).eq('id', job.id)
+    onFechar(true)
+  }
+  return (
+    <div className="modal-fundo" onClick={() => onFechar(false)}>
+      <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={salvar}>
+        <h2>{novo ? 'Novo agendamento' : 'Meu agendamento'}</h2>
+        {job?.status === 'aguardando_aprovacao' && <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 10 }}>Aguardando a aprovação do estúdio.</div>}
+        <div className="form">
+          <label className="campo" style={{ gridColumn: '1 / -1' }}>Nome<input value={f.titulo} onChange={muda('titulo')} placeholder="Ex.: Gravação de voz · cliente X" /></label>
+          <label className="campo">Tipo<select value={f.tipo} onChange={muda('tipo')}>{Object.entries(TIPOS_PARCEIRO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+          <label className="campo">Sala<select value={f.espaco_id} onChange={muda('espaco_id')}>{salas.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select></label>
+          <label className="campo">Início<input type="datetime-local" value={f.inicio} onChange={muda('inicio')} /></label>
+          <label className="campo">Fim<input type="datetime-local" value={f.fim} onChange={muda('fim')} /></label>
+        </div>
+        {choqueSala && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>Sala ocupada das {hora(choqueSala.inicio)} às {hora(choqueSala.fim)} ({dataCurta(choqueSala.inicio)}).</div>}
+        {f.espaco_id === idInteiro && <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>O estúdio inteiro precisa da aprovação do estúdio.</div>}
+        {!!fixos.length && <div className="campo" style={{ marginTop: 12 }}>Equipamentos do estúdio (inclusos)<div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{fixos.map(chip)}</div></div>}
+        {!!locacao.length && <div className="campo" style={{ marginTop: 12 }}>Locação interna (cobrado à parte)<div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{locacao.map(chip)}</div></div>}
+        {!!escolhidosLoc.length && <div className="locacao-total"><span>Equipamentos cobrados à parte</span><b>{brl(total)}{semPreco.length ? ' + a definir' : ''}</b></div>}
+        <label className="campo" style={{ marginTop: 12 }}>Observações<textarea value={f.observacoes} onChange={muda('observacoes')} placeholder="O que vai precisar, quem vem, dúvidas…" /></label>
+        {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>{erro}</div>}
+        <div className="acoes">
+          {!novo && <button type="button" className="btn sec" style={{ marginRight: 'auto', color: '#FF9C94' }} onClick={cancelar}>Cancelar agendamento</button>}
+          <button type="button" className="btn sec" onClick={() => onFechar(false)}>Fechar</button>
+          <button className="btn" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar'}</button>
+        </div>
+      </form>
+    </div>
+  )
+}
