@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
-import { paraInput, dataCurta, hora, ensaioPassaDas22, MSG_ENSAIO_22H } from '../util'
+import { paraInput, dataCurta, hora, regra22h, MSG_BARULHO_22H, MSG_APROVACAO_22H } from '../util'
 import { brl } from '../paginas/Fornecedores'
 
 const TIPOS_PARCEIRO = { gravacao_audio: 'Gravação de áudio', mixagem: 'Mixagem', ensaio: 'Ensaio', podcast: 'Podcast', gravacao_video: 'Gravação de vídeo', outro: 'Outro' }
@@ -20,7 +20,7 @@ export default function JobParceiro({ job, espacos, onFechar }) {
   const [ocup, setOcup] = useState([])
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
-  useEffect(() => { supabase.from('equipamentos').select('id,nome,categoria,situacao,fora_destino,cobra_locacao,preco_locacao').order('nome').then(({ data }) => setEquips(data || [])) }, [])
+  useEffect(() => { supabase.from('equipamentos').select('id,nome,categoria,situacao,fora_destino,cobra_locacao,preco_locacao,alto_volume').order('nome').then(({ data }) => setEquips(data || [])) }, [])
   useEffect(() => {
     if (!f.inicio || !f.fim) return
     supabase.rpc('agenda_ocupacao', { de: new Date(f.inicio).toISOString(), ate: new Date(f.fim).toISOString() }).then(({ data }) => setOcup((data || []).filter((j) => j.id !== job?.id)))
@@ -45,13 +45,13 @@ export default function JobParceiro({ job, espacos, onFechar }) {
     ev.preventDefault(); setErro('')
     if (!f.titulo.trim()) return setErro('Dê um nome ao agendamento.')
     if (new Date(f.fim) <= new Date(f.inicio)) return setErro('O fim precisa ser depois do início.')
-    if (ensaioPassaDas22(f, espacos)) return setErro(MSG_ENSAIO_22H)
+    if (regra22h(f, espacos, equips) === 'bloqueio') return setErro(MSG_BARULHO_22H)
     if (choqueSala) return setErro(`Essa sala já está ocupada das ${hora(choqueSala.inicio)} às ${hora(choqueSala.fim)}. Escolha outro horário ou outra sala.`)
     const ocupadoAgora = f.equipamentos.find((id) => ocupados.has(id))
     if (ocupadoAgora) return setErro(`${equips.find((e) => e.id === ocupadoAgora)?.nome} já está reservado nesse horário.`)
     setSalvando(true)
     const dados = { titulo: f.titulo.trim(), tipo: f.tipo, espaco_id: f.espaco_id, inicio: new Date(f.inicio).toISOString(), fim: new Date(f.fim).toISOString(), equipamentos: f.equipamentos, observacoes: f.observacoes || null, salas_extras: [] }
-    if (novo) dados.status = f.espaco_id === idInteiro ? 'aguardando_aprovacao' : 'confirmado'
+    if (novo) dados.status = f.espaco_id === idInteiro || regra22h(f, espacos, equips) === 'aprovacao' ? 'aguardando_aprovacao' : 'confirmado'
     const r = novo ? await supabase.from('jobs').insert(dados) : await supabase.from('jobs').update(dados).eq('id', job.id)
     setSalvando(false)
     if (r.error) return setErro(r.error.message)
@@ -80,7 +80,8 @@ export default function JobParceiro({ job, espacos, onFechar }) {
         {!!locacao.length && <div className="campo" style={{ marginTop: 12 }}>Locação interna (cobrado à parte)<div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{locacao.map(chip)}</div></div>}
         {!!escolhidosLoc.length && <div className="locacao-total"><span>Equipamentos cobrados à parte</span><b>{brl(total)}{semPreco.length ? ' + a definir' : ''}</b></div>}
         <label className="campo" style={{ marginTop: 12 }}>Observações<textarea value={f.observacoes} onChange={muda('observacoes')} placeholder="O que vai precisar, quem vem, dúvidas…" /></label>
-        {!erro && ensaioPassaDas22(f, espacos) && <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>⏰ {MSG_ENSAIO_22H}</div>}
+        {!erro && regra22h(f, espacos, equips) === 'bloqueio' && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>🔇 {MSG_BARULHO_22H}</div>}
+        {!erro && regra22h(f, espacos, equips) === 'aprovacao' && <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>🌙 {MSG_APROVACAO_22H}</div>}
         {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>{erro}</div>}
         <div className="acoes">
           {!novo && <button type="button" className="btn sec" style={{ marginRight: 'auto', color: 'var(--red-ink)' }} onClick={cancelar}>Cancelar agendamento</button>}

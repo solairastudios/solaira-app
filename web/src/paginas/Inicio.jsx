@@ -262,12 +262,12 @@ function Hora({ rot, h, forte }) {
 
 function Aprovar({ onJob, admin }) {
   const pend = (useDados(() => supabase.from('jobs').select('*, espacos(nome), job_equipe(perfil_id)').eq('status', 'aguardando_aprovacao').order('inicio'), ['jobs']).dados || [])
-    .filter((j) => admin || !j.espacos?.nome?.startsWith('Estúdio inteiro'))
+    .filter((j) => admin || (!j.espacos?.nome?.startsWith('Estúdio inteiro') && !(j.aprovacao_motivo || '').startsWith('Depois das 22h')))
   if (!pend.length) return null
   return (
     <div className="alerta" style={{ background: '#B54708' }}>
       <span className="tag" style={{ color: '#B54708' }}>APROVAR</span>
-      <div style={{ flex: 1 }}><b>{pend.length} pré-reserva(s) usando mais de uma sala esperando aprovação</b><div style={{ fontSize: 13, opacity: .9 }}>{pend.map((j) => `${j.titulo} (${new Date(j.inicio).toLocaleDateString('pt-BR')})`).join(' · ')}</div></div>
+      <div style={{ flex: 1 }}><b>{pend.length} pré-reserva(s) esperando aprovação{pend.some((j) => (j.aprovacao_motivo || '').startsWith('Depois das 22h')) ? ' · inclui horário depois das 22h' : ''}</b><div style={{ fontSize: 13, opacity: .9 }}>{pend.map((j) => `${j.titulo} (${new Date(j.inicio).toLocaleDateString('pt-BR')})`).join(' · ')}</div></div>
       <button className="btn peq" style={{ background: '#fff', color: '#B54708' }} onClick={() => onJob(pend[0])}>Ver</button>
     </div>
   )

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 import { gerarRotinas } from '../dados'
-import { paraInput, TIPOS_JOB, dataCurta, hora, ensaioPassaDas22, MSG_ENSAIO_22H } from '../util'
+import { paraInput, TIPOS_JOB, dataCurta, hora, regra22h, MSG_BARULHO_22H, MSG_APROVACAO_22H } from '../util'
 import { useSessao } from '../sessao'
 import Checklist from './Checklist'
 import { UltimasAlteracoes, CarimboAgendamento } from './Historico'
@@ -52,7 +52,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
   const [prontoOk, setProntoOk] = useState(!!job?.id)
   const [equips, setEquips] = useState([])
   const [avisoEquip, setAvisoEquip] = useState([])
-  useEffect(() => { supabase.from('equipamentos').select('id,nome,categoria,situacao,fora_destino').order('nome').then(({ data }) => setEquips(data || [])) }, [])
+  useEffect(() => { supabase.from('equipamentos').select('id,nome,categoria,situacao,fora_destino,alto_volume').order('nome').then(({ data }) => setEquips(data || [])) }, [])
   const [produtosTxt, setProdutosTxt] = useState((job?.produtos || []).join(', '))
   const [chegadaManual, setChegadaManual] = useState(!!job?.montagem_inicio)
   const [equipe, setEquipe] = useState(job?.job_equipe?.map((e) => e.perfil_id) || [])
@@ -143,12 +143,13 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     const bloqueado = cams.map((c) => cartoes.find((x) => x.id === c.cartao_id)).find((x) => x && x.status === 'sem_backup' && x.job_id !== job?.id)
     if (bloqueado) { setErro(`O cartão ${bloqueado.numero} tem material sem backup (${bloqueado.conteudo || ''}). Faça o backup antes de usar.`); setSalvando(false); return }
     if (new Date(dados.fim) <= new Date(dados.inicio)) { setErro('O fim precisa ser depois do início.'); setSalvando(false); return }
-    if (ensaioPassaDas22(dados, espacos)) { setErro(MSG_ENSAIO_22H); setSalvando(false); return }
+    const r22 = regra22h(dados, espacos, equips)
+    if (r22 === 'bloqueio') { setErro(MSG_BARULHO_22H); setSalvando(false); return }
 
     if (precisaPreparo && !prontoOk && !f.montagem_inicio) { setErro('Confirme quando a sala vai ser preparada: escolha "Já está pronta" ou quanto tempo antes vai montar.'); setSalvando(false); return }
     dados.preparo_por = f.preparo_por || (precisaPreparo ? perfil.id : null)
     if (inteiro && !admin && !f.reuniao_em) { setErro('Evento com o estúdio inteiro precisa de uma reunião de alinhamento marcada.'); setSalvando(false); return }
-    if (novo) dados.status = (inteiro && !admin) || (varias && !gestao) ? 'aguardando_aprovacao' : 'confirmado'
+    if (novo) dados.status = (inteiro && !admin) || (varias && !gestao) || (r22 === 'aprovacao' && !gestao) ? 'aguardando_aprovacao' : 'confirmado'
 
     // conflito de sala (estúdio inteiro conflita com qualquer sala)
     if (tipoEspaco === 'sala' && dados.espaco_id) {
@@ -394,7 +395,8 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
         <label className="campo">Observações<textarea value={f.observacoes} onChange={muda('observacoes')} /></label>
         {!novo && <UltimasAlteracoes jobId={job.id} limite={5} />}
         {novo && !pessoal && <div className="sub">Ao salvar, as rotinas automáticas deste tipo de job (backup, fundo infinito, checklist…) são criadas sozinhas.</div>}
-        {!erro && ensaioPassaDas22(f, espacos) && <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 8 }}>⏰ {MSG_ENSAIO_22H}</div>}
+        {!erro && regra22h(f, espacos, equips) === 'bloqueio' && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8 }}>🔇 {MSG_BARULHO_22H}</div>}
+        {!erro && regra22h(f, espacos, equips) === 'aprovacao' && (gestao ? <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 8 }}>🌙 Passa das 22h (horário de silêncio). Como gestão, você pode agendar direto. Confira se não vai ter som alto.</div> : <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 8 }}>🌙 {MSG_APROVACAO_22H}</div>)}
         {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8 }}>{erro}</div>}
         <div className="acoes">
           {!novo && admin && <button type="button" className="btn sec" onClick={cancelar} style={{ marginRight: 'auto', color: '#B42318' }}>Cancelar job</button>}

@@ -71,7 +71,7 @@ export default function Equipamentos() {
 }
 
 function EquipModal({ e, espacos, onFechar }) {
-  const [f, setF] = useState({ nome: e.nome || '', categoria: e.categoria || 'Câmeras', marca_modelo: e.marca_modelo || '', quantidade: e.quantidade || 1, propriedade: e.propriedade || 'Solaira Studios', dono: e.dono || '', casa_espaco_id: e.casa_espaco_id || '', codigo: e.codigo || '', observacoes: e.observacoes || '', cobra_locacao: !!e.cobra_locacao, preco_locacao: e.preco_locacao ?? '' })
+  const [f, setF] = useState({ nome: e.nome || '', categoria: e.categoria || 'Câmeras', marca_modelo: e.marca_modelo || '', quantidade: e.quantidade || 1, propriedade: e.propriedade || 'Solaira Studios', dono: e.dono || '', casa_espaco_id: e.casa_espaco_id || '', codigo: e.codigo || '', observacoes: e.observacoes || '', cobra_locacao: !!e.cobra_locacao, preco_locacao: e.preco_locacao ?? '', alto_volume: !!e.alto_volume })
   const [erro, setErro] = useState('')
   const muda = (k) => (ev) => setF({ ...f, [k]: ev.target.value })
   async function salvar(ev) {
@@ -100,6 +100,7 @@ function EquipModal({ e, espacos, onFechar }) {
           <label className="campo">Casa (onde fica)<select value={f.casa_espaco_id} onChange={muda('casa_espaco_id')}><option value="">—</option>{espacos.filter((s) => !s.nome.startsWith('Estúdio inteiro')).map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select></label>
           <label className="campo">Código / etiqueta<input value={f.codigo} onChange={muda('codigo')} placeholder="Ex.: SOL-0012 (para o código de barras)" /></label>
           <label className="campo">Para parceiros<select value={f.cobra_locacao ? 'sim' : 'nao'} onChange={(ev) => setF({ ...f, cobra_locacao: ev.target.value === 'sim' })}><option value="nao">Incluso (fixo do estúdio)</option><option value="sim">Locação interna (cobrado à parte)</option></select></label>
+          <label className="campo">Volume<select value={f.alto_volume ? 'sim' : 'nao'} onChange={(ev) => setF({ ...f, alto_volume: ev.target.value === 'sim' })}><option value="nao">Normal</option><option value="sim">Som alto · no Estúdio 1 só até as 22h</option></select></label>
           {f.cobra_locacao && <label className="campo">Preço da locação (R$ por agendamento)<input inputMode="decimal" value={f.preco_locacao} onChange={muda('preco_locacao')} placeholder="0,00" /></label>}
           <label className="campo" style={{ gridColumn: '1 / -1' }}>Observações<textarea value={f.observacoes} onChange={muda('observacoes')} /></label>
         </div>
