@@ -71,6 +71,9 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
   }, [job?.id])
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState('')
+  const [novoCli, setNovoCli] = useState(null)
+  const [criandoCli, setCriandoCli] = useState(false)
+  const [criados, setCriados] = useState([])
   const muda = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
   const tipoEspaco = espacos.find((e) => e.id === f.espaco_id)?.tipo || 'sala'
   const externo = tipoEspaco === 'externo'
@@ -120,6 +123,24 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
   function escolherOnde(t) {
     const alvo = t === 'sala' ? (salas.find((e) => e.id === f.espaco_id) || salas[0]) : espacos.find((e) => e.tipo === t)
     setF({ ...f, destaque: t === 'externo' ? true : f.destaque, espaco_id: alvo?.id || '', tipo: t === 'pessoal' ? 'pessoal' : (f.tipo === 'pessoal' ? 'outro' : f.tipo) })
+  }
+
+  async function criarCliente() {
+    const nome = novoCli.nome.trim()
+    if (!nome) return
+    const igual = [...clientes, ...criados].find((c) => c.nome.trim().toLowerCase() === nome.toLowerCase())
+    if (igual) { setNovoCli(null); setF({ ...f, cliente_id: igual.id, contato_id: '' }); return }
+    setCriandoCli(true); setErro('')
+    const r = await supabase.from('clientes').insert({ nome, telefone: novoCli.tel.trim() || null, categoria: 'avulso', recorrente: false }).select('id,nome').single()
+    if (r.error) { setCriandoCli(false); setErro('Não deu para criar o cliente: ' + r.error.message); return }
+    let contato_id = ''
+    if (novoCli.contato.trim()) {
+      const k = await supabase.from('cliente_contatos').insert({ cliente_id: r.data.id, nome: novoCli.contato.trim(), telefone: novoCli.tel.trim() || null, principal: true }).select('id').single()
+      if (!k.error) contato_id = k.data.id
+    }
+    setCriados([...criados, r.data])
+    setF({ ...f, cliente_id: r.data.id, contato_id })
+    setNovoCli(null); setCriandoCli(false)
   }
 
   async function salvar(e) {
@@ -264,8 +285,26 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
             <select value={f.tipo} onChange={(e) => mudarTipo(e.target.value)}>{Object.entries(TIPOS_JOB).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
           </label>
           <label className="campo">Cliente
-            <select value={f.cliente_id} onChange={(e) => setF({ ...f, cliente_id: e.target.value, contato_id: '' })}><option value="">—</option>{clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select>
+            <select value={novoCli ? '__novo' : f.cliente_id} onChange={(e) => { if (e.target.value === '__novo') { setNovoCli({ nome: '', contato: '', tel: '' }); return } setNovoCli(null); setF({ ...f, cliente_id: e.target.value, contato_id: '' }) }}>
+              <option value="">—</option>
+              <option value="__novo">+ Criar novo cliente…</option>
+              {[...clientes, ...criados.filter((c) => !clientes.some((x) => x.id === c.id))].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+            </select>
           </label>
+          {novoCli && (
+            <div className="cli-rapido" style={{ gridColumn: '1 / -1' }}>
+              <b>Novo cliente rápido</b><span className="sub"> · o resto do cadastro (CNPJ, endereço) dá para completar depois em Clientes</span>
+              <div className="cli-rapido-campos">
+                <input aria-label="Nome do cliente" autoFocus placeholder="Cliente ou empresa *" value={novoCli.nome} onChange={(e) => setNovoCli({ ...novoCli, nome: e.target.value })} />
+                <input aria-label="Contato" placeholder="Quem é o contato (opcional)" value={novoCli.contato} onChange={(e) => setNovoCli({ ...novoCli, contato: e.target.value })} />
+                <input aria-label="WhatsApp" inputMode="tel" placeholder="WhatsApp (opcional)" value={novoCli.tel} onChange={(e) => setNovoCli({ ...novoCli, tel: e.target.value })} />
+              </div>
+              <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                <button type="button" className="btn peq" disabled={!novoCli.nome.trim() || criandoCli} onClick={criarCliente}>{criandoCli ? 'Criando…' : 'Criar e usar'}</button>
+                <button type="button" className="btn sec peq" onClick={() => setNovoCli(null)}>Cancelar</button>
+              </div>
+            </div>
+          )}
           {contatos.length > 0 && <label className="campo">Contato (quem pediu)
             <select value={f.contato_id} onChange={muda('contato_id')}><option value="">—</option>{contatos.map((k) => <option key={k.id} value={k.id}>{k.nome}{k.cargo ? ` · ${k.cargo}` : ''}{k.demanda ? ` · ${k.demanda}` : ''}</option>)}</select>
           </label>}

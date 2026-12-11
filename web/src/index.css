@@ -541,3 +541,6 @@ html[data-tema="claro"] { --tr-col: #F1F2F4; --tr-col-sobre: #E2E6EC; --tr-card:
 .linha-marcada td { background: var(--accent-soft); }
 .tema-movel { display: none; }
 @media (max-width: 860px) { .tema-movel { display: flex; align-items: center; flex: none; } }
+.cli-rapido { border: 1px solid var(--line); background: var(--soft); border-radius: 12px; padding: 12px; font-size: 13.5px; }
+.cli-rapido-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-top: 8px; }
+.cli-rapido-campos input { border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; background: var(--card); color: var(--ink); font: inherit; min-height: 40px; }
