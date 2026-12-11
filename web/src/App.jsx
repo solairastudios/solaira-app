@@ -28,9 +28,19 @@ import PortalCliente from './paginas/PortalCliente'
 
 const PAPEL = { admin: 'Administrador', financeiro: 'Gestão', equipe: 'Equipe', telao: 'Telão', parceiro: 'Parceiro', cliente: 'Cliente' }
 
+function FaixaSimulacao() {
+  const { simulando, pararSimulacao } = useSessao()
+  if (!simulando) return null
+  return (
+    <div className="faixa-simulacao">
+      <span>👁 Vendo como <b>{simulando.nome}</b> · {PAPEL[simulando.papel] || simulando.papel}. É só uma simulação: nada que você fizer aqui é salvo.</span>
+      <button className="btn peq" onClick={pararSimulacao}>Voltar para mim</button>
+    </div>
+  )
+}
+
 function Layout({ children }) {
   const { perfil, admin, gestao, parceiro, sair } = useSessao()
-  const verClientes = !parceiro && perfil?.papel !== 'telao'
   return (
     <div className="app">
       <aside className="lado">
@@ -48,10 +58,10 @@ function Layout({ children }) {
         <NavLink className="nav" to="/backups">Backups e cartões</NavLink>
         <NavLink className="nav" to="/equipamentos">Equipamentos</NavLink>
         <NavLink className="nav" to="/resumo">Resumo do mês</NavLink>
-        {verClientes && <NavLink className="nav" to="/clientes">Clientes</NavLink>}
         </>}
         {gestao && <>
           <div className="secao">GESTÃO</div>
+          <NavLink className="nav" to="/clientes">Clientes</NavLink>
           <NavLink className="nav" to="/orcamentos">Orçamentos</NavLink>
           <NavLink className="nav" to="/financeiro">Financeiro</NavLink>
           <NavLink className="nav" to="/fornecedores">Fornecedores</NavLink>
@@ -79,16 +89,17 @@ function Layout({ children }) {
 }
 
 export default function App() {
-  const { sessao, carregando, equipe, admin, gestao, parceiro, cliente, perfil } = useSessao()
-  const verClientes = equipe && perfil?.papel !== 'telao'
+  const { sessao, carregando, equipe, admin, gestao, parceiro, cliente, simulando } = useSessao()
+  const verClientes = gestao
 
   if (carregando) return <div className="centro"><div className="sub">Carregando…</div></div>
   if (!sessao) return <Login />
-  if (cliente) return <PortalCliente />
-  if (!equipe && !parceiro) return <Pendente />
+  if (cliente) return <><FaixaSimulacao /><PortalCliente /></>
+  if (!equipe && !parceiro) return simulando ? <><FaixaSimulacao /><div className="centro"><div className="sub">{simulando.nome} ainda está como “Pendente” e não vê nada do sistema.</div></div></> : <Pendente />
 
   if (parceiro) return (
     <Layout>
+      <FaixaSimulacao />
       <Routes>
         <Route path="/agendamentos" element={<Agenda />} />
         <Route path="/equipamentos" element={<Equipamentos />} />
@@ -103,6 +114,7 @@ export default function App() {
       <Route path="/telao" element={<Telao />} />
       <Route path="*" element={
         <Layout>
+          <FaixaSimulacao />
           <Routes>
             <Route path="/" element={<Inicio />} />
             <Route path="/agendamentos" element={<Agenda />} />

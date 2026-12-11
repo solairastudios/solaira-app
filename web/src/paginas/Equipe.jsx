@@ -1,12 +1,17 @@
 import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { iniciais } from '../util'
+import { useNavigate } from 'react-router-dom'
+import { useSessao } from '../sessao'
 
 const PAPEIS = { pendente: 'Pendente (sem acesso)', equipe: 'Equipe · dashboard e agendamentos', financeiro: 'Gestão · + orçamentos e financeiro', admin: 'Administrador · tudo', telao: 'Telão (só exibição)', parceiro: 'Parceiro · só agenda, equipamentos e demandas', cliente: 'Cliente · só o portal da própria empresa' }
 
 export default function Equipe() {
   const pessoas = useDados(() => supabase.from('perfis').select('*').order('criado_em'), ['perfis']).dados || []
   const pendentes = pessoas.filter((p) => p.papel === 'pendente')
+  const { verComo, perfil: eu } = useSessao()
+  const ir = useNavigate()
+  const simular = (p) => { verComo(p); ir('/') }
 
   async function muda(p, campo, valor) {
     await supabase.from('perfis').update({ [campo]: valor }).eq('id', p.id)
@@ -18,7 +23,7 @@ export default function Equipe() {
       {!!pendentes.length && <div className="alerta"><span className="tag">AGUARDANDO</span><b>{pendentes.length} pessoa(s) esperando liberação</b></div>}
       <div className="card" style={{ overflowX: 'auto' }}>
         <table className="tabela">
-          <thead><tr><th>Pessoa</th><th>Função</th><th>Acesso</th><th>Turno</th><th>Cor</th></tr></thead>
+          <thead><tr><th>Pessoa</th><th>Função</th><th>Acesso</th><th>Turno</th><th>Cor</th><th>Ver como</th></tr></thead>
           <tbody>
             {pessoas.map((p) => (
               <tr key={p.id}>
@@ -29,11 +34,13 @@ export default function Equipe() {
                   <input type="time" defaultValue={p.turno_inicio?.slice(0, 5)} onBlur={(e) => muda(p, 'turno_inicio', e.target.value)} /> – <input type="time" defaultValue={p.turno_fim?.slice(0, 5)} onBlur={(e) => muda(p, 'turno_fim', e.target.value)} />
                 </td>
                 <td><input type="color" defaultValue={p.cor} onBlur={(e) => muda(p, 'cor', e.target.value)} aria-label="Cor da pessoa" /></td>
+                <td>{p.id !== eu?.id && <button className="btn sec peq" title={'Ver o sistema como ' + p.nome} onClick={() => simular(p)}>👁 Ver como</button>}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      <div className="sub">👁 <b>Ver como</b> mostra o sistema exatamente com o menu e as telas daquela pessoa, para você decidir o que cada um precisa ver. Nada é salvo durante a simulação.</div>
       <div className="sub">Equipe vê dashboard e agendamentos. Gestão (ex.: Rafa, Débora) vê também orçamentos e financeiro. Quem entra pela primeira vez fica "Pendente" até ser liberado aqui.</div>
     </>
   )

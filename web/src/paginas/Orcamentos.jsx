@@ -32,6 +32,9 @@ export default function Orcamentos() {
   const [servicosAberto, setServicosAberto] = useState(false)
   const [filtro, setFiltro] = useState('abertos')
   const [cat, setCat] = useState('')
+  const [sel, setSel] = useState([])
+  const [lote, setLote] = useState(null)
+  const [msgLote, setMsgLote] = useState('')
   const lista = useDados(() => supabase.from('orcamentos').select('*, clientes(nome), pediu:ajuda_pedida_por(nome), orcamento_itens(quantidade, valor_unitario)').order('pedido_em', { ascending: false }), ['orcamentos', 'orcamento_itens']).dados || []
 
   const abrirId = params.get('abrir')
@@ -48,6 +51,23 @@ export default function Orcamentos() {
   const GRUPOS = { abertos: ['pedido', 'montando'], enviado: ['enviado'], aprovado: ['aprovado'], concluido: ['concluido'], recusado: ['recusado'], todos: Object.keys(STATUS) }
   const visiveis = lista.filter((o) => GRUPOS[filtro].includes(o.status) && (!cat || o.categoria === cat))
   const conta = (g) => lista.filter((o) => GRUPOS[g].includes(o.status)).length
+  const marcado = (id) => sel.includes(id)
+  const alternar = (id) => setSel(marcado(id) ? sel.filter((x) => x !== id) : [...sel, id])
+  const todosVis = visiveis.length > 0 && visiveis.every((o) => marcado(o.id))
+  const selecionados = lista.filter((o) => marcado(o.id))
+  async function mudarStatus(st) {
+    const nomes = { concluido: 'concluídos', enviado: 'enviados' }
+    if (!window.confirm(`Marcar ${selecionados.length} orçamento(s) como ${nomes[st]}?`)) return
+    const agora = new Date().toISOString()
+    let erro = ''
+    for (const o of selecionados) {
+      const extra = st === 'enviado' && !o.enviado_em ? { enviado_em: agora } : {}
+      const r = await supabase.from('orcamentos').update({ status: st, ...extra }).eq('id', o.id)
+      if (r.error) erro = r.error.message
+    }
+    setMsgLote(erro ? 'Alguns não mudaram: ' + erro : `✓ ${selecionados.length} orçamento(s) marcados como ${nomes[st]}.`)
+    if (!erro) setSel([])
+  }
 
   return (
     <>
@@ -73,14 +93,25 @@ export default function Orcamentos() {
           <option value="">Todas as categorias</option>{CATEGORIAS_ORC.map((c) => <option key={c}>{c}</option>)}
         </select>
       </div>
+      {!!sel.length && (
+        <div className="lote-barra">
+          <b>{sel.length} selecionado(s)</b>
+          <button className="btn peq" onClick={() => mudarStatus('concluido')}>✓ Marcar como concluído</button>
+          <button className="btn sec peq" onClick={() => mudarStatus('enviado')}>Marcar como enviado</button>
+          <button className="btn sec peq" disabled={selecionados.some((o) => !total(o))} title={selecionados.some((o) => !total(o)) ? 'Algum selecionado está sem valor' : ''} onClick={() => setLote(selecionados)}>📄 Baixar PDF dos selecionados</button>
+          <button className="btn sec peq" onClick={() => setSel([])}>Limpar seleção</button>
+        </div>
+      )}
+      {msgLote && <div className="pill p-grn" style={{ whiteSpace: 'normal', padding: '8px 12px', alignSelf: 'flex-start' }} onClick={() => setMsgLote('')}>{msgLote}</div>}
       <div className="card" style={{ overflowX: 'auto' }}>
         {!visiveis.length && <div className="vazio">Nenhum orçamento aqui.</div>}
         {!!visiveis.length && (
           <table className="tabela">
-            <thead><tr><th>Nº</th><th>Cliente / proposta</th><th>Categoria</th><th>Status</th><th>Evento</th><th style={{ textAlign: 'right' }}>Total</th><th></th></tr></thead>
+            <thead><tr><th style={{ width: 36 }}><input type="checkbox" aria-label="Selecionar todos" checked={todosVis} onChange={() => setSel(todosVis ? sel.filter((id) => !visiveis.some((o) => o.id === id)) : [...new Set([...sel, ...visiveis.map((o) => o.id)])])} style={{ width: 18, height: 18, minHeight: 0 }} /></th><th>Nº</th><th>Cliente / proposta</th><th>Categoria</th><th>Status</th><th>Evento</th><th style={{ textAlign: 'right' }}>Total</th><th></th></tr></thead>
             <tbody>
               {visiveis.map((o) => (
-                <tr key={o.id} className="linha-clicavel" onClick={() => setAberto(o)} title="Toque para abrir e editar">
+                <tr key={o.id} className={'linha-clicavel' + (marcado(o.id) ? ' linha-marcada' : '')} onClick={() => setAberto(o)} title="Toque para abrir e editar">
+                  <td onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={'Selecionar ' + o.numero} checked={marcado(o.id)} onChange={() => alternar(o.id)} style={{ width: 18, height: 18, minHeight: 0 }} /></td>
                   <td><b>{o.numero}</b></td>
                   <td><b>{o.clientes?.nome || '—'}</b><div className="sub">{o.projeto}</div></td>
                   <td className="sub">{o.categoria || '—'}</td>
@@ -97,6 +128,7 @@ export default function Orcamentos() {
         )}
       </div>
       {aberto && <Editor orc={aberto} onFechar={() => setAberto(null)} />}
+      {lote && <LotePDF orcs={lote} onFim={(ok) => { setLote(null); if (ok) setMsgLote(`✓ PDF com ${ok} orçamento(s) baixado.`) }} />}
       {servicosAberto && <Servicos onFechar={() => setServicosAberto(false)} />}
     </>
   )
@@ -619,6 +651,64 @@ export function Folha({ numero, f, cliente, contato, responsavel, itens, subtota
         <span>solairastudios.com</span>
       </div>
       <Ondas style={{ bottom: -205, left: -60, transform: 'rotate(180deg)', opacity: .6 }} />
+    </div>
+  )
+}
+
+// Gera um único PDF com vários orçamentos, um por página
+function LotePDF({ orcs, onFim }) {
+  const area = useRef(null)
+  const [dados, setDados] = useState(null)
+  const [erro, setErro] = useState('')
+  useEffect(() => {
+    (async () => {
+      const ids = orcs.map((o) => o.id)
+      const [it, cl, ct, pf] = await Promise.all([
+        supabase.from('orcamento_itens').select('*').in('orcamento_id', ids).order('ordem'),
+        supabase.from('clientes').select('*').in('id', orcs.map((o) => o.cliente_id).filter(Boolean)),
+        supabase.from('cliente_contatos').select('*').in('id', orcs.map((o) => o.contato_id).filter(Boolean)),
+        supabase.from('perfis').select('id,nome').in('id', orcs.map((o) => o.responsavel_id).filter(Boolean)),
+      ])
+      setDados(orcs.map((o) => {
+        const itens = (it.data || []).filter((i) => i.orcamento_id === o.id)
+        const subtotal = itens.reduce((s, i) => s + i.quantidade * i.valor_unitario, 0)
+        return { o, itens, subtotal, total: subtotal - (Number(o.desconto) || 0), cliente: (cl.data || []).find((c) => c.id === o.cliente_id), contato: (ct.data || []).find((c) => c.id === o.contato_id), responsavel: (pf.data || []).find((p) => p.id === o.responsavel_id)?.nome }
+      }))
+    })()
+  }, [])
+  useEffect(() => {
+    if (!dados) return
+    (async () => {
+      try {
+        const html2pdf = (await import('html2pdf.js')).default
+        await new Promise((r) => setTimeout(r, 300))
+        await html2pdf().set({
+          margin: 0, filename: `Orcamentos ${new Date().toLocaleDateString('pt-BR').replace(/\//g, '-')}.pdf`, image: { type: 'jpeg', quality: 0.96 },
+          html2canvas: { scale: 2, backgroundColor: '#ffffff', useCORS: true },
+          jsPDF: { unit: 'px', format: [794, 1123], hotfixes: ['px_scaling'] },
+          pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.evitar'] },
+        }).from(area.current).save()
+        onFim(dados.length)
+      } catch (e) { setErro(String(e.message || e)) }
+    })()
+  }, [dados])
+  return (
+    <div className="modal-fundo">
+      <div className="modal" style={{ width: 'min(420px, 100%)', alignItems: 'center', textAlign: 'center' }}>
+        <b>{erro ? 'Não foi possível gerar o PDF' : `Gerando PDF com ${orcs.length} orçamento(s)…`}</b>
+        <div className="sub">{erro || 'Um por página, com a identidade da Solaira.'}</div>
+        {erro && <button className="btn sec" onClick={() => onFim(0)}>Fechar</button>}
+      </div>
+      <div style={{ position: 'fixed', left: -10000, top: 0 }}>
+        <div ref={area}>
+          {(dados || []).map((d, i) => (
+            <div key={d.o.id}>
+              {i > 0 && <div className="html2pdf__page-break" />}
+              <Folha numero={d.o.numero} f={d.o} cliente={d.cliente} contato={d.contato} responsavel={d.responsavel} itens={d.itens} subtotal={d.subtotal} total={d.total} />
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   )
 }

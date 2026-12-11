@@ -1,11 +1,12 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { supabase } from './supabase'
+import { supabase, simulacao } from './supabase'
 
 const Ctx = createContext(null)
 
 export function SessaoProvider({ children }) {
   const [sessao, setSessao] = useState(undefined)
   const [perfil, setPerfil] = useState(null)
+  const [comoPerfil, setComoPerfil] = useState(null) // "ver como" (só para admin)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSessao(data.session))
@@ -19,17 +20,24 @@ export function SessaoProvider({ children }) {
       .then(({ data }) => setPerfil(data))
   }, [sessao])
 
-  const papel = perfil?.papel
+  const realAdmin = perfil?.papel === 'admin'
+  const visto = realAdmin && comoPerfil ? comoPerfil : perfil
+  simulacao.ativa = !!(realAdmin && comoPerfil)
+  const papel = visto?.papel
   const valor = {
     sessao,
-    perfil,
+    perfil: visto,
+    perfilReal: perfil,
+    simulando: simulacao.ativa ? comoPerfil : null,
+    verComo: (p) => { if (realAdmin) setComoPerfil(p && p.id !== perfil.id ? p : null) },
+    pararSimulacao: () => setComoPerfil(null),
     carregando: sessao === undefined || (sessao && !perfil),
     admin: papel === 'admin',
     gestao: ['financeiro', 'admin'].includes(papel),
     equipe: ['equipe', 'financeiro', 'admin', 'telao'].includes(papel),
     parceiro: papel === 'parceiro',
     cliente: papel === 'cliente',
-    sair: () => supabase.auth.signOut({ scope: 'local' }), // sai só deste aparelho; o celular e o PC continuam cada um com sua sessão
+    sair: () => { setComoPerfil(null); return supabase.auth.signOut({ scope: 'local' }) }, // sai só deste aparelho; o celular e o PC continuam cada um com sua sessão
   }
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>
 }

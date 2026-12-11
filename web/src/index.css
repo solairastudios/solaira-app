@@ -529,3 +529,13 @@ html[data-tema="claro"] { --tr-col: #F1F2F4; --tr-col-sobre: #E2E6EC; --tr-card:
 .tr-badge { color: var(--tr-muted); } .tr-novo { color: var(--tr-muted) !important; } .tr-novo:hover { background: var(--tr-hover) !important; color: var(--tr-ink) !important; }
 .tr-avs.peq .tr-av { box-shadow: 0 0 0 2px var(--tr-card) !important; }
 :root:not([data-tema="claro"]) .tr-quadro { box-shadow: inset 0 0 0 3000px rgba(0,0,0,.38); }
+
+/* menu lateral rola quando não cabe na tela; o usuário fica preso embaixo */
+.lado { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.lado .usuario { position: sticky; bottom: -22px; background: inherit; padding-bottom: 14px; margin-bottom: -22px; z-index: 2; }
+@media (max-width: 860px) { .lado { overflow-y: visible; } }
+
+.faixa-simulacao { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: space-between; padding: 10px 14px; border-radius: 12px; background: #7C3AED; color: #fff; font-size: 13.5px; box-shadow: 0 6px 20px rgba(124,58,237,.35); }
+.faixa-simulacao .btn { background: #fff; color: #3B0764; }
+.pt-pagina ~ .faixa-simulacao, .faixa-simulacao + .pt-pagina { }
+.linha-marcada td { background: var(--accent-soft); }
