@@ -29,6 +29,7 @@ const PAPEL = { admin: 'Administrador', financeiro: 'Gestão', equipe: 'Equipe',
 
 function Layout({ children }) {
   const { perfil, admin, gestao, parceiro, sair } = useSessao()
+  const verClientes = !parceiro && perfil?.papel !== 'telao'
   return (
     <div className="app">
       <aside className="lado">
@@ -46,9 +47,9 @@ function Layout({ children }) {
         <NavLink className="nav" to="/backups">Backups e cartões</NavLink>
         <NavLink className="nav" to="/equipamentos">Equipamentos</NavLink>
         <NavLink className="nav" to="/resumo">Resumo do mês</NavLink>
+        {verClientes && <NavLink className="nav" to="/clientes">Clientes</NavLink>}
         </>}
         {gestao && <>
-          <NavLink className="nav" to="/clientes">Clientes</NavLink>
           <div className="secao">GESTÃO</div>
           <NavLink className="nav" to="/orcamentos">Orçamentos</NavLink>
           <NavLink className="nav" to="/financeiro">Financeiro</NavLink>
@@ -76,7 +77,8 @@ function Layout({ children }) {
 }
 
 export default function App() {
-  const { sessao, carregando, equipe, admin, gestao, parceiro, cliente } = useSessao()
+  const { sessao, carregando, equipe, admin, gestao, parceiro, cliente, perfil } = useSessao()
+  const verClientes = equipe && perfil?.papel !== 'telao'
 
   if (carregando) return <div className="centro"><div className="sub">Carregando…</div></div>
   if (!sessao) return <Login />
@@ -108,8 +110,8 @@ export default function App() {
             <Route path="/resumo" element={<Resumo />} />
             <Route path="/pos-producao" element={<PosProducao />} />
             <Route path="/equipamentos" element={<Equipamentos />} />
-            <Route path="/clientes" element={gestao ? <Clientes /> : <Navigate to="/" />} />
-            <Route path="/clientes/:id" element={gestao ? <ClientePagina /> : <Navigate to="/" />} />
+            <Route path="/clientes" element={verClientes ? <Clientes /> : <Navigate to="/" />} />
+            <Route path="/clientes/:id" element={verClientes ? <ClientePagina /> : <Navigate to="/" />} />
             <Route path="/orcamentos" element={gestao ? <Orcamentos /> : <Navigate to="/" />} />
             <Route path="/financeiro" element={gestao ? <Financeiro /> : <Navigate to="/" />} />
             <Route path="/fornecedores" element={gestao ? <Fornecedores /> : <Navigate to="/" />} />

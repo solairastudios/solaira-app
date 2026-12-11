@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../supabase'
 import { useDados } from '../dados'
+import { useSessao } from '../sessao'
 import Campanhas from '../componentes/Portal'
 import { ClienteModal } from './Clientes'
 
@@ -12,6 +13,7 @@ export default function ClientePagina() {
   const { id } = useParams()
   const [aba, setAba] = useState('campanhas')
   const [cadastro, setCadastro] = useState(false)
+  const { gestao } = useSessao()
   const c = (useDados(() => supabase.from('clientes').select('*').eq('id', id), ['clientes'], [id]).dados || [])[0]
   if (!c) return <div className="vazio">Carregando…</div>
   return (
@@ -25,16 +27,16 @@ export default function ClientePagina() {
         <button className="btn sec" onClick={() => setCadastro(true)}>Cadastro e contatos</button>
       </div>
       <div className="seg" style={{ alignSelf: 'flex-start' }}>
-        {[['campanhas', 'Campanhas e quadro'], ['previa', 'Como o cliente vê'], ['acesso', 'Identidade e acesso']].map(([k, n]) => (
+        {[['campanhas', 'Campanhas e quadro'], ['previa', 'Como o cliente vê'], ...(gestao ? [['acesso', 'Identidade e acesso']] : [])].map(([k, n]) => (
           <button key={k} className={'btn peq ' + (aba === k ? '' : 'sec')} onClick={() => setAba(k)}>{n}</button>
         ))}
       </div>
       {aba === 'campanhas' && <Campanhas clienteId={id} modo="equipe" />}
       {aba === 'previa' && <>
         <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: '8px 12px', alignSelf: 'flex-start' }}>👁 Prévia: é assim que {c.nome} enxerga. Cartões e notas ocultos não aparecem, e nada aqui é editável.</div>
-        <div className="pt-claro pt-previa"><Campanhas clienteId={id} modo="cliente" somenteLeitura /></div>
+        <div className="pt-previa"><Campanhas clienteId={id} modo="cliente" somenteLeitura /></div>
       </>}
-      {aba === 'acesso' && <Acesso cliente={c} />}
+      {aba === 'acesso' && gestao && <Acesso cliente={c} />}
       {cadastro && <ClienteModal c={c} onFechar={() => setCadastro(false)} />}
     </>
   )

@@ -15,7 +15,7 @@ export default function PortalCliente() {
   const saudacao = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite'
 
   return (
-    <div className="pt-pagina pt-claro">
+    <div className="pt-pagina">
       <header className="pt-topo">
         <div className="pt-marca"><i>S</i><div><b>Solaira Studios</b><span>Portal do cliente</span></div></div>
         <div className="pt-usuario">
