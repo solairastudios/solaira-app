@@ -47,7 +47,7 @@ export default function Equipamentos() {
         {!lista.length && <div className="vazio">Nenhum equipamento cadastrado aqui ainda.</div>}
         {!!lista.length && (
           <table className="tabela">
-            <thead><tr><th>Equipamento</th><th>Categoria</th>{!parceiro && <th>Propriedade</th>}<th>Casa</th><th>Situação</th><th>{parceiro ? 'Taxa' : 'Para parceiros'}</th>{!parceiro && <th></th>}</tr></thead>
+            <thead><tr><th>Equipamento</th><th>Categoria</th>{!parceiro && <th>Propriedade</th>}<th>Casa</th><th>Situação</th>{!parceiro && <th>Para parceiros</th>}{!parceiro && <th></th>}</tr></thead>
             <tbody>{lista.map((i) => (
               <tr key={i.id}>
                 <td><b>{i.nome}</b>{i.quantidade > 1 && <span className="sub"> · {i.quantidade} un.</span>}<div className="sub">{[i.marca_modelo, i.codigo && `cód. ${i.codigo}`].filter(Boolean).join(' · ')}</div></td>
@@ -55,7 +55,7 @@ export default function Equipamentos() {
                 {!parceiro && <td>{i.propriedade === 'Solaira Studios' ? <span className="pill p-grn">Solaira</span> : <span className="pill p-gry">Terceiro{i.dono ? ` · ${i.dono}` : ''}</span>}</td>}
                 <td>{i.espacos?.nome || '—'}</td>
                 <td><span className={'pill ' + SIT[i.situacao][1]}>{SIT[i.situacao][0]}</span>{i.situacao === 'fora' && i.fora_destino && <div className="sub">→ {i.fora_destino}</div>}</td>
-                <td>{i.cobra_locacao ? <span className="pill p-amb">taxa única</span> : <span className="sub">incluso</span>}</td>
+                {!parceiro && <td>{i.cobra_locacao ? <span className="pill p-amb">taxa única</span> : <span className="sub">incluso</span>}</td>}
                 {!parceiro && <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
                   {i.situacao !== 'fora' ? <button className="btn sec peq" onClick={() => situacao(i, 'fora')}>Saiu</button> : <button className="btn sec peq" onClick={() => situacao(i, 'disponivel')}>Voltou</button>}{' '}
                   {gestao && <button className="btn sec peq" onClick={() => setAberto(i)}>Editar</button>}

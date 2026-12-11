@@ -56,7 +56,7 @@ export default function JobParceiro({ job, espacos, onFechar }) {
     if (new Date(f.fim) <= new Date(f.inicio)) return setErro('O fim precisa ser depois do início.')
     if (regra22h(f, espacos, equips) === 'bloqueio') return setErro(MSG_BARULHO_22H)
     if (usaE3 && f.fundo_infinito && f.fundo_pintado == null) return setErro('Diga se o fundo infinito já está pintado.')
-    if (parceriaAte && f.inicio.slice(0, 10) > parceriaAte) return setErro(`A parceria vale até ${new Date(parceriaAte + 'T12:00').toLocaleDateString('pt-BR')}. Escolha uma data até lá.`)
+    if (parceriaAte && f.inicio.slice(0, 10) > parceriaAte) return setErro(`Não é possível agendar depois de ${new Date(parceriaAte + 'T12:00').toLocaleDateString('pt-BR')}.`)
     if (choqueSala) return setErro(`Essa sala já está ocupada das ${hora(choqueSala.inicio)} às ${hora(choqueSala.fim)}. Escolha outro horário ou outra sala.`)
     const ocupadoAgora = f.equipamentos.find((id) => ocupados.has(id))
     if (ocupadoAgora) return setErro(`${equips.find((e) => e.id === ocupadoAgora)?.nome} já está reservado nesse horário.`)
@@ -81,7 +81,7 @@ export default function JobParceiro({ job, espacos, onFechar }) {
         <div className="parc-produtora">
           <span className="sub">Produção</span>
           <b>{empresa || perfil?.nome}</b>
-          <span className="sub">{empresa ? `Parceria de utilização do espaço da Solaira Audiovisual para a sua produtora${parceriaAte ? ' · válida até ' + new Date(parceriaAte + 'T12:00').toLocaleDateString('pt-BR') : ''}.` : 'Sua empresa ainda não foi cadastrada. Peça à Solaira para registrar o nome e o CNPJ.'}</span>
+          <span className="sub">{empresa ? 'Parceria de utilização do espaço da Solaira Audiovisual para a sua produtora.' : 'Sua empresa ainda não foi cadastrada. Peça à Solaira para registrar o nome e o CNPJ.'}</span>
         </div>
         <div className="aviso-controle">🔒 Durante as operações, a Sala de controle é reservada exclusivamente para a direção.</div>
         <div className="form">
@@ -95,9 +95,8 @@ export default function JobParceiro({ job, espacos, onFechar }) {
         {choqueSala && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>Sala ocupada das {hora(choqueSala.inicio)} às {hora(choqueSala.fim)} ({dataCurta(choqueSala.inicio)}).</div>}
         {f.espaco_id === idInteiro && <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>O estúdio inteiro precisa da aprovação do estúdio.</div>}
         {!!fixos.length && <div className="campo" style={{ marginTop: 12 }}>Equipamentos do estúdio (inclusos)<div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{fixos.map(chip)}</div></div>}
-        {usaE3 && <div style={{ marginTop: 12 }}><Estudio3 f={f} setF={setF} parceiro equips={equips} ocupados={ocupados} rotulo={`Iluminação da Solaira (taxa única de ${brl(taxa)})`} /></div>}
-        {!!locacao.length && <div className="campo" style={{ marginTop: 12 }}>Equipamentos da Solaira · taxa única de {brl(taxa)} por agendamento<div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{locacao.filter((e) => !(usaE3 && ILUMINACAO.includes(e.nome))).map(chip)}</div></div>}
-        {!!escolhidosLoc.length && <div className="locacao-total"><span>Taxa de uso dos equipamentos da Solaira ({escolhidosLoc.length} {escolhidosLoc.length === 1 ? 'item' : 'itens'}): valor único, não importa quantos você use</span><b>{brl(taxa)}</b></div>}
+        {usaE3 && <div style={{ marginTop: 12 }}><Estudio3 f={f} setF={setF} parceiro equips={equips} ocupados={ocupados} rotulo="Iluminação da Solaira" /></div>}
+        {!!locacao.length && <div className="campo" style={{ marginTop: 12 }}>Equipamentos da Solaira<div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{locacao.filter((e) => !(usaE3 && ILUMINACAO.includes(e.nome))).map(chip)}</div></div>}
         <label className="campo" style={{ marginTop: 12 }}>Observações<textarea value={f.observacoes} onChange={muda('observacoes')} placeholder="O que vai precisar, quem vem, dúvidas…" /></label>
         {!erro && regra22h(f, espacos, equips) === 'bloqueio' && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>🔇 {MSG_BARULHO_22H}</div>}
         {!erro && regra22h(f, espacos, equips) === 'aprovacao' && <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>🌙 {MSG_APROVACAO_22H}</div>}
