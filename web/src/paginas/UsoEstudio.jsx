@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { dataCurta, hora, MESES, TIPOS_JOB } from '../util'
+import { brl } from './Fornecedores'
 
 const SOLAIRA = 'Solaira Audiovisual'
 const fmtH = (h) => (h ? h.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' h' : '—')
@@ -16,9 +17,13 @@ export default function UsoEstudio() {
   const folha = useRef(null)
   const ini = mes, fim = new Date(mes.getFullYear(), mes.getMonth() + 1, 1)
   const espacos = useDados(() => supabase.from('espacos').select('id,nome,tipo,ordem').order('ordem'), ['espacos']).dados || []
-  const jobs = useDados(() => supabase.from('jobs').select('id,titulo,tipo,status,inicio,fim,montagem_inicio,espaco_id,salas_extras,produtora,produtora_cnpj,de_parceiro,cliente_parceiro,clientes(nome)')
+  const jobs = useDados(() => supabase.from('jobs').select('id,titulo,tipo,status,inicio,fim,montagem_inicio,espaco_id,salas_extras,produtora,produtora_cnpj,de_parceiro,cliente_parceiro,criado_por,clientes(nome)')
     .neq('status', 'cancelado').gte('inicio', ini.toISOString()).lt('inicio', fim.toISOString()).order('inicio'), ['jobs'], [ini.getTime()]).dados || []
   const nomeMes = `${MESES[mes.getMonth()]} de ${mes.getFullYear()}`
+  const tarifasCfg = (useDados(() => supabase.from('configuracoes').select('valor').eq('chave', 'tarifas_hora'), ['configuracoes']).dados || [])[0]?.valor || { padrao: 150, ensaio: 60 }
+  const parcerias = useDados(() => supabase.from('parcerias').select('*'), ['parcerias']).dados || []
+  const parceiros = useDados(() => supabase.from('perfis').select('id,nome,empresa,empresa_cnpj').eq('papel', 'parceiro'), ['perfis']).dados || []
+  const taxas = useDados(() => supabase.from('locacoes').select('parceiro_id,valor,job_id').gte('dia', ini.toISOString().slice(0, 10)).lt('dia', fim.toISOString().slice(0, 10)), ['locacoes'], [ini.getTime()]).dados || []
 
   const salas = espacos.filter((e) => e.tipo === 'sala')
   const usos = []
@@ -34,9 +39,41 @@ export default function UsoEstudio() {
   const soma = (f) => usos.filter(f).reduce((t, u) => t + u.horas, 0)
   const cnpjDe = (p) => jobs.find((j) => j.produtora === p)?.produtora_cnpj
 
+  // Quanto custaria se o parceiro fosse cliente comum (só a gestão vê). Conta as horas do evento, uma vez por agendamento.
+  const tarifa = (tipo) => Number(tipo === 'ensaio' ? tarifasCfg.ensaio : tarifasCfg.padrao) || 0
+  const refJob = (j) => Math.max(0, (new Date(j.fim) - new Date(j.inicio)) / 3600000) * tarifa(j.tipo)
+  const jobsParceiro = jobs.filter((j) => j.de_parceiro && j.tipo !== 'pessoal' && j.status !== 'aguardando_aprovacao')
+  const balanco = [...new Set(jobsParceiro.map((j) => j.criado_por || j.produtora))].map((pid) => {
+    const js = jobsParceiro.filter((j) => (j.criado_por || j.produtora) === pid)
+    const perfil = parceiros.find((p) => p.id === pid)
+    const horas = js.reduce((t, j) => t + Math.max(0, (new Date(j.fim) - new Date(j.inicio)) / 3600000), 0)
+    const referencia = js.reduce((t, j) => t + refJob(j), 0)
+    const mensal = Number(parcerias.find((x) => x.parceiro_id === pid)?.valor_mensal || 0)
+    const taxa = taxas.filter((t) => t.parceiro_id === pid).reduce((t, x) => t + Number(x.valor || 0), 0)
+    const cobrado = mensal + taxa
+    return { pid, nome: perfil?.empresa || js[0]?.produtora || perfil?.nome, js, horas, referencia, mensal, taxa, cobrado, desconto: referencia - mensal }
+  })
+  async function mudarMensal(b) {
+    const v = prompt(`Valor fixo mensal da parceria com ${b.nome} (R$):`, String(b.mensal).replace('.', ','))
+    if (v == null) return
+    const n = Number(String(v).replace(/\./g, '').replace(',', '.'))
+    if (!(n >= 0)) return
+    await supabase.from('parcerias').upsert({ parceiro_id: b.pid, valor_mensal: n, atualizado_em: new Date().toISOString() })
+  }
+  async function mudarTarifas() {
+    const p = prompt('Valor da hora para gravações e demais usos (R$):', tarifasCfg.padrao)
+    if (p == null) return
+    const e = prompt('Valor da hora de ensaio (R$):', tarifasCfg.ensaio)
+    if (e == null) return
+    const num = (x) => Number(String(x).replace(/\./g, '').replace(',', '.'))
+    if (!(num(p) >= 0) || !(num(e) >= 0)) return
+    await supabase.from('configuracoes').upsert({ chave: 'tarifas_hora', valor: { padrao: num(p), ensaio: num(e) } })
+  }
+
   function csv() {
-    const linhas = [['Mês', 'Produtora', 'CNPJ', 'Parceiro?', 'Data', 'Início', 'Fim', 'Sala', 'Horas', 'Agendamento', 'Tipo', 'Cliente']]
-    for (const u of usos) linhas.push([nomeMes, u.produtora, u.j.produtora_cnpj || '', u.j.de_parceiro ? 'sim' : 'não', u.comeco.toLocaleDateString('pt-BR'), hora(u.comeco), hora(u.j.fim), salas.find((s) => s.id === u.sala)?.nome || '', u.horas.toFixed(2).replace('.', ','), u.j.titulo, TIPOS_JOB[u.j.tipo] || u.j.tipo, u.j.cliente_parceiro || u.j.clientes?.nome || ''])
+    const linhas = [['Mês', 'Produtora', 'CNPJ', 'Parceiro?', 'Data', 'Início', 'Fim', 'Sala', 'Horas', 'Agendamento', 'Tipo', 'Cliente', 'Valor de referência do agendamento (se fosse cliente comum)']]
+    const jaContado = new Set()
+    for (const u of usos) linhas.push([nomeMes, u.produtora, u.j.produtora_cnpj || '', u.j.de_parceiro ? 'sim' : 'não', u.comeco.toLocaleDateString('pt-BR'), hora(u.comeco), hora(u.j.fim), salas.find((s) => s.id === u.sala)?.nome || '', u.horas.toFixed(2).replace('.', ','), u.j.titulo, TIPOS_JOB[u.j.tipo] || u.j.tipo, u.j.cliente_parceiro || u.j.clientes?.nome || '', u.j.de_parceiro && !jaContado.has(u.j.id) && jaContado.add(u.j.id) ? refJob(u.j).toFixed(2).replace('.', ',') : ''])
     const txt = '﻿' + linhas.map((l) => l.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\n')
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })); a.download = `Uso do estudio ${MESES[mes.getMonth()]} ${mes.getFullYear()}.csv`; a.click()
   }
@@ -100,6 +137,29 @@ export default function UsoEstudio() {
           <Detalhe usos={usos.filter((u) => u.produtora === aberto)} salas={salas} />
         </div>
       )}
+      <section className="card" style={{ overflowX: 'auto' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
+          <div style={{ flex: 1 }}><h2 style={{ marginBottom: 2 }}>🔒 Parcerias · quanto custaria como cliente comum</h2>
+            <div className="sub">Só a gestão vê. Não aparece para o parceiro nem no PDF. Hora de referência: {brl(Number(tarifasCfg.padrao))} (gravação, fundo infinito e demais usos) e {brl(Number(tarifasCfg.ensaio))} (ensaio), contando só o horário do evento.</div></div>
+          <button className="btn sec peq" onClick={mudarTarifas}>Mudar valores da hora</button>
+        </div>
+        {!balanco.length && <div className="vazio" style={{ marginTop: 10 }}>Nenhum agendamento de parceiro em {nomeMes}.</div>}
+        {!!balanco.length && <table className="tabela" style={{ marginTop: 10 }}>
+          <thead><tr><th>Parceiro</th><th style={{ textAlign: 'right' }}>Horas</th><th style={{ textAlign: 'right' }}>Se fosse cliente</th><th style={{ textAlign: 'right' }}>Parceria (fixo/mês)</th><th style={{ textAlign: 'right' }}>Taxas de equipamento</th><th style={{ textAlign: 'right' }}>Desconto concedido</th></tr></thead>
+          <tbody>{balanco.map((b) => (
+            <tr key={b.pid}>
+              <td><b>{b.nome}</b><div className="sub">{b.js.length} agendamento(s) · {[...new Set(b.js.map((j) => TIPOS_JOB[j.tipo] || j.tipo))].join(', ')}</div></td>
+              <td style={{ textAlign: 'right' }}>{fmtH(b.horas)}</td>
+              <td style={{ textAlign: 'right', fontWeight: 700 }}>{brl(b.referencia)}</td>
+              <td style={{ textAlign: 'right' }}><button className="link-btn" onClick={() => mudarMensal(b)} title="Mudar o valor fixo da parceria">{b.mensal ? brl(b.mensal) : 'definir'}</button></td>
+              <td style={{ textAlign: 'right' }}>{brl(b.taxa)}</td>
+              <td style={{ textAlign: 'right' }}><b style={{ color: b.desconto > 0 ? 'var(--green-ink)' : 'var(--ink)' }}>{brl(Math.max(0, b.desconto))}</b>{b.referencia > 0 && <div className="sub">{Math.round(Math.max(0, b.desconto) / b.referencia * 100)}% do valor</div>}</td>
+            </tr>
+          ))}</tbody>
+        </table>}
+        {!!balanco.length && <div className="sub" style={{ marginTop: 8 }}>Desconto concedido = valor como cliente comum − valor fixo da parceria. As taxas de equipamento aparecem à parte porque são cobradas além do fixo. Toque no valor fixo para mudar.</div>}
+      </section>
+
       <div className="sub">Conta cada sala usada pelo agendamento (salas extras também). {comMontagem ? 'Inclui o tempo de montagem antes do evento.' : 'Considera só do início ao fim do evento.'} Pré-reservas ainda não aprovadas, cancelados e compromissos pessoais ficam de fora.</div>
 
       {/* versão para o PDF */}
