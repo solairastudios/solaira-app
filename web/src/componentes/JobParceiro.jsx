@@ -81,7 +81,7 @@ export default function JobParceiro({ job, espacos, onFechar }) {
         <label className="campo" style={{ marginTop: 12 }}>Observações<textarea value={f.observacoes} onChange={muda('observacoes')} placeholder="O que vai precisar, quem vem, dúvidas…" /></label>
         {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>{erro}</div>}
         <div className="acoes">
-          {!novo && <button type="button" className="btn sec" style={{ marginRight: 'auto', color: '#FF9C94' }} onClick={cancelar}>Cancelar agendamento</button>}
+          {!novo && <button type="button" className="btn sec" style={{ marginRight: 'auto', color: 'var(--red-ink)' }} onClick={cancelar}>Cancelar agendamento</button>}
           <button type="button" className="btn sec" onClick={() => onFechar(false)}>Fechar</button>
           <button className="btn" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar'}</button>
         </div>

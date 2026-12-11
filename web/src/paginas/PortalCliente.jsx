@@ -3,6 +3,7 @@ import { useDados } from '../dados'
 import { useSessao } from '../sessao'
 import { iniciais } from '../util'
 import Campanhas from '../componentes/Portal'
+import BotaoTema from '../componentes/Tema'
 
 // Tela inteira do cliente: só o que é dele, sem o menu interno do Hub
 export default function PortalCliente() {
@@ -20,6 +21,7 @@ export default function PortalCliente() {
         <div className="pt-marca"><i>S</i><div><b>Solaira Studios</b><span>Portal do cliente</span></div></div>
         <div className="pt-usuario">
           <span className="pt-nome">{perfil?.nome}</span>
+          <BotaoTema />
           <button className="btn sec peq" onClick={sair}>Sair</button>
         </div>
       </header>

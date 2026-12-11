@@ -173,9 +173,9 @@ export default function Inicio() {
 
       <div className="kpis">
         {tile('Cartões em uso', <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '6px 0' }}>{emUso.length ? emUso.map((c) => <span key={c.numero} className={'pill ' + (c.status === 'sem_backup' ? 'p-red' : c.status === 'em_uso' ? 'p-amb' : 'p-blu')}>{c.numero}</span>) : <b>0</b>}</div>, emUso.some((c) => c.status === 'sem_backup') ? 'vermelho = não formatar' : 'nenhum sem backup')}
-        {tile('Equipamentos fora', fora.length, fora.length ? [...new Set(fora.map((f) => f.fora_destino).filter(Boolean))].join(' · ') || 'fora do estúdio' : 'tudo no estúdio', fora.length ? '#FDB462' : undefined)}
-        {tile('Tarefas atrasadas', atrasadas.length, atrasadas.length ? atrasadas[0].titulo : 'tudo em dia', atrasadas.length ? '#FF9C94' : undefined)}
-        {gestao ? tile('Orçamentos esperando', orcs.length, orcs.length ? `mais antigo há ${Math.floor((Date.now() - new Date(orcs[0].pedido_em)) / 3600000)} h` : 'nenhum esperando', orcs.length ? '#FF9C94' : undefined)
+        {tile('Equipamentos fora', fora.length, fora.length ? [...new Set(fora.map((f) => f.fora_destino).filter(Boolean))].join(' · ') || 'fora do estúdio' : 'tudo no estúdio', fora.length ? 'var(--amber-ink)' : undefined)}
+        {tile('Tarefas atrasadas', atrasadas.length, atrasadas.length ? atrasadas[0].titulo : 'tudo em dia', atrasadas.length ? 'var(--red-ink)' : undefined)}
+        {gestao ? tile('Orçamentos esperando', orcs.length, orcs.length ? `mais antigo há ${Math.floor((Date.now() - new Date(orcs[0].pedido_em)) / 3600000)} h` : 'nenhum esperando', orcs.length ? 'var(--red-ink)' : undefined)
           : tile('Jobs nos próximos dias', trabalho.length, 'sem contar pessoais')}
       </div>
 

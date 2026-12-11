@@ -236,7 +236,7 @@ export default function TarefaModal({ id: idInicial, onFechar }) {
               </div>
             ) : (
               <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-                {gestao && <button className="btn sec" style={{ color: '#FF9C94' }} onClick={() => setDevolver({ motivo: '', quem: t.responsavel_id || '', prazo: paraInput(new Date(Date.now() + 86400000)) })}>↩ Devolver para refazer</button>}
+                {gestao && <button className="btn sec" style={{ color: 'var(--red-ink)' }} onClick={() => setDevolver({ motivo: '', quem: t.responsavel_id || '', prazo: paraInput(new Date(Date.now() + 86400000)) })}>↩ Devolver para refazer</button>}
                 <button className="btn sec" onClick={reabrir}>Reabrir</button>
               </div>
             )}

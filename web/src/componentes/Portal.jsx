@@ -24,7 +24,7 @@ export default function Campanhas({ clienteId, modo, somenteLeitura }) {
   const equipe = modo === 'equipe'
   const campanhas = useDados(() => supabase.from('cliente_campanhas').select('*').eq('cliente_id', clienteId).order('mes', { ascending: false, nullsFirst: false }).order('criado_em', { ascending: false }), ['cliente_campanhas'], [clienteId]).dados
   const cardsTodos = useDados(() => supabase.from('cliente_cards').select('*, cliente_card_notas(count)').eq('cliente_id', clienteId).order('criado_em'), ['cliente_cards', 'cliente_card_notas'], [clienteId]).dados
-  const cli = (useDados(() => supabase.from('clientes').select('id,marcas').eq('id', clienteId), ['clientes'], [clienteId]).dados || [])[0]
+  const cli = (useDados(() => supabase.from('clientes').select('id,marcas,fundo_quadro').eq('id', clienteId), ['clientes'], [clienteId]).dados || [])[0]
   const marcas = cli?.marcas || []
   const [marca, setMarca] = useState('')
   const [sel, setSel] = useState(null)
@@ -65,7 +65,7 @@ export default function Campanhas({ clienteId, modo, somenteLeitura }) {
             {marcas.map((m) => <button key={m} className={marca === m ? 'on' : ''} onClick={() => setMarca(m)}>{m} <small>{daCampanha.filter((c) => c.marca === m).length}</small></button>)}
           </div>
         )}
-        <Quadro cards={cards} campanha={atual} clienteId={clienteId} modo={modo} somenteLeitura={somenteLeitura} marcas={marcas} />
+        <Quadro cards={cards} campanha={atual} clienteId={clienteId} modo={modo} somenteLeitura={somenteLeitura} marcas={marcas} fundo={cli?.fundo_quadro} />
       </>}
       {editando && <CampanhaModal campanha={editando} clienteId={clienteId} onFechar={(novoId) => { setEditando(null); if (novoId) setSel(novoId) }} />}
     </div>
@@ -144,12 +144,32 @@ function Resumo({ cards }) {
   )
 }
 
-/* ───────────── Quadro (kanban) ───────────── */
-function Quadro({ cards, campanha, clienteId, modo, somenteLeitura, marcas = [] }) {
+/* ───────────── Quadro estilo Trello ───────────── */
+export const FUNDOS = {
+  azul: ['Azul', 'linear-gradient(135deg, #0C66E4 0%, #0055CC 45%, #09326C 100%)'],
+  roxo: ['Roxo e rosa', 'linear-gradient(135deg, #6E5DC6 0%, #A54CBF 50%, #E774BB 100%)'],
+  sol: ['Pôr do sol', 'linear-gradient(160deg, #F5A75C 0%, #E56910 40%, #7A2E0E 100%)'],
+  verde: ['Verde', 'linear-gradient(135deg, #1F845A 0%, #216E4E 50%, #164B35 100%)'],
+  noite: ['Noite', 'linear-gradient(135deg, #1D2125 0%, #22272B 60%, #2C333A 100%)'],
+}
+const CORES_ETQ = ['#4BCE97', '#F5CD47', '#FEA362', '#F87168', '#9F8FEF', '#579DFF', '#6CC3E0', '#94C748', '#E774BB']
+export const corEtiqueta = (t) => CORES_ETQ[[...(t || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % CORES_ETQ.length]
+export const ETIQUETAS_SUGERIDAS = ['Reels', 'Institucional', 'Fotos', 'Stories', 'TV', 'YouTube', 'Bastidores', 'Urgente']
+export function usePessoas() {
+  return useDados(() => supabase.rpc('pessoas_portal'), []).dados || []
+}
+function Avatar({ p, t = 28 }) {
+  if (!p) return null
+  return <span className="tr-av" title={p.nome} style={{ width: t, height: t, background: p.cor || '#579DFF', fontSize: t * 0.4 }}>{(p.nome || '?').split(' ').slice(0, 2).map((x) => x[0]).join('').toUpperCase()}</span>
+}
+
+function Quadro({ cards, campanha, clienteId, modo, somenteLeitura, marcas = [], fundo = 'azul' }) {
   const equipe = modo === 'equipe' && !somenteLeitura
+  const pessoas = usePessoas()
   const [aberto, setAberto] = useState(null)
   const [arrastando, setArrastando] = useState(null)
   const [sobre, setSobre] = useState(null)
+  const envolvidos = pessoas.filter((p) => cards.some((c) => (c.responsaveis || []).includes(p.id)))
 
   async function mover(card, coluna) {
     if (!equipe || card.coluna === coluna) return
@@ -160,64 +180,75 @@ function Quadro({ cards, campanha, clienteId, modo, somenteLeitura, marcas = [] 
 
   return (
     <>
-      <div className="qd-quadro">
-        {COLUNAS.map((col) => {
-          const lista = cards.filter((c) => c.coluna === col.k)
-          const podeNovo = (equipe) || (modo === 'cliente' && !somenteLeitura && col.k === 'ideia')
-          return (
-            <div key={col.k} className={'qd-col ' + (sobre === col.k ? 'sobre' : '')}
-              onDragOver={(e) => { if (equipe) { e.preventDefault(); setSobre(col.k) } }}
-              onDragLeave={() => setSobre(null)}
-              onDrop={(e) => { e.preventDefault(); setSobre(null); if (arrastando) mover(arrastando, col.k); setArrastando(null) }}>
-              <div className="qd-col-topo" style={{ '--cor': col.cor }}>
-                <i />
-                <b>{col.nome}</b>
-                <span className="qd-conta">{lista.length}</span>
+      <div className="tr-quadro" style={{ background: (FUNDOS[fundo] || FUNDOS.azul)[1] }}>
+        <div className="tr-barra">
+          <b className="tr-titulo">{campanha.titulo}</b>
+          <span className="tr-chip">{modo === 'cliente' ? '🔒 Só você e a Solaira' : campanha.visivel_cliente ? '👁 Visível ao cliente' : '🙈 Oculta do cliente'}</span>
+          <span style={{ flex: 1 }} />
+          {!!envolvidos.length && <div className="tr-avs">{envolvidos.slice(0, 6).map((p) => <Avatar key={p.id} p={p} t={30} />)}{envolvidos.length > 6 && <span className="tr-av mais">+{envolvidos.length - 6}</span>}</div>}
+        </div>
+        <div className="tr-colunas">
+          {COLUNAS.map((col) => {
+            const lista = cards.filter((c) => c.coluna === col.k)
+            const podeNovo = equipe || (modo === 'cliente' && !somenteLeitura && col.k === 'ideia')
+            return (
+              <div key={col.k} className={'tr-col ' + (sobre === col.k ? 'sobre' : '')}
+                onDragOver={(e) => { if (equipe) { e.preventDefault(); setSobre(col.k) } }}
+                onDragLeave={() => setSobre(null)}
+                onDrop={(e) => { e.preventDefault(); setSobre(null); if (arrastando) mover(arrastando, col.k); setArrastando(null) }}>
+                <div className="tr-col-topo"><b>{col.nome}</b><span>{lista.length}</span></div>
+                {col.k === 'aprovacao' && modo === 'cliente' && !!lista.length && <div className="tr-col-aviso">Precisa do seu retorno</div>}
+                <div className="tr-lista">
+                  {lista.map((c) => (
+                    <Cartao key={c.id} c={c} equipe={equipe} modo={modo} pessoas={pessoas} onAbrir={() => setAberto(c)}
+                      onDragStart={() => setArrastando(c)} onDragEnd={() => { setArrastando(null); setSobre(null) }} />
+                  ))}
+                </div>
+                {podeNovo && <button className="tr-novo" onClick={() => setAberto({ _novo: true, coluna: col.k, campanha_id: campanha.id, cliente_id: clienteId })}>+ {col.k === 'ideia' && modo === 'cliente' ? 'Sugerir uma ideia' : 'Adicionar um cartão'}</button>}
               </div>
-              <div className="qd-dica">{col.k === 'aprovacao' && modo === 'cliente' ? 'Precisa do seu retorno' : col.dica}</div>
-              <div className="qd-lista">
-                {lista.map((c) => (
-                  <Cartao key={c.id} c={c} equipe={equipe} modo={modo} onAbrir={() => setAberto(c)}
-                    onDragStart={() => setArrastando(c)} onDragEnd={() => { setArrastando(null); setSobre(null) }} />
-                ))}
-                {!lista.length && <div className="qd-vazio">{col.k === 'ideia' && modo === 'cliente' ? 'Tem uma ideia? Adicione abaixo.' : 'Nada por aqui'}</div>}
-              </div>
-              {podeNovo && <button className="qd-novo" onClick={() => setAberto({ _novo: true, coluna: col.k, campanha_id: campanha.id, cliente_id: clienteId })}>+ {col.k === 'ideia' && modo === 'cliente' ? 'Sugerir ideia' : 'Adicionar'}</button>}
-            </div>
-          )
-        })}
+            )
+          })}
+        </div>
       </div>
-      {aberto && <CartaoModal card={aberto} modo={modo} somenteLeitura={somenteLeitura} marcas={marcas} onFechar={() => setAberto(null)} />}
+      {aberto && <CartaoModal card={aberto} modo={modo} somenteLeitura={somenteLeitura} marcas={marcas} pessoas={pessoas} onFechar={() => setAberto(null)} />}
     </>
   )
 }
 
-function Cartao({ c, equipe, modo, onAbrir, onDragStart, onDragEnd }) {
-  const atrasado = c.entrega_prevista && c.coluna !== 'entregue' && c.entrega_prevista < hojeISO()
+function Cartao({ c, equipe, modo, pessoas, onAbrir, onDragStart, onDragEnd }) {
+  const hoje = hojeISO()
+  const atrasado = c.entrega_prevista && c.coluna !== 'entregue' && c.entrega_prevista < hoje
+  const logo = c.entrega_prevista && !atrasado && c.coluna !== 'entregue' && (new Date(c.entrega_prevista + 'T12:00') - new Date()) < 2 * 86400000
   const notas = c.cliente_card_notas?.[0]?.count || 0
+  const ck = Array.isArray(c.checklist) ? c.checklist : []
+  const feitos = ck.filter((i) => i.feito).length
+  const etqs = [...(c.marca ? [c.marca] : []), ...(c.etiquetas || [])]
+  const resp = pessoas.filter((p) => (c.responsaveis || []).includes(p.id))
   return (
-    <div className={'qd-card ' + (c.coluna === 'aprovacao' && modo === 'cliente' ? 'atencao' : '')} draggable={equipe} onDragStart={onDragStart} onDragEnd={onDragEnd}
+    <div className={'tr-card ' + (c.coluna === 'aprovacao' && modo === 'cliente' ? 'atencao' : '')} draggable={equipe} onDragStart={onDragStart} onDragEnd={onDragEnd}
       onClick={onAbrir} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') onAbrir() }}>
-      {c.marca && <div className="qd-marca">{c.marca}</div>}
-      <div className="qd-titulo">{c.titulo}</div>
-      {c.descricao && <div className="qd-desc">{c.descricao}</div>}
-      <div className="qd-chips">
-        {c.origem === 'cliente' && <span className="pill p-blu">{modo === 'cliente' ? 'Sua ideia' : 'Ideia do cliente'}</span>}
-        {equipe && !c.visivel_cliente && <span className="pill p-gry">🙈 oculto</span>}
-        {c.gravacao_em && c.coluna !== 'entregue' && <span className="pill p-gry">🎬 {dataCurta(c.gravacao_em)} · {hora(c.gravacao_em)}</span>}
-        {c.entrega_prevista && c.coluna !== 'entregue' && <span className={'pill ' + (atrasado ? 'p-red' : 'p-gry')}>📦 {dataCurta(c.entrega_prevista + 'T12:00')}</span>}
-        {c.coluna === 'entregue' && c.entregue_em && <span className="pill p-grn">✓ {dataCurta(c.entregue_em)}</span>}
-        {notas > 0 && <span className="pill p-gry">💬 {notas}</span>}
+      {!!etqs.length && <div className="tr-etqs">{etqs.map((t) => <span key={t} className="tr-etq" style={{ background: corEtiqueta(t) }}>{t}</span>)}</div>}
+      <div className="tr-card-titulo">{c.titulo}</div>
+      <div className="tr-rodape">
+        <div className="tr-badges">
+          {c.origem === 'cliente' && <span className="tr-badge azul">{modo === 'cliente' ? 'Sua ideia' : 'Ideia do cliente'}</span>}
+          {equipe && !c.visivel_cliente && <span className="tr-badge" title="Oculto do cliente">🙈</span>}
+          {c.coluna === 'entregue' && c.entregue_em && <span className="tr-badge verde">🕒 {dataCurta(c.entregue_em)}</span>}
+          {c.entrega_prevista && c.coluna !== 'entregue' && <span className={'tr-badge ' + (atrasado ? 'verm' : logo ? 'amar' : '')} title="Entrega prevista">🕒 {dataCurta(c.entrega_prevista + 'T12:00')}</span>}
+          {c.gravacao_em && c.coluna !== 'entregue' && <span className="tr-badge" title="Gravação">🎬 {dataCurta(c.gravacao_em)}</span>}
+          {c.descricao && <span className="tr-badge" title="Tem descrição">≡</span>}
+          {notas > 0 && <span className="tr-badge">💬 {notas}</span>}
+          {!!ck.length && <span className={'tr-badge ' + (feitos === ck.length ? 'verde' : '')}>☑ {feitos}/{ck.length}</span>}
+          {c.link && <span className="tr-badge" title="Tem link do material">🔗</span>}
+        </div>
+        {!!resp.length && <div className="tr-avs peq">{resp.map((p) => <Avatar key={p.id} p={p} t={26} />)}</div>}
       </div>
-      {c.link && (c.coluna === 'entregue' || c.coluna === 'aprovacao') && (
-        <a className="qd-link" href={c.link} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>▶ Abrir material</a>
-      )}
     </div>
   )
 }
 
 /* ───────────── Janela do cartão ───────────── */
-function CartaoModal({ card, modo, somenteLeitura, marcas = [], onFechar }) {
+function CartaoModal({ card, modo, somenteLeitura, marcas = [], pessoas = [], onFechar }) {
   const { gestao } = useSessao()
   const equipe = modo === 'equipe' && !somenteLeitura
   const novo = !!card._novo
@@ -225,7 +256,10 @@ function CartaoModal({ card, modo, somenteLeitura, marcas = [], onFechar }) {
     titulo: card.titulo || '', descricao: card.descricao || '', coluna: card.coluna || 'planejado', link: card.link || '',
     entrega_prevista: card.entrega_prevista || '', gravacao_em: card.gravacao_em ? paraInput(card.gravacao_em) : '', gravacao_fim: card.gravacao_fim ? paraInput(card.gravacao_fim) : '',
     visivel_cliente: card.visivel_cliente ?? true, marca: card.marca || '',
+    etiquetas: card.etiquetas || [], responsaveis: card.responsaveis || [], checklist: Array.isArray(card.checklist) ? card.checklist : [],
   })
+  const [novaEtq, setNovaEtq] = useState('')
+  const [novoItem, setNovoItem] = useState('')
   const [erro, setErro] = useState('')
   const [decisao, setDecisao] = useState(null) // 'ajuste' | 'aprovar'
   const [texto, setTexto] = useState('')
@@ -240,6 +274,7 @@ function CartaoModal({ card, modo, somenteLeitura, marcas = [], onFechar }) {
     } else {
       const dados = {
         titulo: f.titulo.trim(), descricao: f.descricao.trim() || null, coluna: f.coluna, link: f.link.trim() || null, visivel_cliente: f.visivel_cliente, marca: f.marca || null,
+        etiquetas: f.etiquetas, responsaveis: f.responsaveis, checklist: f.checklist,
         entrega_prevista: f.entrega_prevista || null,
         gravacao_em: f.gravacao_em ? new Date(f.gravacao_em).toISOString() : null,
         gravacao_fim: f.gravacao_fim ? new Date(f.gravacao_fim).toISOString() : null,
@@ -283,8 +318,14 @@ function CartaoModal({ card, modo, somenteLeitura, marcas = [], onFechar }) {
         </div>
 
         {ro && <>
-          {card.marca && <div className="qd-marca">{card.marca}</div>}
+          {!![card.marca, ...(card.etiquetas || [])].filter(Boolean).length && <div className="tr-etqs">{[card.marca, ...(card.etiquetas || [])].filter(Boolean).map((t) => <span key={t} className="tr-etq grande" style={{ background: corEtiqueta(t) }}>{t}</span>)}</div>}
+          {!!(card.responsaveis || []).length && <div className="tr-resp">{pessoas.filter((p) => card.responsaveis.includes(p.id)).map((p) => <span key={p.id}><Avatar p={p} t={26} /> {p.nome.split(' ')[0]}</span>)}</div>}
           {card.descricao && <div className="pt-texto">{card.descricao}</div>}
+          {Array.isArray(card.checklist) && !!card.checklist.length && <div className="tr-check">
+            <div className="pt-rotulo">Checklist · {card.checklist.filter((i) => i.feito).length}/{card.checklist.length}</div>
+            <div className="tr-check-barra"><i style={{ width: (card.checklist.filter((i) => i.feito).length / card.checklist.length * 100) + '%' }} /></div>
+            {card.checklist.map((i, n) => <div key={n} className={'tr-check-item ' + (i.feito ? 'ok' : '')}>{i.feito ? '☑' : '☐'} {i.texto}</div>)}
+          </div>}
           <div className="qd-chips">
             {card.gravacao_em && <span className="pill p-gry">🎬 Gravação · {quando(card.gravacao_em)}</span>}
             {card.entrega_prevista && card.coluna !== 'entregue' && <span className="pill p-gry">📦 Entrega prevista · {dataCurta(card.entrega_prevista + 'T12:00')}</span>}
@@ -324,6 +365,26 @@ function CartaoModal({ card, modo, somenteLeitura, marcas = [], onFechar }) {
               <label className="campo">Entrega prevista<input type="date" value={f.entrega_prevista} onChange={muda('entrega_prevista')} /></label>
               <label className="campo">Gravação · início<input type="datetime-local" value={f.gravacao_em} onChange={muda('gravacao_em')} /></label>
               <label className="campo">Gravação · fim (opcional)<input type="datetime-local" value={f.gravacao_fim} onChange={muda('gravacao_fim')} /></label>
+              <div className="campo" style={{ gridColumn: '1 / -1' }}>Etiquetas
+                <div className="tr-etqs">
+                  {f.etiquetas.map((t) => <button type="button" key={t} className="tr-etq grande" style={{ background: corEtiqueta(t) }} onClick={() => setF({ ...f, etiquetas: f.etiquetas.filter((x) => x !== t) })} title="Tirar">{t} ×</button>)}
+                  {ETIQUETAS_SUGERIDAS.filter((t) => !f.etiquetas.includes(t)).map((t) => <button type="button" key={t} className="tr-etq-sug" onClick={() => setF({ ...f, etiquetas: [...f.etiquetas, t] })}>+ {t}</button>)}
+                  <input value={novaEtq} onChange={(e) => setNovaEtq(e.target.value)} placeholder="Outra…" style={{ width: 110, minHeight: 30, padding: '4px 8px' }}
+                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); const t = novaEtq.trim(); if (t && !f.etiquetas.includes(t)) setF({ ...f, etiquetas: [...f.etiquetas, t] }); setNovaEtq('') } }} />
+                </div>
+              </div>
+              <div className="campo" style={{ gridColumn: '1 / -1' }}>Responsáveis (aparecem no cartão)
+                <div className="tr-etqs">{pessoas.map((p) => { const on = f.responsaveis.includes(p.id); return <button type="button" key={p.id} className={'tr-pessoa ' + (on ? 'on' : '')} onClick={() => setF({ ...f, responsaveis: on ? f.responsaveis.filter((x) => x !== p.id) : [...f.responsaveis, p.id] })}><Avatar p={p} t={22} /> {p.nome.split(' ')[0]}</button> })}</div>
+              </div>
+              <div className="campo" style={{ gridColumn: '1 / -1' }}>Checklist {!!f.checklist.length && `· ${f.checklist.filter((i) => i.feito).length}/${f.checklist.length}`}
+                {f.checklist.map((i, n) => (
+                  <label key={n} className="tr-check-edit"><input type="checkbox" checked={!!i.feito} onChange={() => setF({ ...f, checklist: f.checklist.map((x, j) => (j === n ? { ...x, feito: !x.feito } : x)) })} />
+                    <span style={{ flex: 1, textDecoration: i.feito ? 'line-through' : 'none' }}>{i.texto}</span>
+                    <button type="button" className="btn sec peq" onClick={() => setF({ ...f, checklist: f.checklist.filter((_, j) => j !== n) })}>×</button></label>
+                ))}
+                <input value={novoItem} onChange={(e) => setNovoItem(e.target.value)} placeholder="+ Item (Enter para adicionar). Ex.: Roteiro aprovado"
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (novoItem.trim()) setF({ ...f, checklist: [...f.checklist, { texto: novoItem.trim(), feito: false }] }); setNovoItem('') } }} />
+              </div>
               <label className="campo" style={{ gridColumn: '1 / -1' }}>Link do material (Drive, YouTube…)<input type="url" value={f.link} onChange={muda('link')} placeholder="https://" /></label>
               <label style={{ gridColumn: '1 / -1', display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}><input type="checkbox" checked={f.visivel_cliente} onChange={(e) => setF({ ...f, visivel_cliente: e.target.checked })} /> Mostrar este cartão ao cliente</label>
               <div className="sub" style={{ gridColumn: '1 / -1' }}>

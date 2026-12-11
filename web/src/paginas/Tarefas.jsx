@@ -52,7 +52,7 @@ export default function Tarefas() {
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12, alignItems: 'center' }}>
           <span className="sub" style={{ marginRight: 4 }}>Ver:</span>
           <button className={'btn peq ' + (quem === '' ? '' : 'sec')} onClick={() => setQuem('')}>Todos</button>
-          {porPessoa.map((p) => <button key={p.id} className={'btn peq ' + (quem === p.id ? '' : 'sec')} onClick={() => setQuem(p.id)}>{p.nome.split(' ')[0]} <span style={{ opacity: .6 }}>{p.n}</span>{p.atr ? <span style={{ color: '#FF9C94', marginLeft: 4 }}>· {p.atr} atras.</span> : ''}</button>)}
+          {porPessoa.map((p) => <button key={p.id} className={'btn peq ' + (quem === p.id ? '' : 'sec')} onClick={() => setQuem(p.id)}>{p.nome.split(' ')[0]} <span style={{ opacity: .6 }}>{p.n}</span>{p.atr ? <span style={{ color: 'var(--red-ink)', marginLeft: 4 }}>· {p.atr} atras.</span> : ''}</button>)}
           {!!semDono && <button className={'btn peq ' + (quem === 'sem' ? '' : 'sec')} onClick={() => setQuem('sem')}>Sem responsável <span style={{ opacity: .6 }}>{semDono}</span></button>}
           <button className={'btn peq ' + (quem === 'delegadas' ? '' : 'sec')} onClick={() => setQuem('delegadas')}>Delegadas por mim</button>
           <select value={porPessoa.some((p) => p.id === quem) || ['', 'sem', 'delegadas'].includes(quem) ? '' : quem} onChange={(e) => setQuem(e.target.value)} aria-label="Outra pessoa" className="delegar"><option value="">outra pessoa…</option>{todas.filter((p) => !porPessoa.some((x) => x.id === p.id)).map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select>

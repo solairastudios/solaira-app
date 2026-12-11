@@ -7,8 +7,8 @@ import { dataCurta, hora } from '../util'
 import { useBase } from './Agenda'
 
 const ST_CARTAO = {
-  livre: { txt: 'livre', bg: 'rgba(18,183,106,.14)', cor: '#5FD3A8' },
-  em_uso: { txt: 'em uso', bg: 'rgba(247,144,9,.16)', cor: '#FDB462' },
+  livre: { txt: 'livre', bg: 'rgba(18,183,106,.14)', cor: 'var(--green-ink)' },
+  em_uso: { txt: 'em uso', bg: 'rgba(247,144,9,.16)', cor: 'var(--amber-ink)' },
   sem_backup: { txt: 'sem backup', bg: '#D92D20', cor: '#fff' },
   backup_conferido: { txt: 'liberar', bg: 'rgba(76,125,240,.18)', cor: '#9DB8FF' },
 }

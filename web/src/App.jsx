@@ -20,6 +20,7 @@ import Resumo from './paginas/Resumo'
 import Busca from './componentes/Busca'
 import { BotaoCampo } from './componentes/Campo'
 import Online from './componentes/Online'
+import BotaoTema from './componentes/Tema'
 import Equipamentos from './paginas/Equipamentos'
 import PosProducao from './paginas/PosProducao'
 import ClientePagina from './paginas/ClientePagina'
@@ -66,6 +67,7 @@ function Layout({ children }) {
             <b style={{ fontSize: 13 }}>{perfil?.nome}</b>
             <div className="sub" style={{ fontSize: 11.5 }}>{perfil?.funcao || PAPEL[perfil?.papel]}</div>
           </div>
+          <BotaoTema />
           <button className="btn sec peq" onClick={sair}>Sair</button>
         </div>
       </aside>

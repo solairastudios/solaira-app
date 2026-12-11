@@ -106,7 +106,7 @@ function EquipModal({ e, espacos, onFechar }) {
         {f.propriedade !== 'Solaira Studios' && <div className="sub">Equipamento de terceiro: só sai do estúdio com combinação com o dono.</div>}
         {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8 }}>{erro}</div>}
         <div className="acoes">
-          {e.id && <button type="button" className="btn sec" style={{ marginRight: 'auto', color: '#FF9C94' }} onClick={apagar}>Apagar</button>}
+          {e.id && <button type="button" className="btn sec" style={{ marginRight: 'auto', color: 'var(--red-ink)' }} onClick={apagar}>Apagar</button>}
           <button type="button" className="btn sec" onClick={onFechar}>Fechar</button><button className="btn">Salvar</button>
         </div>
       </form>

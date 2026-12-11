@@ -84,7 +84,7 @@ export default function Orcamentos() {
                   <td><b>{o.numero}</b></td>
                   <td><b>{o.clientes?.nome || '—'}</b><div className="sub">{o.projeto}</div></td>
                   <td className="sub">{o.categoria || '—'}</td>
-                  <td><span className={'pill ' + (STATUS[o.status] || STATUS.pedido)[1]}>{(STATUS[o.status] || STATUS.pedido)[0]}</span>{o.ajuda_status === 'pedida' && <div><span className="pill" style={{ background: '#7C5CFF', color: '#fff', marginTop: 4 }}>precisa da gestão</span></div>}{o.status === 'recusado' && o.motivo_perda && <div className="sub">{o.motivo_perda}</div>}{['pedido', 'montando'].includes(o.status) && <div className="sub" style={{ color: '#FF9C94' }}>há {horasAtras(o.pedido_em)} h</div>}</td>
+                  <td><span className={'pill ' + (STATUS[o.status] || STATUS.pedido)[1]}>{(STATUS[o.status] || STATUS.pedido)[0]}</span>{o.ajuda_status === 'pedida' && <div><span className="pill" style={{ background: '#7C5CFF', color: '#fff', marginTop: 4 }}>precisa da gestão</span></div>}{o.status === 'recusado' && o.motivo_perda && <div className="sub">{o.motivo_perda}</div>}{['pedido', 'montando'].includes(o.status) && <div className="sub" style={{ color: 'var(--red-ink)' }}>há {horasAtras(o.pedido_em)} h</div>}</td>
                   <td className="sub">{o.evento_dia ? dataBR(o.evento_dia) : o.data_a_definir ? 'a definir' : '—'}{o.evento_cidade ? ' · ' + o.evento_cidade : ''}</td>
                   <td style={{ textAlign: 'right', fontWeight: 700 }}>{brl(total(o))}</td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
@@ -371,7 +371,7 @@ function Editor({ orc, onFechar }) {
         </div>
 
         <div className="campo">Serviços e valores
-          {!itens.length && <div style={{ display: 'block', padding: '10px 12px', lineHeight: 1.45, borderRadius: 10, background: 'rgba(247,144,9,.12)', border: '1px solid rgba(247,144,9,.5)', color: '#FDB462', fontSize: 13.5, fontWeight: 500 }}>Ainda sem valor. Toque em <b>+ Serviço com valor</b>, escreva o serviço (ex.: "Gravação audiovisual") e o valor. Depois toque em <b>Visualizar</b> para gerar o PDF.</div>}
+          {!itens.length && <div style={{ display: 'block', padding: '10px 12px', lineHeight: 1.45, borderRadius: 10, background: 'rgba(247,144,9,.12)', border: '1px solid rgba(247,144,9,.5)', color: 'var(--amber-ink)', fontSize: 13.5, fontWeight: 500 }}>Ainda sem valor. Toque em <b>+ Serviço com valor</b>, escreva o serviço (ex.: "Gravação audiovisual") e o valor. Depois toque em <b>Visualizar</b> para gerar o PDF.</div>}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             <button type="button" className={'btn peq ' + (itens.length ? 'sec' : '')} onClick={() => addItem()}>+ Serviço com valor</button>
             {servicos.map((s) => <button key={s.id} type="button" className="btn sec peq" onClick={() => addItem(s)}>+ {s.nome}</button>)}

@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { useSessao } from '../sessao'
-import Campanhas from '../componentes/Portal'
+import Campanhas, { FUNDOS } from '../componentes/Portal'
 import { ClienteModal } from './Clientes'
 
 const SITE = 'https://app.solairastudios.com'
@@ -155,6 +155,12 @@ function Identidade({ cliente }) {
       <div className="qd-add">
         <input aria-label="Marcas" placeholder="Marcas, separadas por vírgula (ex.: Choque Elétrico, Choque Premium)" value={marcas} onChange={(e) => setMarcas(e.target.value)} />
         <button className="btn sec peq" onClick={salvarMarcas}>Salvar marcas</button>
+      </div>
+      <div className="pt-rotulo" style={{ marginTop: 16 }}>Fundo do quadro</div>
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 8 }}>
+        {Object.entries(FUNDOS).map(([k, [nome, bg]]) => (
+          <button key={k} className={'tr-fundo-op ' + ((cliente.fundo_quadro || 'azul') === k ? 'on' : '')} style={{ background: bg }} onClick={() => supabase.from('clientes').update({ fundo_quadro: k }).eq('id', cliente.id)}>{nome}</button>
+        ))}
       </div>
       {msg && <div className="sub" style={{ marginTop: 8 }}>{msg}</div>}
     </section>
