@@ -4,7 +4,7 @@ import { gerarRotinas } from '../dados'
 import { paraInput, TIPOS_JOB } from '../util'
 import { useSessao } from '../sessao'
 import Checklist from './Checklist'
-import { UltimasAlteracoes } from './Historico'
+import { UltimasAlteracoes, CarimboAgendamento } from './Historico'
 import { gerarLinhas } from './linhas'
 
 export const APOIO = { camarim: 'Camarim pronto', cafe: 'Café', coffee_break: 'Coffee break', agua: 'Água', recepcao: 'Recepção do cliente' }
@@ -251,6 +251,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     <div className="modal-fundo" onClick={() => onFechar(false)}>
       <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={salvar}>
         <h2>{novo ? 'Novo agendamento' : 'Editar agendamento'}</h2>
+        {!novo && <CarimboAgendamento job={job} />}
         {aguardando && <div className="alerta" style={{ background: '#B54708' }}><span className="tag" style={{ color: '#B54708' }}>AGUARDANDO APROVAÇÃO</span><b style={{ flex: 1 }}>{(job.salas_extras || []).length ? 'Pré-reserva usando mais de uma sala' : 'Uso do estúdio inteiro'}{job.reuniao_em ? ` · reunião ${new Date(job.reuniao_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}</b>
           {(job.espaco_id && espacos.find((e) => e.id === job.espaco_id)?.nome?.startsWith('Estúdio inteiro') ? admin : gestao) && <><button type="button" className="btn peq" onClick={() => decidir(true)}>Aprovar</button><button type="button" className="btn sec peq" onClick={() => decidir(false)}>Recusar</button></>}</div>}
         <div className="form">

@@ -337,3 +337,5 @@ button.porta { font: inherit; color: inherit; text-align: left; cursor: pointer;
 @media (max-width: 700px) { .bk-abas { grid-template-columns: 1fr 1fr; } .bk-aba.principal { grid-column: 1 / -1; } }
 .tabela tr.linha-clicavel { cursor: pointer; }
 .tabela tr.linha-clicavel:hover td { background: rgba(255,255,255,.04); }
+.carimbo { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 12.5px; color: var(--muted2); }
+.carimbo .link-btn { font-size: 12.5px; margin-left: 4px; }
