@@ -550,3 +550,4 @@ html[data-tema="claro"] { --tr-col: #F1F2F4; --tr-col-sobre: #E2E6EC; --tr-card:
 .estudio3 > b { font-size: 14px; }
 .seg-linha { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
 .aviso-controle { font-size: 13px; padding: 9px 12px; border-radius: 10px; border: 1px dashed var(--line); color: var(--muted2); background: var(--soft); }
+.aviso-taxa { margin-top: 10px; font-size: 13px; color: var(--muted2); padding: 8px 12px; border-left: 3px solid var(--amber-ink); background: var(--soft); border-radius: 8px; }
