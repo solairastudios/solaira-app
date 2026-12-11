@@ -1,4 +1,4 @@
-// Ícones do Solaira Hub (traço 1.6, grade 24)
+// Ícones do Solaira App (traço 1.6, grade 24)
 export function Lupa({ tamanho = 20, ...p }) {
   return <svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true" {...p}><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.3 15.3l5.2 5.2" /></svg>
 }

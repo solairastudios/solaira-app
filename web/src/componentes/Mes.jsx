@@ -21,7 +21,7 @@ export default function Mes({ inicio, mes, jobs = [], espacos = [], onJob, onNov
               {doDia.slice(0, 3).map((j) => {
                 const pes = j.meu === false || j.tipo === 'pessoal' || espacos.find((e) => e.id === j.espaco_id)?.tipo === 'pessoal'
                 return <button type="button" key={j.id} className={'mes-ev' + (pes ? ' pes' : '')} style={pes ? undefined : { '--c': corDe(j.espaco_id), borderLeftColor: corDe(j.espaco_id) }} onClick={() => onJob?.(j)} title={`${hora(j.inicio)} · ${j.titulo}`}>
-                  <span className="mes-h">{hora(j.inicio)}</span> {j.titulo}
+                  <span className="mes-h">{hora(j.inicio)}</span> {j.de_parceiro && !pes ? '🤝 ' : ''}{j.titulo}
                 </button>
               })}
               {doDia.length > 3 && <button type="button" className="mes-mais" onClick={() => onDia?.(d)}>+{doDia.length - 3} mais</button>}

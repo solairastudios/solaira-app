@@ -23,7 +23,7 @@ function ligar(perfil) {
   })
 }
 export function useOnline() {
-  const { perfil } = useSessao()
+  const { perfilReal: perfil } = useSessao()
   const [online, setOnline] = useState(estado)
   useEffect(() => {
     if (!perfil) return

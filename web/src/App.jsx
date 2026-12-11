@@ -14,6 +14,8 @@ import Orcamentos from './paginas/Orcamentos'
 import Financeiro from './paginas/Financeiro'
 import Fornecedores from './paginas/Fornecedores'
 import Faturas from './paginas/Faturas'
+import UsoEstudio from './paginas/UsoEstudio'
+import EmpresaParceiro from './paginas/EmpresaParceiro'
 import Parceiro from './paginas/Parceiro'
 import HistoricoPagina from './paginas/HistoricoPagina'
 import Resumo from './paginas/Resumo'
@@ -28,13 +30,24 @@ import PortalCliente from './paginas/PortalCliente'
 
 const PAPEL = { admin: 'Administrador', financeiro: 'Gestão', equipe: 'Equipe', telao: 'Telão', parceiro: 'Parceiro', cliente: 'Cliente' }
 
+function FaixaSimulacao() {
+  const { simulando, pararSimulacao } = useSessao()
+  if (!simulando) return null
+  return (
+    <div className="faixa-simulacao">
+      <span>👁 Vendo como <b>{simulando.nome}</b> · {PAPEL[simulando.papel] || simulando.papel}. É só uma simulação: nada que você fizer aqui é salvo.</span>
+      <button className="btn peq" onClick={pararSimulacao}>Voltar para mim</button>
+    </div>
+  )
+}
+
 function Layout({ children }) {
   const { perfil, admin, gestao, parceiro, sair } = useSessao()
-  const verClientes = !parceiro && perfil?.papel !== 'telao'
   return (
     <div className="app">
       <aside className="lado">
-        <div className="marca"><i>S</i><div><b>Solaira Hub</b><div className="sub">Solaira Studios</div></div></div>
+        <div className="marca"><i>S</i><div style={{ flex: 1, minWidth: 0 }}><b>Solaira App</b><div className="sub">Solaira Studios</div></div><BotaoTema /></div>
+        <div className="tema-movel"><BotaoTema /></div>
         <div className="atalhos"><Busca />{!parceiro && <BotaoCampo lateral />}</div>
         {parceiro ? <>
           <NavLink className="nav" to="/agendamentos">Agendamentos</NavLink>
@@ -48,13 +61,14 @@ function Layout({ children }) {
         <NavLink className="nav" to="/backups">Backups e cartões</NavLink>
         <NavLink className="nav" to="/equipamentos">Equipamentos</NavLink>
         <NavLink className="nav" to="/resumo">Resumo do mês</NavLink>
-        {verClientes && <NavLink className="nav" to="/clientes">Clientes</NavLink>}
         </>}
         {gestao && <>
           <div className="secao">GESTÃO</div>
+          <NavLink className="nav" to="/clientes">Clientes</NavLink>
           <NavLink className="nav" to="/orcamentos">Orçamentos</NavLink>
           <NavLink className="nav" to="/financeiro">Financeiro</NavLink>
           <NavLink className="nav" to="/fornecedores">Fornecedores</NavLink>
+          <NavLink className="nav" to="/uso">Uso do estúdio</NavLink>
           <NavLink className="nav" to="/faturas">Faturas de parceiros</NavLink>
           <NavLink className="nav" to="/historico">Histórico</NavLink>
           <NavLink className="nav" to="/telao">Modo telão</NavLink>
@@ -65,9 +79,8 @@ function Layout({ children }) {
           <span className="av" style={{ background: perfil?.cor || 'var(--ink)' }}>{iniciais(perfil?.nome)}</span>
           <div style={{ flex: 1, minWidth: 0 }}>
             <b style={{ fontSize: 13 }}>{perfil?.nome}</b>
-            <div className="sub" style={{ fontSize: 11.5 }}>{perfil?.funcao || PAPEL[perfil?.papel]}</div>
+            <div className="sub" style={{ fontSize: 11.5 }}>{parceiro ? (perfil?.empresa || 'Parceiro') : (perfil?.funcao || PAPEL[perfil?.papel])}</div>
           </div>
-          <BotaoTema />
           <button className="btn sec peq" onClick={sair}>Sair</button>
         </div>
       </aside>
@@ -79,16 +92,25 @@ function Layout({ children }) {
 }
 
 export default function App() {
-  const { sessao, carregando, equipe, admin, gestao, parceiro, cliente, perfil } = useSessao()
-  const verClientes = equipe && perfil?.papel !== 'telao'
+  const { sessao, carregando, equipe, admin, gestao, parceiro, cliente, simulando, perfil, parceriaAte, sair } = useSessao()
+  const verClientes = gestao
 
   if (carregando) return <div className="centro"><div className="sub">Carregando…</div></div>
   if (!sessao) return <Login />
-  if (cliente) return <PortalCliente />
-  if (!equipe && !parceiro) return <Pendente />
+  if (cliente) return <><FaixaSimulacao /><PortalCliente /></>
+  if (!equipe && !parceiro) return simulando ? <><FaixaSimulacao /><div className="centro"><div className="sub">{simulando.nome} ainda está como “Pendente” e não vê nada do sistema.</div></div></> : <Pendente />
 
+  if (parceiro && !simulando && !(perfil?.empresa || '').trim()) return <EmpresaParceiro />
+  if (parceiro && !simulando && parceriaAte && new Date().toISOString().slice(0, 10) > parceriaAte) return (
+    <div className="centro" style={{ padding: 16 }}><div className="card" style={{ width: 'min(480px, 100%)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <h1 style={{ margin: 0, fontSize: 22 }}>Parceria encerrada</h1>
+      <div className="sub">A parceria de utilização do espaço da Solaira Audiovisual com {perfil?.empresa || 'a sua produtora'} terminou em {new Date(parceriaAte + 'T12:00').toLocaleDateString('pt-BR')}. Para conversar sobre uma nova parceria, fale com a Solaira.</div>
+      <div className="acoes"><button className="btn sec" onClick={sair}>Sair</button></div>
+    </div></div>
+  )
   if (parceiro) return (
     <Layout>
+      <FaixaSimulacao />
       <Routes>
         <Route path="/agendamentos" element={<Agenda />} />
         <Route path="/equipamentos" element={<Equipamentos />} />
@@ -103,6 +125,7 @@ export default function App() {
       <Route path="/telao" element={<Telao />} />
       <Route path="*" element={
         <Layout>
+          <FaixaSimulacao />
           <Routes>
             <Route path="/" element={<Inicio />} />
             <Route path="/agendamentos" element={<Agenda />} />
@@ -118,6 +141,7 @@ export default function App() {
             <Route path="/financeiro" element={gestao ? <Financeiro /> : <Navigate to="/" />} />
             <Route path="/fornecedores" element={gestao ? <Fornecedores /> : <Navigate to="/" />} />
             <Route path="/faturas" element={gestao ? <Faturas /> : <Navigate to="/" />} />
+            <Route path="/uso" element={gestao ? <UsoEstudio /> : <Navigate to="/" />} />
             <Route path="/historico" element={gestao ? <HistoricoPagina /> : <Navigate to="/" />} />
             <Route path="/equipe" element={admin ? <Equipe /> : <Navigate to="/" />} />
             <Route path="*" element={<Navigate to="/" />} />

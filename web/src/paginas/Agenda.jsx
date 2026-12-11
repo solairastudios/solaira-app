@@ -6,6 +6,7 @@ import Semana from '../componentes/Semana'
 import Mes from '../componentes/Mes'
 import JobModal from '../componentes/JobModal'
 import JobParceiro from '../componentes/JobParceiro'
+import { CompromissoSolaira, RecadosParceiro } from '../componentes/ParceiroExtras'
 import { useSessao } from '../sessao'
 
 export function useBase() {
@@ -22,6 +23,7 @@ export default function Agenda() {
   const [ref, setRef] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1) })
   const { parceiro } = useSessao()
   const [aberto, setAberto] = useState(null)
+  const [vendo, setVendo] = useState(null)
   const iniMes = inicioSemana(ref)
   const de = modo === 'mes' ? iniMes : inicio
   const fim = addDias(de, modo === 'mes' ? 42 : 7)
@@ -29,8 +31,8 @@ export default function Agenda() {
   const { dados: jobs } = useDados(
     () => parceiro ? supabase.rpc('agenda_ocupacao', { de: de.toISOString(), ate: fim.toISOString() }) : supabase.from('jobs').select('*, job_equipe(perfil_id)').neq('status', 'cancelado').lt('inicio', fim.toISOString()).gt('fim', de.toISOString()).order('inicio'),
     ['jobs'], [de.getTime(), modo, parceiro])
-  // parceiro abre só os próprios agendamentos; os outros aparecem como "Ocupado"
-  const abrir = (j) => { if (!parceiro || j.meu) setAberto(j) }
+  // parceiro edita os próprios; nos da Solaira só vê horário, salas, equipamentos e o aviso
+  const abrir = (j) => { if (!parceiro || j.meu) setAberto(j); else setVendo(j) }
 
   const ult = addDias(inicio, 6)
   const titulo = modo === 'mes' ? `${MESES[ref.getMonth()][0].toUpperCase() + MESES[ref.getMonth()].slice(1)} de ${ref.getFullYear()}` : `${inicio.getDate()}${inicio.getMonth() !== ult.getMonth() ? ' de ' + MESES[inicio.getMonth()] : ''} a ${ult.getDate()} de ${MESES[ult.getMonth()]}`
@@ -45,6 +47,7 @@ export default function Agenda() {
 
   return (
     <>
+      {parceiro && <RecadosParceiro />}
       <div className="topo">
         <div><div className="sub">Agendamentos do estúdio</div><h1>{titulo}</h1></div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -52,7 +55,7 @@ export default function Agenda() {
           <button className="btn sec" onClick={voltar} aria-label={modo === 'mes' ? 'Mês anterior' : 'Semana anterior'}>‹</button>
           <button className="btn sec" onClick={irHoje}>Hoje</button>
           <button className="btn sec" onClick={avancar} aria-label={modo === 'mes' ? 'Próximo mês' : 'Próxima semana'}>›</button>
-          <button className="btn" onClick={() => setAberto({})}>{parceiro ? '+ Agendar' : '+ Novo job'}</button>
+          <button className="btn" onClick={() => setAberto({})}>+ Agendar</button>
         </div>
       </div>
       <div className="ev-lista">
@@ -75,11 +78,12 @@ export default function Agenda() {
         })}
       </div>
       <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 12.5, fontWeight: 600, color: 'var(--muted2)' }}>
-        {base.espacos.map((e) => <span key={e.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><i style={{ width: 11, height: 11, borderRadius: 3, background: e.cor }} />{e.nome}</span>)}
+        {base.espacos.filter((e) => !parceiro || e.tipo === 'sala').map((e) => <span key={e.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><i style={{ width: 11, height: 11, borderRadius: 3, background: e.cor }} />{e.nome}</span>)}
       </div>
       <div className="card">
         {modo === 'mes' ? <Mes inicio={iniMes} mes={ref.getMonth()} jobs={jobs || []} espacos={base.espacos} onJob={abrir} onDia={verSemana} onNovo={(ini) => setAberto({ inicio: ini.toISOString(), fim: new Date(ini.getTime() + 2 * 3600000).toISOString() })} /> : <Semana inicio={inicio} jobs={jobs || []} tarefas={[]} espacos={base.espacos} onJob={abrir} onNovo={(ini) => setAberto({ inicio: ini.toISOString(), fim: new Date(ini.getTime() + 2 * 3600000).toISOString() })} />}
       </div>
+      {vendo && <CompromissoSolaira j={vendo} espacos={base.espacos} onFechar={() => setVendo(null)} />}
       {aberto && (parceiro ? <JobParceiro job={aberto} espacos={base.espacos} onFechar={() => setAberto(null)} /> : <JobModal job={aberto} {...base} onFechar={() => setAberto(null)} />)}
     </>
   )

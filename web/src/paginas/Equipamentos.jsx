@@ -14,7 +14,8 @@ export default function Equipamentos() {
   const [busca, setBusca] = useState('')
   const [aberto, setAberto] = useState(null)
   const espacos = useDados(() => supabase.from('espacos').select('id,nome,tipo').eq('tipo', 'sala').order('ordem'), ['espacos']).dados || []
-  const itens = useDados(() => supabase.from('equipamentos').select('*, espacos:casa_espaco_id(nome)').order('categoria').order('nome'), ['equipamentos']).dados || []
+  const itens = (useDados(() => supabase.from('equipamentos').select('*, espacos:casa_espaco_id(nome)').order('categoria').order('nome'), ['equipamentos']).dados || [])
+    .filter((i) => !parceiro || i.categoria !== 'Câmeras')
   const lista = itens.filter((i) => (!cat || i.categoria === cat) && (!sit || i.situacao === sit) && [i.nome, i.marca_modelo, i.codigo, i.dono].join(' ').toLowerCase().includes(busca.toLowerCase()))
   const fora = itens.filter((i) => i.situacao === 'fora')
 
@@ -46,7 +47,7 @@ export default function Equipamentos() {
         {!lista.length && <div className="vazio">Nenhum equipamento cadastrado aqui ainda.</div>}
         {!!lista.length && (
           <table className="tabela">
-            <thead><tr><th>Equipamento</th><th>Categoria</th>{!parceiro && <th>Propriedade</th>}<th>Casa</th><th>Situação</th><th>Locação interna</th>{!parceiro && <th></th>}</tr></thead>
+            <thead><tr><th>Equipamento</th><th>Categoria</th>{!parceiro && <th>Propriedade</th>}<th>Casa</th><th>Situação</th>{!parceiro && <th>Para parceiros</th>}{!parceiro && <th></th>}</tr></thead>
             <tbody>{lista.map((i) => (
               <tr key={i.id}>
                 <td><b>{i.nome}</b>{i.quantidade > 1 && <span className="sub"> · {i.quantidade} un.</span>}<div className="sub">{[i.marca_modelo, i.codigo && `cód. ${i.codigo}`].filter(Boolean).join(' · ')}</div></td>
@@ -54,7 +55,7 @@ export default function Equipamentos() {
                 {!parceiro && <td>{i.propriedade === 'Solaira Studios' ? <span className="pill p-grn">Solaira</span> : <span className="pill p-gry">Terceiro{i.dono ? ` · ${i.dono}` : ''}</span>}</td>}
                 <td>{i.espacos?.nome || '—'}</td>
                 <td><span className={'pill ' + SIT[i.situacao][1]}>{SIT[i.situacao][0]}</span>{i.situacao === 'fora' && i.fora_destino && <div className="sub">→ {i.fora_destino}</div>}</td>
-                <td>{i.cobra_locacao ? <span className="pill p-amb">{i.preco_locacao != null ? brl(i.preco_locacao) : 'preço a definir'}</span> : <span className="sub">incluso</span>}</td>
+                {!parceiro && <td>{i.cobra_locacao ? <span className="pill p-amb">taxa única</span> : <span className="sub">incluso</span>}</td>}
                 {!parceiro && <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
                   {i.situacao !== 'fora' ? <button className="btn sec peq" onClick={() => situacao(i, 'fora')}>Saiu</button> : <button className="btn sec peq" onClick={() => situacao(i, 'disponivel')}>Voltou</button>}{' '}
                   {gestao && <button className="btn sec peq" onClick={() => setAberto(i)}>Editar</button>}
@@ -71,7 +72,7 @@ export default function Equipamentos() {
 }
 
 function EquipModal({ e, espacos, onFechar }) {
-  const [f, setF] = useState({ nome: e.nome || '', categoria: e.categoria || 'Câmeras', marca_modelo: e.marca_modelo || '', quantidade: e.quantidade || 1, propriedade: e.propriedade || 'Solaira Studios', dono: e.dono || '', casa_espaco_id: e.casa_espaco_id || '', codigo: e.codigo || '', observacoes: e.observacoes || '', cobra_locacao: !!e.cobra_locacao, preco_locacao: e.preco_locacao ?? '' })
+  const [f, setF] = useState({ nome: e.nome || '', categoria: e.categoria || 'Câmeras', marca_modelo: e.marca_modelo || '', quantidade: e.quantidade || 1, propriedade: e.propriedade || 'Solaira Studios', dono: e.dono || '', casa_espaco_id: e.casa_espaco_id || '', codigo: e.codigo || '', observacoes: e.observacoes || '', cobra_locacao: !!e.cobra_locacao, preco_locacao: e.preco_locacao ?? '', alto_volume: !!e.alto_volume, de_banda: !!e.de_banda })
   const [erro, setErro] = useState('')
   const muda = (k) => (ev) => setF({ ...f, [k]: ev.target.value })
   async function salvar(ev) {
@@ -99,8 +100,9 @@ function EquipModal({ e, espacos, onFechar }) {
           {f.propriedade !== 'Solaira Studios' && <label className="campo">De quem é<input value={f.dono} onChange={muda('dono')} placeholder="Nome do dono" /></label>}
           <label className="campo">Casa (onde fica)<select value={f.casa_espaco_id} onChange={muda('casa_espaco_id')}><option value="">—</option>{espacos.filter((s) => !s.nome.startsWith('Estúdio inteiro')).map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select></label>
           <label className="campo">Código / etiqueta<input value={f.codigo} onChange={muda('codigo')} placeholder="Ex.: SOL-0012 (para o código de barras)" /></label>
-          <label className="campo">Para parceiros<select value={f.cobra_locacao ? 'sim' : 'nao'} onChange={(ev) => setF({ ...f, cobra_locacao: ev.target.value === 'sim' })}><option value="nao">Incluso (fixo do estúdio)</option><option value="sim">Locação interna (cobrado à parte)</option></select></label>
-          {f.cobra_locacao && <label className="campo">Preço da locação (R$ por agendamento)<input inputMode="decimal" value={f.preco_locacao} onChange={muda('preco_locacao')} placeholder="0,00" /></label>}
+          <label className="campo">Para parceiros<select value={f.cobra_locacao ? 'sim' : 'nao'} onChange={(ev) => setF({ ...f, cobra_locacao: ev.target.value === 'sim' })}><option value="nao">Incluso (fixo do estúdio)</option><option value="sim">Entra na taxa única de utilização</option></select></label>
+          <label className="campo">Volume<select value={f.alto_volume ? 'sim' : 'nao'} onChange={(ev) => setF({ ...f, alto_volume: ev.target.value === 'sim' })}><option value="nao">Normal</option><option value="sim">Som alto · no Estúdio 1 só até as 22h</option></select></label>
+          <label className="campo">Uso<select value={f.de_banda ? 'sim' : 'nao'} onChange={(ev) => setF({ ...f, de_banda: ev.target.value === 'sim' })}><option value="nao">Geral · aparece em todo agendamento</option><option value="sim">De banda · só em gravação de áudio e ensaio</option></select></label>
           <label className="campo" style={{ gridColumn: '1 / -1' }}>Observações<textarea value={f.observacoes} onChange={muda('observacoes')} /></label>
         </div>
         {f.propriedade !== 'Solaira Studios' && <div className="sub">Equipamento de terceiro: só sai do estúdio com combinação com o dono.</div>}
