@@ -13,7 +13,7 @@ const STATUS = {
   aprovado: ['Aprovado', 'p-grn'], concluido: ['Concluído', 'p-gry'], recusado: ['Recusado', 'p-gry'],
 }
 export const CATEGORIAS_ORC = ['Evento', 'Podcast', 'Gravação de vídeo', 'Foto', 'VT / Publicidade', 'Locação de estúdio', 'Áudio / Mixagem', 'Outro']
-const TIPO_DA_CATEGORIA = { Evento: 'evento_externo', Podcast: 'podcast', 'Gravação de vídeo': 'gravacao_video', Foto: 'foto', 'VT / Publicidade': 'gravacao_video', 'Locação de estúdio': 'locacao', 'Áudio / Mixagem': 'mixagem', Outro: 'outro' }
+const TIPO_DA_CATEGORIA = { Evento: 'gravacao_video', Podcast: 'podcast', 'Gravação de vídeo': 'gravacao_video', Foto: 'foto', 'VT / Publicidade': 'gravacao_video', 'Locação de estúdio': 'locacao', 'Áudio / Mixagem': 'mixagem', Outro: 'outro' }
 
 // Base: Solaira Studios, Rua 16, 272, Vila Santa Cecília, Volta Redonda
 const BASE = { lon: -44.1033, lat: -22.5207 }

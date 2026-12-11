@@ -296,7 +296,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
             <input required value={f.titulo} onChange={muda('titulo')} placeholder="Ex.: Podcast Carlitos ep. 13" />
           </label>
           <label className="campo">Tipo
-            <select value={f.tipo} onChange={(e) => mudarTipo(e.target.value)}>{Object.entries(TIPOS_JOB).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+            <select value={f.tipo} onChange={(e) => mudarTipo(e.target.value)}>{Object.entries(TIPOS_JOB).filter(([k]) => k !== 'evento_externo' || f.tipo === k).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
           </label>
           <label className="campo">Cliente
             <select value={novoCli ? '__novo' : f.cliente_id} onChange={(e) => { if (e.target.value === '__novo') { setNovoCli({ nome: '', contato: '', tel: '' }); return } setNovoCli(null); setF({ ...f, cliente_id: e.target.value, contato_id: '' }) }}>
