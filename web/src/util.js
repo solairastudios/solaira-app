@@ -68,8 +68,8 @@ export function horasAtras(d) {
 }
 
 // Regra do horário de silêncio (22h) no estúdio. Espelha a trava do banco (regra_22h).
-export const MSG_BARULHO_22H = 'Lei do silêncio: no Estúdio 1, ensaio e gravação com amplificador, bateria, retorno ou JBL só podem ir até as 22h. Depois disso, só podcast com vídeo ou vídeo sem banda.'
-export const MSG_APROVACAO_22H = 'Depois das 22h o estúdio entra no horário de silêncio. Este agendamento vai como pré-reserva e só vale com a autorização da direção.'
+export const MSG_BARULHO_22H = 'Não é possível agendar esse horário por causa da lei do silêncio de Volta Redonda (Código Ambiental, Lei 4.438/2008). No Estúdio 1, ensaio e gravação com amplificador, bateria, retorno ou JBL vão no máximo até as 22h.'
+export const MSG_APROVACAO_22H = 'Depois das 22h começa o horário de silêncio de Volta Redonda (Código Ambiental, Lei 4.438/2008). Este agendamento vai como pré-reserva e só vale com a autorização da direção.'
 const semAcento = (t) => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 export function regra22h(j, espacos = [], equips = []) {
   if (!j || !j.inicio || !j.fim || j.tipo === 'pessoal') return null

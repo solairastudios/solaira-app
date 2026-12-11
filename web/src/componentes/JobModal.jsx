@@ -396,7 +396,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
         {!novo && <UltimasAlteracoes jobId={job.id} limite={5} />}
         {novo && !pessoal && <div className="sub">Ao salvar, as rotinas automáticas deste tipo de job (backup, fundo infinito, checklist…) são criadas sozinhas.</div>}
         {!erro && regra22h(f, espacos, equips) === 'bloqueio' && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8 }}>🔇 {MSG_BARULHO_22H}</div>}
-        {!erro && regra22h(f, espacos, equips) === 'aprovacao' && (gestao ? <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 8 }}>🌙 Passa das 22h (horário de silêncio). Como gestão, você pode agendar direto. Confira se não vai ter som alto.</div> : <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 8 }}>🌙 {MSG_APROVACAO_22H}</div>)}
+        {!erro && regra22h(f, espacos, equips) === 'aprovacao' && (gestao ? <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 8 }}>🌙 Passa das 22h, horário de silêncio de Volta Redonda (Lei 4.438/2008). Como gestão, você pode agendar direto. Confira se não vai ter som alto.</div> : <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 8 }}>🌙 {MSG_APROVACAO_22H}</div>)}
         {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8 }}>{erro}</div>}
         <div className="acoes">
           {!novo && admin && <button type="button" className="btn sec" onClick={cancelar} style={{ marginRight: 'auto', color: '#B42318' }}>Cancelar job</button>}
