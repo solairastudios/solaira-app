@@ -9,7 +9,7 @@ export default function Faturas() {
   const hoje = new Date()
   const [mes, setMes] = useState(new Date(hoje.getFullYear(), hoje.getMonth(), 1))
   const ini = mes.toISOString().slice(0, 10), fim = new Date(mes.getFullYear(), mes.getMonth() + 1, 1).toISOString().slice(0, 10)
-  const linhas = useDados(() => supabase.from('locacoes').select('*, parceiro:parceiro_id(nome,empresa,empresa_cnpj), equipamentos(nome), jobs(titulo,inicio,status)').gte('dia', ini).lt('dia', fim).order('dia'), ['locacoes'], [ini]).dados || []
+  const linhas = useDados(() => supabase.from('locacoes').select('*, parceiro:parceiro_id(nome,empresa,empresa_cnpj), jobs(titulo,inicio,status)').gte('dia', ini).lt('dia', fim).order('dia'), ['locacoes'], [ini]).dados || []
   const porParceiro = Object.values(linhas.reduce((g, l) => { (g[l.parceiro_id] ||= { id: l.parceiro_id, nome: l.parceiro?.empresa || l.parceiro?.nome || '—', pessoa: l.parceiro?.nome, cnpj: l.parceiro?.empresa_cnpj, itens: [] }).itens.push(l); return g }, {}))
   const nomeMes = `${MESES[mes.getMonth()]} de ${mes.getFullYear()}`
   return (
@@ -24,7 +24,8 @@ export default function Faturas() {
       </div>
       {!porParceiro.length && <div className="card vazio">Nenhuma locação de parceiro em {nomeMes}. Quando um parceiro agenda usando equipamento de locação interna, a cobrança aparece aqui sozinha.</div>}
       {porParceiro.map((p) => <FaturaParceiro key={p.id} p={p} nomeMes={nomeMes} />)}
-      <div className="sub">Os preços ficam em Equipamentos → Editar → "Locação interna". Linhas sem preço aparecem como "a definir" e são preenchidas quando o preço for cadastrado.</div>
+      <TaxaLocacao />
+      <div className="sub">Cada agendamento de parceiro que usa equipamentos da Solaira gera uma cobrança única, não importa quantos itens. Quais equipamentos entram na taxa: Equipamentos → Editar → "Para parceiros".</div>
     </>
   )
 }
@@ -42,7 +43,7 @@ function FaturaParceiro({ p, nomeMes }) {
     await supabase.from('locacoes').update({ pago_em: new Date().toISOString(), pago_obs: obs || null }).in('id', aberto.map((l) => l.id))
   }
   async function valor(l) {
-    const v = prompt(`Valor de ${l.equipamentos?.nome} em ${dataCurta(l.dia + 'T12:00')}:`, l.valor ?? '')
+    const v = prompt(`Valor da taxa de ${l.jobs?.titulo || 'locação'} em ${dataCurta(l.dia + 'T12:00')}:`, l.valor ?? '')
     if (v === null) return
     await supabase.from('locacoes').update({ valor: v === '' ? null : Number(String(v).replace(/\./g, '').replace(',', '.')) }).eq('id', l.id)
   }
@@ -72,13 +73,34 @@ function FaturaParceiro({ p, nomeMes }) {
             <tbody>{porEvento.flatMap((ev) => ev.itens.map((l, k) => <tr key={l.id}>
               <td style={td}>{k === 0 ? dataCurta(l.dia + 'T12:00') : ''}</td>
               <td style={td}>{k === 0 ? ev.job?.titulo : ''}</td>
-              <td style={td}>{l.equipamentos?.nome}{l.pago_em ? ' ✓' : ''}</td>
+              <td style={td}>Taxa de equipamentos<div style={{ fontSize: 11, color: '#777' }}>{l.itens}</div>{l.pago_em ? ' ✓' : ''}</td>
               <td style={{ ...td, textAlign: 'right', whiteSpace: 'nowrap', cursor: 'pointer' }} onClick={() => valor(l)} title="Clique para ajustar o valor">{l.valor == null ? 'a definir' : brl(l.valor)}</td>
             </tr>))}</tbody>
           </table>
           <div style={{ textAlign: 'right', marginTop: 10, fontSize: 14 }}>Total do mês: <b>{brl(total)}</b>{semPreco ? ` + ${semPreco} item(ns) a definir` : ''}</div>
         </div>
       </div>
+    </div>
+  )
+}
+
+function TaxaLocacao() {
+  const cfg = (useDados(() => supabase.from('configuracoes').select('valor').eq('chave', 'taxa_locacao_parceiro'), ['configuracoes']).dados || [])[0]
+  const atual = cfg?.valor?.valor ?? 150
+  const [msg, setMsg] = useState('')
+  async function mudar() {
+    const v = prompt('Nova taxa única de locação para parceiros (R$ por agendamento):', String(atual).replace('.', ','))
+    if (v == null) return
+    const n = Number(String(v).replace(/\./g, '').replace(',', '.'))
+    if (!(n >= 0)) { setMsg('Valor inválido.'); return }
+    const r = await supabase.from('configuracoes').upsert({ chave: 'taxa_locacao_parceiro', valor: { valor: n } })
+    setMsg(r.error ? r.error.message : '✓ Taxa atualizada. Vale para os próximos agendamentos.')
+  }
+  return (
+    <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+      <div style={{ flex: 1 }}><div className="sub">Taxa única de locação interna (por agendamento)</div><b style={{ fontSize: 22 }}>{brl(atual)}</b></div>
+      <button className="btn sec peq" onClick={mudar}>Mudar valor</button>
+      {msg && <span className="sub">{msg}</span>}
     </div>
   )
 }

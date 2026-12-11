@@ -54,7 +54,7 @@ export default function Equipamentos() {
                 {!parceiro && <td>{i.propriedade === 'Solaira Studios' ? <span className="pill p-grn">Solaira</span> : <span className="pill p-gry">Terceiro{i.dono ? ` · ${i.dono}` : ''}</span>}</td>}
                 <td>{i.espacos?.nome || '—'}</td>
                 <td><span className={'pill ' + SIT[i.situacao][1]}>{SIT[i.situacao][0]}</span>{i.situacao === 'fora' && i.fora_destino && <div className="sub">→ {i.fora_destino}</div>}</td>
-                <td>{i.cobra_locacao ? <span className="pill p-amb">{i.preco_locacao != null ? brl(i.preco_locacao) : 'preço a definir'}</span> : <span className="sub">incluso</span>}</td>
+                <td>{i.cobra_locacao ? <span className="pill p-amb">taxa única</span> : <span className="sub">incluso</span>}</td>
                 {!parceiro && <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
                   {i.situacao !== 'fora' ? <button className="btn sec peq" onClick={() => situacao(i, 'fora')}>Saiu</button> : <button className="btn sec peq" onClick={() => situacao(i, 'disponivel')}>Voltou</button>}{' '}
                   {gestao && <button className="btn sec peq" onClick={() => setAberto(i)}>Editar</button>}
@@ -99,10 +99,9 @@ function EquipModal({ e, espacos, onFechar }) {
           {f.propriedade !== 'Solaira Studios' && <label className="campo">De quem é<input value={f.dono} onChange={muda('dono')} placeholder="Nome do dono" /></label>}
           <label className="campo">Casa (onde fica)<select value={f.casa_espaco_id} onChange={muda('casa_espaco_id')}><option value="">—</option>{espacos.filter((s) => !s.nome.startsWith('Estúdio inteiro')).map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select></label>
           <label className="campo">Código / etiqueta<input value={f.codigo} onChange={muda('codigo')} placeholder="Ex.: SOL-0012 (para o código de barras)" /></label>
-          <label className="campo">Para parceiros<select value={f.cobra_locacao ? 'sim' : 'nao'} onChange={(ev) => setF({ ...f, cobra_locacao: ev.target.value === 'sim' })}><option value="nao">Incluso (fixo do estúdio)</option><option value="sim">Locação interna (cobrado à parte)</option></select></label>
+          <label className="campo">Para parceiros<select value={f.cobra_locacao ? 'sim' : 'nao'} onChange={(ev) => setF({ ...f, cobra_locacao: ev.target.value === 'sim' })}><option value="nao">Incluso (fixo do estúdio)</option><option value="sim">Entra na taxa única de locação</option></select></label>
           <label className="campo">Volume<select value={f.alto_volume ? 'sim' : 'nao'} onChange={(ev) => setF({ ...f, alto_volume: ev.target.value === 'sim' })}><option value="nao">Normal</option><option value="sim">Som alto · no Estúdio 1 só até as 22h</option></select></label>
           <label className="campo">Uso<select value={f.de_banda ? 'sim' : 'nao'} onChange={(ev) => setF({ ...f, de_banda: ev.target.value === 'sim' })}><option value="nao">Geral · aparece em todo agendamento</option><option value="sim">De banda · só em gravação de áudio e ensaio</option></select></label>
-          {f.cobra_locacao && <label className="campo">Preço da locação (R$ por agendamento)<input inputMode="decimal" value={f.preco_locacao} onChange={muda('preco_locacao')} placeholder="0,00" /></label>}
           <label className="campo" style={{ gridColumn: '1 / -1' }}>Observações<textarea value={f.observacoes} onChange={muda('observacoes')} /></label>
         </div>
         {f.propriedade !== 'Solaira Studios' && <div className="sub">Equipamento de terceiro: só sai do estúdio com combinação com o dono.</div>}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
+import Estudio3, { ILUMINACAO } from './Estudio3'
 import { useSessao } from '../sessao'
 import { paraInput, dataCurta, hora, regra22h, MSG_BARULHO_22H, MSG_APROVACAO_22H } from '../util'
 import { brl } from '../paginas/Fornecedores'
@@ -18,8 +19,11 @@ export default function JobParceiro({ job, espacos, onFechar }) {
     espaco_id: job?.espaco_id || salas.find((s) => !s.nome.startsWith('Estúdio inteiro'))?.id || '',
     inicio: paraInput(job?.inicio || agora), fim: paraInput(job?.fim || new Date(agora.getTime() + 3 * 3600000)),
     equipamentos: job?.equipamentos || [], observacoes: job?.observacoes || '', cliente_parceiro: job?.cliente_parceiro || '',
+    fundo_infinito: '', fundo_pintado: null,
   })
-  useEffect(() => { if (job?.id) supabase.from('jobs').select('observacoes,cliente_parceiro').eq('id', job.id).single().then(({ data }) => data && setF((x) => ({ ...x, observacoes: data.observacoes || '', cliente_parceiro: data.cliente_parceiro || '' }))) }, [job?.id])
+  const [taxa, setTaxa] = useState(150)
+  useEffect(() => { supabase.from('configuracoes').select('valor').eq('chave', 'taxa_locacao_parceiro').maybeSingle().then(({ data }) => { if (data?.valor?.valor != null) setTaxa(Number(data.valor.valor)) }) }, [])
+  useEffect(() => { if (job?.id) supabase.from('jobs').select('observacoes,cliente_parceiro,fundo_infinito,fundo_pintado').eq('id', job.id).single().then(({ data }) => data && setF((x) => ({ ...x, observacoes: data.observacoes || '', cliente_parceiro: data.cliente_parceiro || '', fundo_infinito: data.fundo_infinito || '', fundo_pintado: data.fundo_pintado ?? null }))) }, [job?.id])
   const [equips, setEquips] = useState([])
   const [ocup, setOcup] = useState([])
   const [erro, setErro] = useState('')
@@ -32,9 +36,8 @@ export default function JobParceiro({ job, espacos, onFechar }) {
   const muda = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const fixos = equips.filter((e) => !e.cobra_locacao), locacao = equips.filter((e) => e.cobra_locacao)
   const escolhidosLoc = locacao.filter((e) => f.equipamentos.includes(e.id))
-  const total = escolhidosLoc.reduce((s, e) => s + Number(e.preco_locacao || 0), 0)
-  const semPreco = escolhidosLoc.filter((e) => e.preco_locacao == null)
   const idInteiro = espacos.find((e) => e.nome?.startsWith('Estúdio inteiro'))?.id
+  const usaE3 = f.espaco_id === espacos.find((e) => e.nome === 'Estúdio 3')?.id
   const usa = (j, id) => j.espaco_id === id || (j.salas_extras || []).includes(id) || j.espaco_id === idInteiro || id === idInteiro
   const choqueSala = ocup.find((j) => usa(j, f.espaco_id))
   const ocupados = new Set(ocup.flatMap((j) => j.equipamentos || []))
@@ -42,7 +45,7 @@ export default function JobParceiro({ job, espacos, onFechar }) {
   const chip = (e) => {
     const on = f.equipamentos.includes(e.id), ocupado = ocupados.has(e.id), fora = e.situacao === 'fora'
     return <button type="button" key={e.id} disabled={ocupado && !on} className={'btn peq ' + (on ? '' : 'sec')} onClick={() => marcar(e.id)} title={ocupado ? 'Já reservado nesse horário' : fora ? 'Fora do estúdio agora' : ''}>
-      {on ? '✓ ' : '+ '}{e.nome}{e.cobra_locacao ? ` · ${e.preco_locacao != null ? brl(e.preco_locacao) : 'preço a definir'}` : ''}{ocupado ? ' · reservado' : fora ? ' · fora agora' : ''}
+      {on ? '✓ ' : '+ '}{e.nome}{ocupado ? ' · reservado' : fora ? ' · fora agora' : ''}
     </button>
   }
   async function salvar(ev) {
@@ -50,11 +53,12 @@ export default function JobParceiro({ job, espacos, onFechar }) {
     if (!f.titulo.trim()) return setErro('Dê um nome ao agendamento.')
     if (new Date(f.fim) <= new Date(f.inicio)) return setErro('O fim precisa ser depois do início.')
     if (regra22h(f, espacos, equips) === 'bloqueio') return setErro(MSG_BARULHO_22H)
+    if (usaE3 && f.fundo_infinito && f.fundo_pintado == null) return setErro('Diga se o fundo infinito já está pintado.')
     if (choqueSala) return setErro(`Essa sala já está ocupada das ${hora(choqueSala.inicio)} às ${hora(choqueSala.fim)}. Escolha outro horário ou outra sala.`)
     const ocupadoAgora = f.equipamentos.find((id) => ocupados.has(id))
     if (ocupadoAgora) return setErro(`${equips.find((e) => e.id === ocupadoAgora)?.nome} já está reservado nesse horário.`)
     setSalvando(true)
-    const dados = { titulo: f.titulo.trim(), tipo: f.tipo, espaco_id: f.espaco_id, inicio: new Date(f.inicio).toISOString(), fim: new Date(f.fim).toISOString(), equipamentos: f.equipamentos, observacoes: f.observacoes || null, salas_extras: [], cliente_parceiro: f.cliente_parceiro.trim() || null }
+    const dados = { titulo: f.titulo.trim(), tipo: f.tipo, espaco_id: f.espaco_id, inicio: new Date(f.inicio).toISOString(), fim: new Date(f.fim).toISOString(), equipamentos: f.equipamentos, observacoes: f.observacoes || null, salas_extras: [], cliente_parceiro: f.cliente_parceiro.trim() || null, fundo_infinito: usaE3 && f.fundo_infinito ? f.fundo_infinito : null, fundo_pintado: usaE3 && f.fundo_infinito ? f.fundo_pintado : null }
     if (novo) dados.status = f.espaco_id === idInteiro || regra22h(f, espacos, equips) === 'aprovacao' ? 'aguardando_aprovacao' : 'confirmado'
     const r = novo ? await supabase.from('jobs').insert(dados) : await supabase.from('jobs').update(dados).eq('id', job.id)
     setSalvando(false)
@@ -87,8 +91,9 @@ export default function JobParceiro({ job, espacos, onFechar }) {
         {choqueSala && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>Sala ocupada das {hora(choqueSala.inicio)} às {hora(choqueSala.fim)} ({dataCurta(choqueSala.inicio)}).</div>}
         {f.espaco_id === idInteiro && <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>O estúdio inteiro precisa da aprovação do estúdio.</div>}
         {!!fixos.length && <div className="campo" style={{ marginTop: 12 }}>Equipamentos do estúdio (inclusos)<div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{fixos.map(chip)}</div></div>}
-        {!!locacao.length && <div className="campo" style={{ marginTop: 12 }}>Locação interna (cobrado à parte)<div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{locacao.map(chip)}</div></div>}
-        {!!escolhidosLoc.length && <div className="locacao-total"><span>Equipamentos cobrados à parte</span><b>{brl(total)}{semPreco.length ? ' + a definir' : ''}</b></div>}
+        {usaE3 && <div style={{ marginTop: 12 }}><Estudio3 f={f} setF={setF} parceiro equips={equips} ocupados={ocupados} rotulo={`Iluminação da Solaira (taxa única de ${brl(taxa)})`} /></div>}
+        {!!locacao.length && <div className="campo" style={{ marginTop: 12 }}>Equipamentos da Solaira · taxa única de {brl(taxa)} por agendamento<div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{locacao.filter((e) => !(usaE3 && ILUMINACAO.includes(e.nome))).map(chip)}</div></div>}
+        {!!escolhidosLoc.length && <div className="locacao-total"><span>Taxa de uso dos equipamentos da Solaira ({escolhidosLoc.length} {escolhidosLoc.length === 1 ? 'item' : 'itens'}): valor único, não importa quantos você use</span><b>{brl(taxa)}</b></div>}
         <label className="campo" style={{ marginTop: 12 }}>Observações<textarea value={f.observacoes} onChange={muda('observacoes')} placeholder="O que vai precisar, quem vem, dúvidas…" /></label>
         {!erro && regra22h(f, espacos, equips) === 'bloqueio' && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>🔇 {MSG_BARULHO_22H}</div>}
         {!erro && regra22h(f, espacos, equips) === 'aprovacao' && <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>🌙 {MSG_APROVACAO_22H}</div>}

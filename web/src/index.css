@@ -546,3 +546,6 @@ html[data-tema="claro"] { --tr-col: #F1F2F4; --tr-col-sobre: #E2E6EC; --tr-card:
 .cli-rapido-campos input { border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; background: var(--card); color: var(--ink); font: inherit; min-height: 40px; }
 .parc-produtora { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--soft); border: 1px solid var(--line); }
 .parc-produtora b { font-size: 15px; } .parc-produtora.parceiro { border-color: #4C7DF0; background: rgba(76,125,240,.1); }
+.estudio3 { display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--soft); }
+.estudio3 > b { font-size: 14px; }
+.seg-linha { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
