@@ -52,7 +52,7 @@ export default function Agenda() {
           <button className="btn sec" onClick={voltar} aria-label={modo === 'mes' ? 'Mês anterior' : 'Semana anterior'}>‹</button>
           <button className="btn sec" onClick={irHoje}>Hoje</button>
           <button className="btn sec" onClick={avancar} aria-label={modo === 'mes' ? 'Próximo mês' : 'Próxima semana'}>›</button>
-          <button className="btn" onClick={() => setAberto({})}>{parceiro ? '+ Agendar' : '+ Novo job'}</button>
+          <button className="btn" onClick={() => setAberto({})}>+ Agendar</button>
         </div>
       </div>
       <div className="ev-lista">
