@@ -75,7 +75,7 @@ export default function Agenda() {
         })}
       </div>
       <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 12.5, fontWeight: 600, color: 'var(--muted2)' }}>
-        {base.espacos.map((e) => <span key={e.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><i style={{ width: 11, height: 11, borderRadius: 3, background: e.cor }} />{e.nome}</span>)}
+        {base.espacos.filter((e) => !parceiro || e.tipo === 'sala').map((e) => <span key={e.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><i style={{ width: 11, height: 11, borderRadius: 3, background: e.cor }} />{e.nome}</span>)}
       </div>
       <div className="card">
         {modo === 'mes' ? <Mes inicio={iniMes} mes={ref.getMonth()} jobs={jobs || []} espacos={base.espacos} onJob={abrir} onDia={verSemana} onNovo={(ini) => setAberto({ inicio: ini.toISOString(), fim: new Date(ini.getTime() + 2 * 3600000).toISOString() })} /> : <Semana inicio={inicio} jobs={jobs || []} tarefas={[]} espacos={base.espacos} onJob={abrir} onNovo={(ini) => setAberto({ inicio: ini.toISOString(), fim: new Date(ini.getTime() + 2 * 3600000).toISOString() })} />}

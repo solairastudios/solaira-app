@@ -79,7 +79,7 @@ function Layout({ children }) {
           <span className="av" style={{ background: perfil?.cor || 'var(--ink)' }}>{iniciais(perfil?.nome)}</span>
           <div style={{ flex: 1, minWidth: 0 }}>
             <b style={{ fontSize: 13 }}>{perfil?.nome}</b>
-            <div className="sub" style={{ fontSize: 11.5 }}>{perfil?.funcao || PAPEL[perfil?.papel]}</div>
+            <div className="sub" style={{ fontSize: 11.5 }}>{parceiro ? (perfil?.empresa || 'Parceiro') : (perfil?.funcao || PAPEL[perfil?.papel])}</div>
           </div>
           <button className="btn sec peq" onClick={sair}>Sair</button>
         </div>
