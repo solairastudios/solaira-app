@@ -47,7 +47,7 @@ export default function Backups() {
   const futuros = materiais.length - visiveis.length
   // captações que terminaram e ainda não têm material registrado
   const SEM_GRAVACAO = ['pessoal', 'ensaio', 'edicao', 'mixagem', 'reuniao', 'locacao']
-  const terminados = useDados(() => supabase.from('jobs').select('id,titulo,inicio,fim,tipo').neq('status', 'cancelado').eq('sem_captacao', false).lt('fim', new Date().toISOString()).gte('fim', new Date(Date.now() - 21 * 86400000).toISOString()).order('fim', { ascending: false }), ['jobs']).dados || []
+  const terminados = useDados(() => supabase.from('jobs').select('id,titulo,inicio,fim,tipo').neq('status', 'cancelado').eq('sem_captacao', false).eq('de_parceiro', false).lt('fim', new Date().toISOString()).gte('fim', new Date(Date.now() - 21 * 86400000).toISOString()).order('fim', { ascending: false }), ['jobs']).dados || []
   const semMaterial = terminados.filter((j) => !SEM_GRAVACAO.includes(j.tipo) && !materiais.some((m) => m.job_id === j.id))
   const [aba, setAba] = useState('pend')
   const trocarAba = (a) => { setAba(a); setMarcados([]) }

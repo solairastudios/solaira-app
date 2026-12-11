@@ -14,7 +14,8 @@ export default function Equipamentos() {
   const [busca, setBusca] = useState('')
   const [aberto, setAberto] = useState(null)
   const espacos = useDados(() => supabase.from('espacos').select('id,nome,tipo').eq('tipo', 'sala').order('ordem'), ['espacos']).dados || []
-  const itens = useDados(() => supabase.from('equipamentos').select('*, espacos:casa_espaco_id(nome)').order('categoria').order('nome'), ['equipamentos']).dados || []
+  const itens = (useDados(() => supabase.from('equipamentos').select('*, espacos:casa_espaco_id(nome)').order('categoria').order('nome'), ['equipamentos']).dados || [])
+    .filter((i) => !parceiro || i.categoria !== 'Câmeras')
   const lista = itens.filter((i) => (!cat || i.categoria === cat) && (!sit || i.situacao === sit) && [i.nome, i.marca_modelo, i.codigo, i.dono].join(' ').toLowerCase().includes(busca.toLowerCase()))
   const fora = itens.filter((i) => i.situacao === 'fora')
 

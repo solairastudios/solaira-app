@@ -34,7 +34,9 @@ export default function JobParceiro({ job, espacos, onFechar }) {
     supabase.rpc('agenda_ocupacao', { de: new Date(f.inicio).toISOString(), ate: new Date(f.fim).toISOString() }).then(({ data }) => setOcup((data || []).filter((j) => j.id !== job?.id)))
   }, [f.inicio, f.fim])
   const muda = (k) => (e) => setF({ ...f, [k]: e.target.value })
-  const fixos = equips.filter((e) => !e.cobra_locacao), locacao = equips.filter((e) => e.cobra_locacao)
+  // câmera fica de fora para o parceiro (câmera e cartões são da operação da Solaira)
+  const paraParceiro = equips.filter((e) => e.categoria !== 'Câmeras')
+  const fixos = paraParceiro.filter((e) => !e.cobra_locacao), locacao = paraParceiro.filter((e) => e.cobra_locacao)
   const escolhidosLoc = locacao.filter((e) => f.equipamentos.includes(e.id))
   const idInteiro = espacos.find((e) => e.nome?.startsWith('Estúdio inteiro'))?.id
   const usaE3 = f.espaco_id === espacos.find((e) => e.nome === 'Estúdio 3')?.id
