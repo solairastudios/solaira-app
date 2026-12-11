@@ -13,7 +13,7 @@ export default function JobParceiro({ job, espacos, onFechar }) {
   const { perfil } = useSessao()
   const empresa = (perfil?.empresa || '').trim()
   const agora = new Date(); agora.setMinutes(0, 0, 0); agora.setHours(agora.getHours() + 1)
-  const salas = espacos.filter((e) => e.tipo === 'sala' && !e.so_gestao)
+  const salas = espacos.filter((e) => e.tipo === 'sala')
   const [f, setF] = useState({
     titulo: job?.titulo || '', tipo: TIPOS_PARCEIRO[job?.tipo] ? job.tipo : 'gravacao_audio',
     espaco_id: job?.espaco_id || salas.find((s) => !s.nome.startsWith('Estúdio inteiro'))?.id || '',
@@ -82,6 +82,7 @@ export default function JobParceiro({ job, espacos, onFechar }) {
           <b>{empresa || perfil?.nome}</b>
           <span className="sub">{empresa ? 'Locação de espaço da Solaira Studios para a sua produtora. Esse vínculo é fixo.' : 'Sua empresa ainda não foi cadastrada. Peça à Solaira para registrar o nome e o CNPJ.'}</span>
         </div>
+        <div className="aviso-controle">🔒 Durante as operações, a Sala de controle é reservada exclusivamente para a direção.</div>
         <div className="form">
           <label className="campo" style={{ gridColumn: '1 / -1' }}>Cliente do seu trabalho<input value={f.cliente_parceiro} onChange={muda('cliente_parceiro')} placeholder="Ex.: Banda X, Empresa Y" /></label>
           <label className="campo" style={{ gridColumn: '1 / -1' }}>Nome<input value={f.titulo} onChange={muda('titulo')} placeholder="Ex.: Gravação de voz · cliente X" /></label>

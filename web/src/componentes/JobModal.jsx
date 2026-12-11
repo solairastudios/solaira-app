@@ -82,7 +82,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
   const tipoEspaco = espacos.find((e) => e.id === f.espaco_id)?.tipo || 'sala'
   const externo = tipoEspaco === 'externo'
   const pessoal = tipoEspaco === 'pessoal' || f.tipo === 'pessoal'
-  const salas = espacos.filter((e) => e.tipo === 'sala' && (gestao || !e.so_gestao || e.id === job?.espaco_id))
+  const salas = espacos.filter((e) => e.tipo === 'sala')
   const [rep, setRep] = useState({ tipo: '', ate: '', dias: [] })
   const minAntes = antecedencia(f.tipo, tipoEspaco, f.cenario_montado)
   useEffect(() => {
@@ -341,6 +341,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
           {externo && <label className="campo">Endereço / local externo<input value={f.local_externo} onChange={muda('local_externo')} placeholder="Ex.: Teatro Maestro Franklin" /></label>}
           {pessoal && <label className="campo">Onde (opcional)<input value={f.local_externo} onChange={muda('local_externo')} placeholder="Ex.: médico, escola do filho" /></label>}
           {tipoEspaco === 'sala' && !inteiro && f.salas_extras.filter((x) => x !== f.espaco_id).length > 0 && <div className="campo" style={{ gridColumn: '1 / -1' }}><div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 10, display: 'block' }}>⚠️ Este agendamento ocupa <b>{1 + f.salas_extras.filter((x) => x !== f.espaco_id).length} salas</b>: {[f.espaco_id, ...f.salas_extras.filter((x) => x !== f.espaco_id)].map((id) => espacos.find((e) => e.id === id)?.nome).filter(Boolean).join(', ')}. Confira se todas são mesmo necessárias, porque elas ficam bloqueadas para os outros nesse horário.</div></div>}
+          {tipoEspaco === 'sala' && !gestao && <div className="campo" style={{ gridColumn: '1 / -1' }}><div className="aviso-controle">🔒 Durante as operações, a Sala de controle é reservada exclusivamente para a direção.</div></div>}
           {varias && !gestao && <div className="campo" style={{ gridColumn: '1 / -1' }}><div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 10 }}>Usa mais de uma sala: vai como <b>pré-reserva</b> e precisa da aprovação da gestão (Henrique, Débora ou Rafaela).</div></div>}
           {(f.tipo === 'edicao' || f.tipo === 'mixagem') && tipoEspaco === 'sala' && porNome('Estúdio 1') && f.espaco_id !== porNome('Estúdio 1') && (
             <div className="campo" style={{ gridColumn: '1 / -1' }}>Essa edição vai ter gravação ou precisa de silêncio no Estúdio 1?
