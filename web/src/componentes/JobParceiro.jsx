@@ -13,7 +13,7 @@ export default function JobParceiro({ job, espacos, onFechar }) {
   const { perfil } = useSessao()
   const empresa = (perfil?.empresa || '').trim()
   const agora = new Date(); agora.setMinutes(0, 0, 0); agora.setHours(agora.getHours() + 1)
-  const salas = espacos.filter((e) => e.tipo === 'sala')
+  const salas = espacos.filter((e) => e.tipo === 'sala' && !e.so_gestao)
   const [f, setF] = useState({
     titulo: job?.titulo || '', tipo: TIPOS_PARCEIRO[job?.tipo] ? job.tipo : 'gravacao_audio',
     espaco_id: job?.espaco_id || salas.find((s) => !s.nome.startsWith('Estúdio inteiro'))?.id || '',
