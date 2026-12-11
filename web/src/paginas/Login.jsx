@@ -42,11 +42,11 @@ export default function Login() {
       {etapa === 'portas' ? (
         <div className="entrada-portas">
           <button className="porta principal" onClick={() => setEtapa('login')}>
-            <div><small>ÁREA DA EQUIPE</small><b>Entrar no Solaira App</b><span>Agenda, tarefas, backups e telão</span></div>
+            <div><small>EQUIPE / PARCEIRO</small><b>Entrar no Solaira App</b><span>Agenda, equipamentos e demandas</span></div>
             <span className="porta-seta" style={{ background: '#0B0C0E' }}>{seta('#F4F2EE')}</span>
           </button>
           <button className="porta" onClick={() => setEtapa('cliente')}>
-            <div><small>ÁREA DO CLIENTE</small><b>Sou cliente</b><span>Campanhas, gravações, entregas e aprovações</span></div>
+            <div><small>CLIENTES</small><b>Sou cliente</b><span>Campanhas, gravações, entregas e aprovações</span></div>
             <span className="porta-seta" style={{ border: '1px solid rgba(244,242,238,.3)' }}>{seta('#F4F2EE')}</span>
           </button>
         </div>
@@ -54,7 +54,7 @@ export default function Login() {
         <div className="entrada-portas">
           <div className="porta login">
             <div style={{ width: '100%' }}>
-              <small>{etapa === 'cliente' ? 'ÁREA DO CLIENTE' : 'ÁREA DA EQUIPE'}</small>
+              <small>{etapa === 'cliente' ? 'CLIENTES' : 'EQUIPE / PARCEIRO'}</small>
               <b>{etapa === 'cliente' ? 'Acesse o seu portal' : 'Entre com seu Gmail'}</b>
               {etapa === 'cliente' && <span style={{ display: 'block', marginTop: 6, lineHeight: 1.5 }}>Use o e-mail que a Solaira Studios liberou para você. Se não for uma conta Google, peça o link de acesso no e-mail.</span>}
               <button className="btn-claro" onClick={google}>
