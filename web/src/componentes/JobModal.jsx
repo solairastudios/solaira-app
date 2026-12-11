@@ -277,6 +277,9 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
         {!novo && <CarimboAgendamento job={job} />}
         {aguardando && <div className="alerta" style={{ background: '#B54708' }}><span className="tag" style={{ color: '#B54708' }}>AGUARDANDO APROVAÇÃO</span><b style={{ flex: 1 }}>{(job.salas_extras || []).length ? 'Pré-reserva usando mais de uma sala' : 'Uso do estúdio inteiro'}{job.reuniao_em ? ` · reunião ${new Date(job.reuniao_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}</b>
           {(job.espaco_id && espacos.find((e) => e.id === job.espaco_id)?.nome?.startsWith('Estúdio inteiro') ? admin : gestao) && <><button type="button" className="btn peq" onClick={() => decidir(true)}>Aprovar</button><button type="button" className="btn sec peq" onClick={() => decidir(false)}>Recusar</button></>}</div>}
+        {job?.de_parceiro
+          ? <div className="parc-produtora parceiro"><span className="sub">🤝 Agendamento de parceiro · locação de espaço</span><b>Produção: {job.produtora}</b><span className="sub">{[job.produtora_cnpj && 'CNPJ ' + job.produtora_cnpj, job.cliente_parceiro && 'Cliente do parceiro: ' + job.cliente_parceiro].filter(Boolean).join(' · ') || 'Não faz parte da produção da Solaira Audiovisual.'}</span></div>
+          : <div className="parc-produtora"><span className="sub">Produção</span><b>{job?.produtora || 'Solaira Audiovisual'}</b></div>}
         <div className="form">
           <label className="campo" style={{ gridColumn: '1 / -1' }}>Título
             <input required value={f.titulo} onChange={muda('titulo')} placeholder="Ex.: Podcast Carlitos ep. 13" />

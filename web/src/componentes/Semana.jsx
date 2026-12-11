@@ -54,6 +54,7 @@ export default function Semana({ inicio, jobs = [], tarefas = [], espacos = [], 
                   <div key={j.id} className="ev" onClick={(e) => { e.stopPropagation(); onJob?.(j) }}
                     style={pes ? { top, height: Math.max(22, bot - top - 2), background: 'transparent', borderColor: 'var(--line)', borderStyle: 'dotted', color: 'var(--muted)', fontSize: 11 } : { top, height: Math.max(22, bot - top - 2), background: tingir(cor, .14), borderColor: tingir(cor, .55), color: 'var(--ink)' }}>
                     {pes ? <span style={{ display: 'block' }}>{j.titulo}</span> : <b>{j.titulo}</b>}
+                    {!pes && j.de_parceiro && <span style={{ display: 'block', fontSize: 11, color: 'var(--muted2)' }}>🤝 {j.produtora}</span>}
                     <span style={{ color: 'var(--muted2)' }}>{hora(j.inicio)} · {j.local_externo || nomeDe(j.espaco_id)}{(j.salas_extras || []).length ? ' +' + j.salas_extras.length + ' sala' + (j.salas_extras.length > 1 ? 's' : '') : ''}</span>
                     {j.equipe_toda && <div><span className="pill" style={{ background: '#D9488A', color: '#fff', marginTop: 3 }}>EQUIPE TODA</span></div>}
                     {j.status === 'aguardando_aprovacao' && <div><span className="pill p-amb" style={{ marginTop: 3 }}>AGUARDANDO APROVAÇÃO</span></div>}

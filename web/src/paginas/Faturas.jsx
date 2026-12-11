@@ -9,8 +9,8 @@ export default function Faturas() {
   const hoje = new Date()
   const [mes, setMes] = useState(new Date(hoje.getFullYear(), hoje.getMonth(), 1))
   const ini = mes.toISOString().slice(0, 10), fim = new Date(mes.getFullYear(), mes.getMonth() + 1, 1).toISOString().slice(0, 10)
-  const linhas = useDados(() => supabase.from('locacoes').select('*, parceiro:parceiro_id(nome), equipamentos(nome), jobs(titulo,inicio,status)').gte('dia', ini).lt('dia', fim).order('dia'), ['locacoes'], [ini]).dados || []
-  const porParceiro = Object.values(linhas.reduce((g, l) => { (g[l.parceiro_id] ||= { id: l.parceiro_id, nome: l.parceiro?.nome || '—', itens: [] }).itens.push(l); return g }, {}))
+  const linhas = useDados(() => supabase.from('locacoes').select('*, parceiro:parceiro_id(nome,empresa,empresa_cnpj), equipamentos(nome), jobs(titulo,inicio,status)').gte('dia', ini).lt('dia', fim).order('dia'), ['locacoes'], [ini]).dados || []
+  const porParceiro = Object.values(linhas.reduce((g, l) => { (g[l.parceiro_id] ||= { id: l.parceiro_id, nome: l.parceiro?.empresa || l.parceiro?.nome || '—', pessoa: l.parceiro?.nome, cnpj: l.parceiro?.empresa_cnpj, itens: [] }).itens.push(l); return g }, {}))
   const nomeMes = `${MESES[mes.getMonth()]} de ${mes.getFullYear()}`
   return (
     <>
@@ -56,7 +56,7 @@ function FaturaParceiro({ p, nomeMes }) {
   return (
     <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <h2 style={{ margin: 0, flex: 1 }}>{p.nome}</h2>
+        <h2 style={{ margin: 0, flex: 1 }}>{p.nome}{(p.cnpj || (p.pessoa && p.pessoa !== p.nome)) && <div className="sub" style={{ fontWeight: 500 }}>{[p.cnpj && 'CNPJ ' + p.cnpj, p.pessoa !== p.nome && p.pessoa].filter(Boolean).join(' · ')}</div>}</h2>
         <span className={'pill ' + (aberto.length ? 'p-amb' : 'p-grn')}>{aberto.length ? `${brl(aberto.reduce((s, l) => s + Number(l.valor || 0), 0))} em aberto` : 'Tudo pago'}</span>
         <button className="btn sec peq" onClick={pdf} disabled={gerando}>{gerando ? 'Gerando…' : 'Baixar PDF'}</button>
         {!!aberto.length && <button className="btn peq" onClick={pagarTudo}>Marcar como pago</button>}
@@ -65,7 +65,7 @@ function FaturaParceiro({ p, nomeMes }) {
         <div ref={folha} style={{ background: '#fff', color: '#111', padding: 20, borderRadius: 8, minWidth: 560, fontFamily: 'Inter, Arial, sans-serif' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '2px solid #111', paddingBottom: 8, marginBottom: 10 }}>
             <div><div style={{ fontSize: 11, letterSpacing: 3 }}>SOLAIRA STUDIOS</div><div style={{ fontSize: 17, fontWeight: 800 }}>Locação interna de equipamentos</div></div>
-            <div style={{ fontSize: 11.5, textAlign: 'right' }}>{p.nome}<br />{nomeMes}</div>
+            <div style={{ fontSize: 11.5, textAlign: 'right' }}>{p.nome}{p.cnpj && <><br />CNPJ {p.cnpj}</>}<br />{nomeMes}</div>
           </div>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead><tr style={{ background: '#f2f2f2' }}>{['Data', 'Agendamento', 'Equipamento', 'Valor'].map((h) => <th key={h} style={{ ...td, textAlign: h === 'Valor' ? 'right' : 'left' }}>{h}</th>)}</tr></thead>

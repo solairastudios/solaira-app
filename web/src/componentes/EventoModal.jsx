@@ -35,12 +35,14 @@ export default function EventoModal({ id, onEditar, onFechar }) {
           <span className="pill" style={{ background: j.espacos?.cor || '#D9488A', color: '#fff' }}>{externo ? 'EXTERNO' : (j.espacos?.nome || '').toUpperCase()}</span>
           <span className="pill p-gry">{TIPOS_JOB[j.tipo] || j.tipo}</span>
           {j.equipe_toda && <span className="pill" style={{ background: '#D9488A', color: '#fff' }}>EQUIPE TODA</span>}
+          {j.de_parceiro && <span className="pill p-blu">🤝 PARCEIRO · LOCAÇÃO DE ESPAÇO</span>}
           {j.status === 'aguardando_aprovacao' && <span className="pill p-amb">PRÉ-RESERVA · AGUARDANDO APROVAÇÃO</span>}
           <button className="btn sec peq" style={{ marginLeft: 'auto' }} onClick={onFechar} aria-label="Fechar">✕</button>
         </div>
         <div>
           <h2 style={{ margin: 0, fontSize: 26, lineHeight: 1.2, letterSpacing: -.5 }}>{j.titulo}</h2>
-          <div className="sub" style={{ fontSize: 14.5, marginTop: 4 }}>{diaLongo(j.inicio)}{j.clientes?.nome ? ' · ' + j.clientes.nome : ''}</div>
+          <div className="sub" style={{ fontSize: 14.5, marginTop: 4 }}>{diaLongo(j.inicio)}{j.de_parceiro ? (j.cliente_parceiro ? ' · cliente: ' + j.cliente_parceiro : '') : j.clientes?.nome ? ' · ' + j.clientes.nome : ''}</div>
+          <div className="sub" style={{ marginTop: 2 }}>Produção: <b style={{ color: 'var(--ink)' }}>{j.produtora || 'Solaira Audiovisual'}</b>{j.de_parceiro && j.produtora_cnpj ? ' · CNPJ ' + j.produtora_cnpj : ''}</div>
           <CarimboAgendamento job={j} />
         </div>
 

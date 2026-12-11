@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
+import { useSessao } from '../sessao'
 import { paraInput, dataCurta, hora, regra22h, MSG_BARULHO_22H, MSG_APROVACAO_22H } from '../util'
 import { brl } from '../paginas/Fornecedores'
 
@@ -8,14 +9,17 @@ const TIPOS_PARCEIRO = { gravacao_audio: 'Gravação de áudio', mixagem: 'Mixag
 // Agendamento feito por um parceiro: só sala, horário, equipamentos (com preço da locação interna) e observações
 export default function JobParceiro({ job, espacos, onFechar }) {
   const novo = !job?.id
+  const { perfil } = useSessao()
+  const empresa = (perfil?.empresa || '').trim()
   const agora = new Date(); agora.setMinutes(0, 0, 0); agora.setHours(agora.getHours() + 1)
   const salas = espacos.filter((e) => e.tipo === 'sala')
   const [f, setF] = useState({
     titulo: job?.titulo || '', tipo: TIPOS_PARCEIRO[job?.tipo] ? job.tipo : 'gravacao_audio',
     espaco_id: job?.espaco_id || salas.find((s) => !s.nome.startsWith('Estúdio inteiro'))?.id || '',
     inicio: paraInput(job?.inicio || agora), fim: paraInput(job?.fim || new Date(agora.getTime() + 3 * 3600000)),
-    equipamentos: job?.equipamentos || [], observacoes: job?.observacoes || '',
+    equipamentos: job?.equipamentos || [], observacoes: job?.observacoes || '', cliente_parceiro: job?.cliente_parceiro || '',
   })
+  useEffect(() => { if (job?.id) supabase.from('jobs').select('observacoes,cliente_parceiro').eq('id', job.id).single().then(({ data }) => data && setF((x) => ({ ...x, observacoes: data.observacoes || '', cliente_parceiro: data.cliente_parceiro || '' }))) }, [job?.id])
   const [equips, setEquips] = useState([])
   const [ocup, setOcup] = useState([])
   const [erro, setErro] = useState('')
@@ -50,7 +54,7 @@ export default function JobParceiro({ job, espacos, onFechar }) {
     const ocupadoAgora = f.equipamentos.find((id) => ocupados.has(id))
     if (ocupadoAgora) return setErro(`${equips.find((e) => e.id === ocupadoAgora)?.nome} já está reservado nesse horário.`)
     setSalvando(true)
-    const dados = { titulo: f.titulo.trim(), tipo: f.tipo, espaco_id: f.espaco_id, inicio: new Date(f.inicio).toISOString(), fim: new Date(f.fim).toISOString(), equipamentos: f.equipamentos, observacoes: f.observacoes || null, salas_extras: [] }
+    const dados = { titulo: f.titulo.trim(), tipo: f.tipo, espaco_id: f.espaco_id, inicio: new Date(f.inicio).toISOString(), fim: new Date(f.fim).toISOString(), equipamentos: f.equipamentos, observacoes: f.observacoes || null, salas_extras: [], cliente_parceiro: f.cliente_parceiro.trim() || null }
     if (novo) dados.status = f.espaco_id === idInteiro || regra22h(f, espacos, equips) === 'aprovacao' ? 'aguardando_aprovacao' : 'confirmado'
     const r = novo ? await supabase.from('jobs').insert(dados) : await supabase.from('jobs').update(dados).eq('id', job.id)
     setSalvando(false)
@@ -67,7 +71,13 @@ export default function JobParceiro({ job, espacos, onFechar }) {
       <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={salvar}>
         <h2>{novo ? 'Novo agendamento' : 'Meu agendamento'}</h2>
         {job?.status === 'aguardando_aprovacao' && <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 10 }}>Aguardando a aprovação do estúdio.</div>}
+        <div className="parc-produtora">
+          <span className="sub">Produção</span>
+          <b>{empresa || perfil?.nome}</b>
+          <span className="sub">{empresa ? 'Locação de espaço da Solaira Studios para a sua produtora. Esse vínculo é fixo.' : 'Sua empresa ainda não foi cadastrada. Peça à Solaira para registrar o nome e o CNPJ.'}</span>
+        </div>
         <div className="form">
+          <label className="campo" style={{ gridColumn: '1 / -1' }}>Cliente do seu trabalho<input value={f.cliente_parceiro} onChange={muda('cliente_parceiro')} placeholder="Ex.: Banda X, Empresa Y" /></label>
           <label className="campo" style={{ gridColumn: '1 / -1' }}>Nome<input value={f.titulo} onChange={muda('titulo')} placeholder="Ex.: Gravação de voz · cliente X" /></label>
           <label className="campo">Tipo<select value={f.tipo} onChange={muda('tipo')}>{Object.entries(TIPOS_PARCEIRO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
           <label className="campo">Sala<select value={f.espaco_id} onChange={muda('espaco_id')}>{salas.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select></label>
