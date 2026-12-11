@@ -44,7 +44,7 @@ function Layout({ children }) {
   return (
     <div className="app">
       <aside className="lado">
-        <div className="marca"><i>S</i><div><b>Solaira Hub</b><div className="sub">Solaira Studios</div></div></div>
+        <div className="marca"><i>S</i><div><b>Solaira App</b><div className="sub">Solaira Studios</div></div></div>
         <div className="atalhos"><Busca />{!parceiro && <BotaoCampo lateral />}</div>
         {parceiro ? <>
           <NavLink className="nav" to="/agendamentos">Agendamentos</NavLink>

@@ -69,7 +69,7 @@ function Acesso({ cliente }) {
     await supabase.from('portal_equipe').insert({ nome: pe.nome.trim(), funcao: pe.funcao.trim(), ordem: equipe.length + 1 })
     setPe({ nome: '', funcao: '' })
   }
-  const mensagem = (a) => `Olá${a.nome ? ', ' + a.nome.split(' ')[0] : ''}! Preparamos o seu portal na Solaira Studios, onde você acompanha as campanhas, as datas de gravação e entrega, acessa os materiais e fala direto com a gente.\n\nAcesse ${SITE} e entre com o Google usando o e-mail ${a.email}.`
+  const mensagem = (a) => `Olá${a.nome ? ', ' + a.nome.split(' ')[0] : ''}! Preparamos o seu portal na Solaira Studios, onde você acompanha as campanhas, as datas de gravação e entrega, acessa os materiais e fala direto com a gente.\n\nAcesse ${SITE}, toque em “Sou cliente” e entre com o Google usando o e-mail ${a.email} (ou peça o link de acesso nesse e-mail).`
   const copiar = async (a) => { try { await navigator.clipboard.writeText(mensagem(a)); setCopiado(a.id); setTimeout(() => setCopiado(''), 2000) } catch { window.prompt('Copie a mensagem:', mensagem(a)) } }
   const zap = (a) => 'https://wa.me/?text=' + encodeURIComponent(mensagem(a))
   const sugestoes = contatos.filter((k) => k.email && !acessos.some((a) => a.email.toLowerCase() === k.email.toLowerCase()))
@@ -79,7 +79,7 @@ function Acesso({ cliente }) {
       <Identidade cliente={cliente} />
       <section className="card">
         <h2>Quem acessa o portal de {cliente.nome}</h2>
-        <div className="sub" style={{ marginBottom: 10 }}>Cada pessoa entra com o <b>Google do e-mail cadastrado aqui</b> e vê somente o portal desta empresa. Se o e-mail já tentou entrar antes, o acesso é liberado na hora.</div>
+        <div className="sub" style={{ marginBottom: 10 }}>Cada pessoa toca em <b>Sou cliente</b> e entra com o <b>e-mail cadastrado aqui</b> (pelo Google ou por link no e-mail) e vê somente o portal desta empresa. Se o e-mail já tentou entrar antes, o acesso é liberado na hora.</div>
         {!acessos.length && <div className="vazio">Ninguém tem acesso ainda.</div>}
         {acessos.map((a) => (
           <div key={a.id} className="qd-acesso">
