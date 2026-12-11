@@ -10,6 +10,7 @@ export default function Equipe() {
   const pessoas = useDados(() => supabase.from('perfis').select('*').order('criado_em'), ['perfis']).dados || []
   const pendentes = pessoas.filter((p) => p.papel === 'pendente')
   const parcerias = useDados(() => supabase.from('parcerias').select('parceiro_id,valida_ate'), ['parcerias']).dados || []
+  const dadosParc = useDados(() => supabase.from('parceiro_dados').select('parceiro_id,cpf'), ['parceiro_dados']).dados || []
   const { verComo, perfil: eu } = useSessao()
   const ir = useNavigate()
   const simular = (p) => { verComo(p); ir('/') }
@@ -34,6 +35,7 @@ export default function Equipe() {
                 <td style={{ minWidth: 190 }}>
                   <input defaultValue={p.empresa || ''} placeholder={p.papel === 'parceiro' ? 'Empresa do parceiro' : 'Solaira Produções Artísticas e Musicais Ltda'} onBlur={(e) => e.target.value !== (p.empresa || '') && muda(p, 'empresa', e.target.value.trim() || null)} style={{ border: '1px solid var(--line)', borderRadius: 8, padding: '8px 10px', width: '100%' }} aria-label={'Empresa de ' + p.nome} />
                   {p.papel === 'parceiro' && <input defaultValue={p.empresa_cnpj || ''} placeholder="CNPJ" onBlur={(e) => e.target.value !== (p.empresa_cnpj || '') && muda(p, 'empresa_cnpj', e.target.value.trim() || null)} style={{ border: '1px solid var(--line)', borderRadius: 8, padding: '8px 10px', width: '100%', marginTop: 6 }} aria-label={'CNPJ de ' + p.nome} />}
+                  {p.papel === 'parceiro' && <input key={'cpf' + (dadosParc.find((x) => x.parceiro_id === p.id)?.cpf || '')} defaultValue={dadosParc.find((x) => x.parceiro_id === p.id)?.cpf || ''} placeholder="CPF do responsável" onBlur={(e) => supabase.from('parceiro_dados').upsert({ parceiro_id: p.id, cpf: e.target.value.trim() || null, atualizado_em: new Date().toISOString() })} style={{ border: '1px solid var(--line)', borderRadius: 8, padding: '8px 10px', width: '100%', marginTop: 6 }} aria-label={'CPF de ' + p.nome} />}
                   {p.papel === 'parceiro' && <input defaultValue={p.empresa_endereco || ''} placeholder="Endereço" onBlur={(e) => e.target.value !== (p.empresa_endereco || '') && muda(p, 'empresa_endereco', e.target.value.trim() || null)} style={{ border: '1px solid var(--line)', borderRadius: 8, padding: '8px 10px', width: '100%', marginTop: 6 }} aria-label={'Endereço de ' + p.nome} />}
                   {p.papel === 'parceiro' && <label className="sub" style={{ display: 'block', marginTop: 6 }}>Parceria até <input type="date" defaultValue={parcerias.find((x) => x.parceiro_id === p.id)?.valida_ate || '2027-03-31'} key={parcerias.find((x) => x.parceiro_id === p.id)?.valida_ate} onBlur={(e) => e.target.value && supabase.from('parcerias').upsert({ parceiro_id: p.id, valida_ate: e.target.value })} style={{ border: '1px solid var(--line)', borderRadius: 8, padding: '6px 8px' }} /></label>}
                 </td>
@@ -47,7 +49,7 @@ export default function Equipe() {
           </tbody>
         </table>
       </div>
-      <div className="sub">🏢 <b>Empresa</b>: quem é da equipe ou da gestão aparece como Solaira Produções Artísticas e Musicais Ltda. O parceiro cadastra a própria empresa, o CNPJ e o endereço no primeiro acesso; depois disso, só você muda aqui: tudo o que ele agendar fica registrado como produção dessa empresa, e ele não consegue mudar isso.</div>
+      <div className="sub">🏢 <b>Empresa</b>: quem é da equipe ou da gestão aparece como Solaira Produções Artísticas e Musicais Ltda. O parceiro cadastra o próprio CPF, a empresa, o CNPJ e o endereço no primeiro acesso; depois disso, só você muda aqui: tudo o que ele agendar fica registrado como produção dessa empresa, e ele não consegue mudar isso.</div>
       <div className="sub">👁 <b>Ver como</b> mostra o sistema exatamente com o menu e as telas daquela pessoa, para você decidir o que cada um precisa ver. Nada é salvo durante a simulação.</div>
       <div className="sub">Equipe vê dashboard e agendamentos. Gestão (ex.: Rafa, Débora) vê também orçamentos e financeiro. Quem entra pela primeira vez fica "Pendente" até ser liberado aqui.</div>
     </>
