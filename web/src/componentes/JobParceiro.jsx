@@ -120,7 +120,6 @@ export default function JobParceiro({ job, espacos, onFechar }) {
         {escolhidosLoc.some((e) => e.categoria !== 'Áudio') && <div className="aviso-taxa">ℹ️ Ao usar equipamentos de vídeo e iluminação da Solaira Audiovisual, será cobrada uma taxa única de {brl(taxa)} por este trabalho.</div>}
         <label className="campo" style={{ marginTop: 12 }}>Observações<textarea value={f.observacoes} onChange={muda('observacoes')} placeholder="O que vai precisar, quem vem, dúvidas…" /></label>
         {!erro && regra22h(f, espacos, equips) === 'bloqueio' && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>🔇 {MSG_BARULHO_22H}</div>}
-        {!erro && regra22h(f, espacos, equips) === 'aprovacao' && <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>🌙 {MSG_APROVACAO_22H}</div>}
         {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>{erro}</div>}
         <div className="acoes">
           {!novo && <button type="button" className="btn sec" style={{ marginRight: 'auto', color: 'var(--red-ink)' }} onClick={cancelar}>Cancelar agendamento</button>}
