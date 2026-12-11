@@ -539,3 +539,5 @@ html[data-tema="claro"] { --tr-col: #F1F2F4; --tr-col-sobre: #E2E6EC; --tr-card:
 .faixa-simulacao .btn { background: #fff; color: #3B0764; }
 .pt-pagina ~ .faixa-simulacao, .faixa-simulacao + .pt-pagina { }
 .linha-marcada td { background: var(--accent-soft); }
+.tema-movel { display: none; }
+@media (max-width: 860px) { .tema-movel { display: flex; align-items: center; flex: none; } }

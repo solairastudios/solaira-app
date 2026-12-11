@@ -44,7 +44,8 @@ function Layout({ children }) {
   return (
     <div className="app">
       <aside className="lado">
-        <div className="marca"><i>S</i><div><b>Solaira App</b><div className="sub">Solaira Studios</div></div></div>
+        <div className="marca"><i>S</i><div style={{ flex: 1, minWidth: 0 }}><b>Solaira App</b><div className="sub">Solaira Studios</div></div><BotaoTema /></div>
+        <div className="tema-movel"><BotaoTema /></div>
         <div className="atalhos"><Busca />{!parceiro && <BotaoCampo lateral />}</div>
         {parceiro ? <>
           <NavLink className="nav" to="/agendamentos">Agendamentos</NavLink>
@@ -77,7 +78,6 @@ function Layout({ children }) {
             <b style={{ fontSize: 13 }}>{perfil?.nome}</b>
             <div className="sub" style={{ fontSize: 11.5 }}>{perfil?.funcao || PAPEL[perfil?.papel]}</div>
           </div>
-          <BotaoTema />
           <button className="btn sec peq" onClick={sair}>Sair</button>
         </div>
       </aside>
