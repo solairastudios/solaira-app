@@ -15,6 +15,7 @@ import Financeiro from './paginas/Financeiro'
 import Fornecedores from './paginas/Fornecedores'
 import Faturas from './paginas/Faturas'
 import UsoEstudio from './paginas/UsoEstudio'
+import EmpresaParceiro from './paginas/EmpresaParceiro'
 import Parceiro from './paginas/Parceiro'
 import HistoricoPagina from './paginas/HistoricoPagina'
 import Resumo from './paginas/Resumo'
@@ -91,7 +92,7 @@ function Layout({ children }) {
 }
 
 export default function App() {
-  const { sessao, carregando, equipe, admin, gestao, parceiro, cliente, simulando } = useSessao()
+  const { sessao, carregando, equipe, admin, gestao, parceiro, cliente, simulando, perfil } = useSessao()
   const verClientes = gestao
 
   if (carregando) return <div className="centro"><div className="sub">Carregando…</div></div>
@@ -99,6 +100,7 @@ export default function App() {
   if (cliente) return <><FaixaSimulacao /><PortalCliente /></>
   if (!equipe && !parceiro) return simulando ? <><FaixaSimulacao /><div className="centro"><div className="sub">{simulando.nome} ainda está como “Pendente” e não vê nada do sistema.</div></div></> : <Pendente />
 
+  if (parceiro && !simulando && !(perfil?.empresa || '').trim()) return <EmpresaParceiro />
   if (parceiro) return (
     <Layout>
       <FaixaSimulacao />

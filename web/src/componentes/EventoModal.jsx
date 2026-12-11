@@ -42,7 +42,7 @@ export default function EventoModal({ id, onEditar, onFechar }) {
         <div>
           <h2 style={{ margin: 0, fontSize: 26, lineHeight: 1.2, letterSpacing: -.5 }}>{j.titulo}</h2>
           <div className="sub" style={{ fontSize: 14.5, marginTop: 4 }}>{diaLongo(j.inicio)}{j.de_parceiro ? (j.cliente_parceiro ? ' · cliente: ' + j.cliente_parceiro : '') : j.clientes?.nome ? ' · ' + j.clientes.nome : ''}</div>
-          <div className="sub" style={{ marginTop: 2 }}>Produção: <b style={{ color: 'var(--ink)' }}>{j.produtora || 'Solaira Audiovisual'}</b>{j.de_parceiro && j.produtora_cnpj ? ' · CNPJ ' + j.produtora_cnpj : ''}</div>
+          <div className="sub" style={{ marginTop: 2 }}>Produção: <b style={{ color: 'var(--ink)' }}>{j.produtora || 'Solaira Produções Artísticas e Musicais Ltda'}</b>{j.de_parceiro && j.produtora_cnpj ? ' · CNPJ ' + j.produtora_cnpj : ''}</div>
           <CarimboAgendamento job={j} />
         </div>
 

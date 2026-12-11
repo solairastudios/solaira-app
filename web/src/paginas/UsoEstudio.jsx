@@ -4,7 +4,7 @@ import { useDados } from '../dados'
 import { dataCurta, hora, MESES, TIPOS_JOB } from '../util'
 import { brl } from './Fornecedores'
 
-const SOLAIRA = 'Solaira Audiovisual'
+const SOLAIRA = 'Solaira Produções Artísticas e Musicais Ltda'
 const fmtH = (h) => (h ? h.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' h' : '—')
 
 // Relatório mensal: horas de uso de cada sala, por produtora (Solaira e cada parceiro). Só gestão.
@@ -107,7 +107,7 @@ export default function UsoEstudio() {
 
       <div className="grade-kpi" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10 }}>
         <div className="card" style={{ padding: '12px 16px' }}><div className="sub">Total no mês</div><b style={{ fontSize: 26 }}>{fmtH(soma(() => true))}</b></div>
-        <div className="card" style={{ padding: '12px 16px' }}><div className="sub">Solaira Audiovisual</div><b style={{ fontSize: 26 }}>{fmtH(soma((u) => !u.j.de_parceiro))}</b></div>
+        <div className="card" style={{ padding: '12px 16px' }}><div className="sub">Solaira (produção própria)</div><b style={{ fontSize: 26 }}>{fmtH(soma((u) => !u.j.de_parceiro))}</b></div>
         <div className="card" style={{ padding: '12px 16px' }}><div className="sub">Parceiros</div><b style={{ fontSize: 26 }}>{fmtH(soma((u) => u.j.de_parceiro))}</b></div>
       </div>
 

@@ -9,8 +9,8 @@ export default function Faturas() {
   const hoje = new Date()
   const [mes, setMes] = useState(new Date(hoje.getFullYear(), hoje.getMonth(), 1))
   const ini = mes.toISOString().slice(0, 10), fim = new Date(mes.getFullYear(), mes.getMonth() + 1, 1).toISOString().slice(0, 10)
-  const linhas = useDados(() => supabase.from('locacoes').select('*, parceiro:parceiro_id(nome,empresa,empresa_cnpj), jobs(titulo,inicio,status)').gte('dia', ini).lt('dia', fim).order('dia'), ['locacoes'], [ini]).dados || []
-  const porParceiro = Object.values(linhas.reduce((g, l) => { (g[l.parceiro_id] ||= { id: l.parceiro_id, nome: l.parceiro?.empresa || l.parceiro?.nome || '—', pessoa: l.parceiro?.nome, cnpj: l.parceiro?.empresa_cnpj, itens: [] }).itens.push(l); return g }, {}))
+  const linhas = useDados(() => supabase.from('locacoes').select('*, parceiro:parceiro_id(nome,empresa,empresa_cnpj,empresa_endereco), jobs(titulo,inicio,status)').gte('dia', ini).lt('dia', fim).order('dia'), ['locacoes'], [ini]).dados || []
+  const porParceiro = Object.values(linhas.reduce((g, l) => { (g[l.parceiro_id] ||= { id: l.parceiro_id, nome: l.parceiro?.empresa || l.parceiro?.nome || '—', pessoa: l.parceiro?.nome, cnpj: l.parceiro?.empresa_cnpj, endereco: l.parceiro?.empresa_endereco, itens: [] }).itens.push(l); return g }, {}))
   const nomeMes = `${MESES[mes.getMonth()]} de ${mes.getFullYear()}`
   return (
     <>
@@ -66,7 +66,7 @@ function FaturaParceiro({ p, nomeMes }) {
         <div ref={folha} style={{ background: '#fff', color: '#111', padding: 20, borderRadius: 8, minWidth: 560, fontFamily: 'Inter, Arial, sans-serif' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '2px solid #111', paddingBottom: 8, marginBottom: 10 }}>
             <div><div style={{ fontSize: 11, letterSpacing: 3 }}>SOLAIRA STUDIOS</div><div style={{ fontSize: 17, fontWeight: 800 }}>Locação interna de equipamentos</div></div>
-            <div style={{ fontSize: 11.5, textAlign: 'right' }}>{p.nome}{p.cnpj && <><br />CNPJ {p.cnpj}</>}<br />{nomeMes}</div>
+            <div style={{ fontSize: 11.5, textAlign: 'right' }}>{p.nome}{p.cnpj && <><br />CNPJ {p.cnpj}</>}{p.endereco && <><br />{p.endereco}</>}<br />{nomeMes}</div>
           </div>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead><tr style={{ background: '#f2f2f2' }}>{['Data', 'Agendamento', 'Equipamento', 'Valor'].map((h) => <th key={h} style={{ ...td, textAlign: h === 'Valor' ? 'right' : 'left' }}>{h}</th>)}</tr></thead>
