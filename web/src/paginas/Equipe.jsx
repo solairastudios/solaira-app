@@ -2,7 +2,7 @@ import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { iniciais } from '../util'
 
-const PAPEIS = { pendente: 'Pendente (sem acesso)', equipe: 'Equipe · dashboard e agendamentos', financeiro: 'Gestão · + orçamentos e financeiro', admin: 'Administrador · tudo', telao: 'Telão (só exibição)', parceiro: 'Parceiro · só agenda, equipamentos e demandas' }
+const PAPEIS = { pendente: 'Pendente (sem acesso)', equipe: 'Equipe · dashboard e agendamentos', financeiro: 'Gestão · + orçamentos e financeiro', admin: 'Administrador · tudo', telao: 'Telão (só exibição)', parceiro: 'Parceiro · só agenda, equipamentos e demandas', cliente: 'Cliente · só o portal da própria empresa' }
 
 export default function Equipe() {
   const pessoas = useDados(() => supabase.from('perfis').select('*').order('criado_em'), ['perfis']).dados || []

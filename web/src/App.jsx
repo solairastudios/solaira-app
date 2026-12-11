@@ -22,8 +22,10 @@ import { BotaoCampo } from './componentes/Campo'
 import Online from './componentes/Online'
 import Equipamentos from './paginas/Equipamentos'
 import PosProducao from './paginas/PosProducao'
+import ClientePagina from './paginas/ClientePagina'
+import PortalCliente from './paginas/PortalCliente'
 
-const PAPEL = { admin: 'Administrador', financeiro: 'Gestão', equipe: 'Equipe', telao: 'Telão', parceiro: 'Parceiro' }
+const PAPEL = { admin: 'Administrador', financeiro: 'Gestão', equipe: 'Equipe', telao: 'Telão', parceiro: 'Parceiro', cliente: 'Cliente' }
 
 function Layout({ children }) {
   const { perfil, admin, gestao, parceiro, sair } = useSessao()
@@ -74,10 +76,11 @@ function Layout({ children }) {
 }
 
 export default function App() {
-  const { sessao, carregando, equipe, admin, gestao, parceiro } = useSessao()
+  const { sessao, carregando, equipe, admin, gestao, parceiro, cliente } = useSessao()
 
   if (carregando) return <div className="centro"><div className="sub">Carregando…</div></div>
   if (!sessao) return <Login />
+  if (cliente) return <PortalCliente />
   if (!equipe && !parceiro) return <Pendente />
 
   if (parceiro) return (
@@ -106,6 +109,7 @@ export default function App() {
             <Route path="/pos-producao" element={<PosProducao />} />
             <Route path="/equipamentos" element={<Equipamentos />} />
             <Route path="/clientes" element={gestao ? <Clientes /> : <Navigate to="/" />} />
+            <Route path="/clientes/:id" element={gestao ? <ClientePagina /> : <Navigate to="/" />} />
             <Route path="/orcamentos" element={gestao ? <Orcamentos /> : <Navigate to="/" />} />
             <Route path="/financeiro" element={gestao ? <Financeiro /> : <Navigate to="/" />} />
             <Route path="/fornecedores" element={gestao ? <Fornecedores /> : <Navigate to="/" />} />
