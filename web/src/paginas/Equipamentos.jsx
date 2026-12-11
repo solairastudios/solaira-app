@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { useSessao } from '../sessao'
+import { brl } from './Fornecedores'
 
 export const CATEGORIAS = ['Câmeras', 'Lentes', 'Áudio', 'Iluminação', 'Suportes e tripés', 'Projeção', 'Energia e cabos', 'Armazenamento', 'Outros']
 const SIT = { disponivel: ['No estúdio', 'p-grn'], fora: ['Fora do estúdio', 'p-amb'], manutencao: ['Em manutenção', 'p-red'] }
 
 export default function Equipamentos() {
-  const { gestao } = useSessao()
+  const { gestao, parceiro } = useSessao()
   const [cat, setCat] = useState('')
   const [sit, setSit] = useState('')
   const [busca, setBusca] = useState('')
@@ -45,18 +46,19 @@ export default function Equipamentos() {
         {!lista.length && <div className="vazio">Nenhum equipamento cadastrado aqui ainda.</div>}
         {!!lista.length && (
           <table className="tabela">
-            <thead><tr><th>Equipamento</th><th>Categoria</th><th>Propriedade</th><th>Casa</th><th>Situação</th><th></th></tr></thead>
+            <thead><tr><th>Equipamento</th><th>Categoria</th>{!parceiro && <th>Propriedade</th>}<th>Casa</th><th>Situação</th><th>Locação interna</th>{!parceiro && <th></th>}</tr></thead>
             <tbody>{lista.map((i) => (
               <tr key={i.id}>
                 <td><b>{i.nome}</b>{i.quantidade > 1 && <span className="sub"> · {i.quantidade} un.</span>}<div className="sub">{[i.marca_modelo, i.codigo && `cód. ${i.codigo}`].filter(Boolean).join(' · ')}</div></td>
                 <td>{i.categoria || '—'}</td>
-                <td>{i.propriedade === 'Solaira Studios' ? <span className="pill p-grn">Solaira</span> : <span className="pill p-gry">Terceiro{i.dono ? ` · ${i.dono}` : ''}</span>}</td>
+                {!parceiro && <td>{i.propriedade === 'Solaira Studios' ? <span className="pill p-grn">Solaira</span> : <span className="pill p-gry">Terceiro{i.dono ? ` · ${i.dono}` : ''}</span>}</td>}
                 <td>{i.espacos?.nome || '—'}</td>
                 <td><span className={'pill ' + SIT[i.situacao][1]}>{SIT[i.situacao][0]}</span>{i.situacao === 'fora' && i.fora_destino && <div className="sub">→ {i.fora_destino}</div>}</td>
-                <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
+                <td>{i.cobra_locacao ? <span className="pill p-amb">{i.preco_locacao != null ? brl(i.preco_locacao) : 'preço a definir'}</span> : <span className="sub">incluso</span>}</td>
+                {!parceiro && <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
                   {i.situacao !== 'fora' ? <button className="btn sec peq" onClick={() => situacao(i, 'fora')}>Saiu</button> : <button className="btn sec peq" onClick={() => situacao(i, 'disponivel')}>Voltou</button>}{' '}
                   {gestao && <button className="btn sec peq" onClick={() => setAberto(i)}>Editar</button>}
-                </td>
+                </td>}
               </tr>
             ))}</tbody>
           </table>
@@ -69,12 +71,12 @@ export default function Equipamentos() {
 }
 
 function EquipModal({ e, espacos, onFechar }) {
-  const [f, setF] = useState({ nome: e.nome || '', categoria: e.categoria || 'Câmeras', marca_modelo: e.marca_modelo || '', quantidade: e.quantidade || 1, propriedade: e.propriedade || 'Solaira Studios', dono: e.dono || '', casa_espaco_id: e.casa_espaco_id || '', codigo: e.codigo || '', observacoes: e.observacoes || '' })
+  const [f, setF] = useState({ nome: e.nome || '', categoria: e.categoria || 'Câmeras', marca_modelo: e.marca_modelo || '', quantidade: e.quantidade || 1, propriedade: e.propriedade || 'Solaira Studios', dono: e.dono || '', casa_espaco_id: e.casa_espaco_id || '', codigo: e.codigo || '', observacoes: e.observacoes || '', cobra_locacao: !!e.cobra_locacao, preco_locacao: e.preco_locacao ?? '' })
   const [erro, setErro] = useState('')
   const muda = (k) => (ev) => setF({ ...f, [k]: ev.target.value })
   async function salvar(ev) {
     ev.preventDefault()
-    const dados = { ...f, quantidade: Number(f.quantidade) || 1, casa_espaco_id: f.casa_espaco_id || null, codigo: f.codigo || null, dono: f.propriedade === 'Solaira Studios' ? null : f.dono, atualizado_em: new Date().toISOString() }
+    const dados = { ...f, preco_locacao: f.cobra_locacao && f.preco_locacao !== '' ? Number(String(f.preco_locacao).replace(/\./g, '').replace(',', '.')) : null, quantidade: Number(f.quantidade) || 1, casa_espaco_id: f.casa_espaco_id || null, codigo: f.codigo || null, dono: f.propriedade === 'Solaira Studios' ? null : f.dono, atualizado_em: new Date().toISOString() }
     const r = e.id ? await supabase.from('equipamentos').update(dados).eq('id', e.id) : await supabase.from('equipamentos').insert(dados)
     if (r.error) { setErro(r.error.message.includes('duplicate') ? 'Esse código já está em outro equipamento.' : r.error.message); return }
     onFechar()
@@ -97,6 +99,8 @@ function EquipModal({ e, espacos, onFechar }) {
           {f.propriedade !== 'Solaira Studios' && <label className="campo">De quem é<input value={f.dono} onChange={muda('dono')} placeholder="Nome do dono" /></label>}
           <label className="campo">Casa (onde fica)<select value={f.casa_espaco_id} onChange={muda('casa_espaco_id')}><option value="">—</option>{espacos.filter((s) => !s.nome.startsWith('Estúdio inteiro')).map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select></label>
           <label className="campo">Código / etiqueta<input value={f.codigo} onChange={muda('codigo')} placeholder="Ex.: SOL-0012 (para o código de barras)" /></label>
+          <label className="campo">Para parceiros<select value={f.cobra_locacao ? 'sim' : 'nao'} onChange={(ev) => setF({ ...f, cobra_locacao: ev.target.value === 'sim' })}><option value="nao">Incluso (fixo do estúdio)</option><option value="sim">Locação interna (cobrado à parte)</option></select></label>
+          {f.cobra_locacao && <label className="campo">Preço da locação (R$ por agendamento)<input inputMode="decimal" value={f.preco_locacao} onChange={muda('preco_locacao')} placeholder="0,00" /></label>}
           <label className="campo" style={{ gridColumn: '1 / -1' }}>Observações<textarea value={f.observacoes} onChange={muda('observacoes')} /></label>
         </div>
         {f.propriedade !== 'Solaira Studios' && <div className="sub">Equipamento de terceiro: só sai do estúdio com combinação com o dono.</div>}

@@ -13,6 +13,8 @@ import Telao from './paginas/Telao'
 import Orcamentos from './paginas/Orcamentos'
 import Financeiro from './paginas/Financeiro'
 import Fornecedores from './paginas/Fornecedores'
+import Faturas from './paginas/Faturas'
+import Parceiro from './paginas/Parceiro'
 import HistoricoPagina from './paginas/HistoricoPagina'
 import Resumo from './paginas/Resumo'
 import Busca from './componentes/Busca'
@@ -21,15 +23,20 @@ import Online from './componentes/Online'
 import Equipamentos from './paginas/Equipamentos'
 import PosProducao from './paginas/PosProducao'
 
-const PAPEL = { admin: 'Administrador', financeiro: 'Gestão', equipe: 'Equipe', telao: 'Telão' }
+const PAPEL = { admin: 'Administrador', financeiro: 'Gestão', equipe: 'Equipe', telao: 'Telão', parceiro: 'Parceiro' }
 
 function Layout({ children }) {
-  const { perfil, admin, gestao, sair } = useSessao()
+  const { perfil, admin, gestao, parceiro, sair } = useSessao()
   return (
     <div className="app">
       <aside className="lado">
         <div className="marca"><i>S</i><div><b>Solaira Hub</b><div className="sub">Solaira Studios</div></div></div>
-        <div className="atalhos"><Busca /><BotaoCampo lateral /></div>
+        <div className="atalhos"><Busca />{!parceiro && <BotaoCampo lateral />}</div>
+        {parceiro ? <>
+          <NavLink className="nav" to="/agendamentos">Agendamentos</NavLink>
+          <NavLink className="nav" to="/equipamentos">Equipamentos</NavLink>
+          <NavLink className="nav" to="/demandas">Minhas demandas</NavLink>
+        </> : <>
         <NavLink className="nav" to="/" end>Dashboard</NavLink>
         <NavLink className="nav" to="/agendamentos">Agendamentos</NavLink>
         <NavLink className="nav" to="/pos-producao">Pós-produção</NavLink>
@@ -37,17 +44,19 @@ function Layout({ children }) {
         <NavLink className="nav" to="/backups">Backups e cartões</NavLink>
         <NavLink className="nav" to="/equipamentos">Equipamentos</NavLink>
         <NavLink className="nav" to="/resumo">Resumo do mês</NavLink>
+        </>}
         {gestao && <>
           <NavLink className="nav" to="/clientes">Clientes</NavLink>
           <div className="secao">GESTÃO</div>
           <NavLink className="nav" to="/orcamentos">Orçamentos</NavLink>
           <NavLink className="nav" to="/financeiro">Financeiro</NavLink>
           <NavLink className="nav" to="/fornecedores">Fornecedores</NavLink>
+          <NavLink className="nav" to="/faturas">Faturas de parceiros</NavLink>
           <NavLink className="nav" to="/historico">Histórico</NavLink>
           <NavLink className="nav" to="/telao">Modo telão</NavLink>
         </>}
         {admin && <><div className="secao">ADMIN</div><NavLink className="nav" to="/equipe">Equipe e acessos</NavLink></>}
-        <Online />
+        {!parceiro && <Online />}
         <div className="usuario">
           <span className="av" style={{ background: perfil?.cor || 'var(--ink)' }}>{iniciais(perfil?.nome)}</span>
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -57,7 +66,7 @@ function Layout({ children }) {
           <button className="btn sec peq" onClick={sair}>Sair</button>
         </div>
       </aside>
-      <BotaoCampo flutuante />
+      {!parceiro && <BotaoCampo flutuante />}
       <Busca flutuante />
       <main className="conteudo">{children}</main>
     </div>
@@ -65,11 +74,22 @@ function Layout({ children }) {
 }
 
 export default function App() {
-  const { sessao, carregando, equipe, admin, gestao } = useSessao()
+  const { sessao, carregando, equipe, admin, gestao, parceiro } = useSessao()
 
   if (carregando) return <div className="centro"><div className="sub">Carregando…</div></div>
   if (!sessao) return <Login />
-  if (!equipe) return <Pendente />
+  if (!equipe && !parceiro) return <Pendente />
+
+  if (parceiro) return (
+    <Layout>
+      <Routes>
+        <Route path="/agendamentos" element={<Agenda />} />
+        <Route path="/equipamentos" element={<Equipamentos />} />
+        <Route path="/demandas" element={<Parceiro />} />
+        <Route path="*" element={<Navigate to="/agendamentos" />} />
+      </Routes>
+    </Layout>
+  )
 
   return (
     <Routes>
@@ -89,6 +109,7 @@ export default function App() {
             <Route path="/orcamentos" element={gestao ? <Orcamentos /> : <Navigate to="/" />} />
             <Route path="/financeiro" element={gestao ? <Financeiro /> : <Navigate to="/" />} />
             <Route path="/fornecedores" element={gestao ? <Fornecedores /> : <Navigate to="/" />} />
+            <Route path="/faturas" element={gestao ? <Faturas /> : <Navigate to="/" />} />
             <Route path="/historico" element={gestao ? <HistoricoPagina /> : <Navigate to="/" />} />
             <Route path="/equipe" element={admin ? <Equipe /> : <Navigate to="/" />} />
             <Route path="*" element={<Navigate to="/" />} />
