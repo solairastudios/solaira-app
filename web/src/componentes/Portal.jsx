@@ -24,11 +24,15 @@ export default function Campanhas({ clienteId, modo, somenteLeitura }) {
   const equipe = modo === 'equipe'
   const campanhas = useDados(() => supabase.from('cliente_campanhas').select('*').eq('cliente_id', clienteId).order('mes', { ascending: false, nullsFirst: false }).order('criado_em', { ascending: false }), ['cliente_campanhas'], [clienteId]).dados
   const cardsTodos = useDados(() => supabase.from('cliente_cards').select('*, cliente_card_notas(count)').eq('cliente_id', clienteId).order('criado_em'), ['cliente_cards', 'cliente_card_notas'], [clienteId]).dados
+  const cli = (useDados(() => supabase.from('clientes').select('id,marcas').eq('id', clienteId), ['clientes'], [clienteId]).dados || [])[0]
+  const marcas = cli?.marcas || []
+  const [marca, setMarca] = useState('')
   const [sel, setSel] = useState(null)
   const [editando, setEditando] = useState(null)
   const visiveis = (campanhas || []).filter((c) => equipe || c.visivel_cliente)
   const atual = visiveis.find((c) => c.id === sel) || visiveis.find((c) => c.status === 'ativa') || visiveis[0]
-  const cards = (cardsTodos || []).filter((c) => (equipe || c.visivel_cliente) && c.campanha_id === atual?.id)
+  const daCampanha = (cardsTodos || []).filter((c) => (equipe || c.visivel_cliente) && c.campanha_id === atual?.id)
+  const cards = daCampanha.filter((c) => !marca || c.marca === marca || !c.marca)
 
   if (!campanhas || !cardsTodos) return <div className="vazio">Carregando…</div>
   return (
@@ -55,7 +59,13 @@ export default function Campanhas({ clienteId, modo, somenteLeitura }) {
       {atual && <>
         <Estrategia campanha={atual} modo={modo} somenteLeitura={somenteLeitura} onEditar={() => setEditando(atual)} />
         <Resumo cards={cards} />
-        <Quadro cards={cards} campanha={atual} clienteId={clienteId} modo={modo} somenteLeitura={somenteLeitura} />
+        {marcas.length > 1 && (
+          <div className="pt-marcas">
+            <button className={!marca ? 'on' : ''} onClick={() => setMarca('')}>Todas as marcas</button>
+            {marcas.map((m) => <button key={m} className={marca === m ? 'on' : ''} onClick={() => setMarca(m)}>{m} <small>{daCampanha.filter((c) => c.marca === m).length}</small></button>)}
+          </div>
+        )}
+        <Quadro cards={cards} campanha={atual} clienteId={clienteId} modo={modo} somenteLeitura={somenteLeitura} marcas={marcas} />
       </>}
       {editando && <CampanhaModal campanha={editando} clienteId={clienteId} onFechar={(novoId) => { setEditando(null); if (novoId) setSel(novoId) }} />}
     </div>
@@ -79,6 +89,7 @@ function Estrategia({ campanha, modo, somenteLeitura, onEditar }) {
         </div>
       </div>
       {aberto && <>
+        {campanha.combinado && <div className="pt-combinado"><div className="pt-rotulo">O que foi combinado</div><div className="pt-texto">{campanha.combinado}</div></div>}
         <div className="pt-colunas2">
           <div>
             <div className="pt-rotulo">Estratégia do mês</div>
@@ -134,7 +145,7 @@ function Resumo({ cards }) {
 }
 
 /* ───────────── Quadro (kanban) ───────────── */
-function Quadro({ cards, campanha, clienteId, modo, somenteLeitura }) {
+function Quadro({ cards, campanha, clienteId, modo, somenteLeitura, marcas = [] }) {
   const equipe = modo === 'equipe' && !somenteLeitura
   const [aberto, setAberto] = useState(null)
   const [arrastando, setArrastando] = useState(null)
@@ -176,7 +187,7 @@ function Quadro({ cards, campanha, clienteId, modo, somenteLeitura }) {
           )
         })}
       </div>
-      {aberto && <CartaoModal card={aberto} modo={modo} somenteLeitura={somenteLeitura} onFechar={() => setAberto(null)} />}
+      {aberto && <CartaoModal card={aberto} modo={modo} somenteLeitura={somenteLeitura} marcas={marcas} onFechar={() => setAberto(null)} />}
     </>
   )
 }
@@ -187,6 +198,7 @@ function Cartao({ c, equipe, modo, onAbrir, onDragStart, onDragEnd }) {
   return (
     <div className={'qd-card ' + (c.coluna === 'aprovacao' && modo === 'cliente' ? 'atencao' : '')} draggable={equipe} onDragStart={onDragStart} onDragEnd={onDragEnd}
       onClick={onAbrir} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') onAbrir() }}>
+      {c.marca && <div className="qd-marca">{c.marca}</div>}
       <div className="qd-titulo">{c.titulo}</div>
       {c.descricao && <div className="qd-desc">{c.descricao}</div>}
       <div className="qd-chips">
@@ -205,14 +217,14 @@ function Cartao({ c, equipe, modo, onAbrir, onDragStart, onDragEnd }) {
 }
 
 /* ───────────── Janela do cartão ───────────── */
-function CartaoModal({ card, modo, somenteLeitura, onFechar }) {
+function CartaoModal({ card, modo, somenteLeitura, marcas = [], onFechar }) {
   const { gestao } = useSessao()
   const equipe = modo === 'equipe' && !somenteLeitura
   const novo = !!card._novo
   const [f, setF] = useState({
     titulo: card.titulo || '', descricao: card.descricao || '', coluna: card.coluna || 'planejado', link: card.link || '',
     entrega_prevista: card.entrega_prevista || '', gravacao_em: card.gravacao_em ? paraInput(card.gravacao_em) : '', gravacao_fim: card.gravacao_fim ? paraInput(card.gravacao_fim) : '',
-    visivel_cliente: card.visivel_cliente ?? true,
+    visivel_cliente: card.visivel_cliente ?? true, marca: card.marca || '',
   })
   const [erro, setErro] = useState('')
   const [decisao, setDecisao] = useState(null) // 'ajuste' | 'aprovar'
@@ -224,10 +236,10 @@ function CartaoModal({ card, modo, somenteLeitura, onFechar }) {
     e.preventDefault(); setErro(''); setOcupado(true)
     let r
     if (modo === 'cliente') {
-      r = await supabase.from('cliente_cards').insert({ cliente_id: card.cliente_id, campanha_id: card.campanha_id, titulo: f.titulo.trim(), descricao: f.descricao.trim() || null, coluna: 'ideia', origem: 'cliente' })
+      r = await supabase.from('cliente_cards').insert({ cliente_id: card.cliente_id, campanha_id: card.campanha_id, titulo: f.titulo.trim(), descricao: f.descricao.trim() || null, coluna: 'ideia', origem: 'cliente', marca: f.marca || null })
     } else {
       const dados = {
-        titulo: f.titulo.trim(), descricao: f.descricao.trim() || null, coluna: f.coluna, link: f.link.trim() || null, visivel_cliente: f.visivel_cliente,
+        titulo: f.titulo.trim(), descricao: f.descricao.trim() || null, coluna: f.coluna, link: f.link.trim() || null, visivel_cliente: f.visivel_cliente, marca: f.marca || null,
         entrega_prevista: f.entrega_prevista || null,
         gravacao_em: f.gravacao_em ? new Date(f.gravacao_em).toISOString() : null,
         gravacao_fim: f.gravacao_fim ? new Date(f.gravacao_fim).toISOString() : null,
@@ -271,6 +283,7 @@ function CartaoModal({ card, modo, somenteLeitura, onFechar }) {
         </div>
 
         {ro && <>
+          {card.marca && <div className="qd-marca">{card.marca}</div>}
           {card.descricao && <div className="pt-texto">{card.descricao}</div>}
           <div className="qd-chips">
             {card.gravacao_em && <span className="pill p-gry">🎬 Gravação · {quando(card.gravacao_em)}</span>}
@@ -304,6 +317,7 @@ function CartaoModal({ card, modo, somenteLeitura, onFechar }) {
         {!ro && (
           <div className="form">
             <label className="campo" style={{ gridColumn: '1 / -1' }}>Título<input required autoFocus value={f.titulo} onChange={muda('titulo')} placeholder={modo === 'cliente' ? 'Ex.: Vídeo de bastidores da equipe' : 'Ex.: Vídeo de Natal'} /></label>
+            {marcas.length > 0 && <label className="campo" style={{ gridColumn: '1 / -1' }}>Marca<select value={f.marca} onChange={muda('marca')}><option value="">{marcas.length > 1 ? 'Todas / grupo' : '—'}</option>{marcas.map((m) => <option key={m}>{m}</option>)}</select></label>}
             <label className="campo" style={{ gridColumn: '1 / -1' }}>{modo === 'cliente' ? 'Conte a ideia' : 'Descrição'}<textarea value={f.descricao} onChange={muda('descricao')} /></label>
             {modo === 'equipe' && <>
               <label className="campo">Coluna<select value={f.coluna} onChange={muda('coluna')}>{COLUNAS.map((c) => <option key={c.k} value={c.k}>{c.nome}</option>)}</select></label>
@@ -381,13 +395,13 @@ function CampanhaModal({ campanha, clienteId, onFechar }) {
   const hoje = new Date()
   const [f, setF] = useState({
     titulo: campanha.titulo || '', mes: campanha.mes ? campanha.mes.slice(0, 7) : `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`,
-    estrategia: campanha.estrategia || '', metas: campanha.metas || '', status: campanha.status || 'ativa', visivel_cliente: campanha.visivel_cliente ?? true,
+    estrategia: campanha.estrategia || '', metas: campanha.metas || '', combinado: campanha.combinado || '', status: campanha.status || 'ativa', visivel_cliente: campanha.visivel_cliente ?? true,
   })
   const [erro, setErro] = useState('')
   const muda = (k) => (e) => setF({ ...f, [k]: e.target.value })
   async function salvar(e) {
     e.preventDefault(); setErro('')
-    const dados = { titulo: f.titulo.trim(), mes: f.mes ? f.mes + '-01' : null, estrategia: f.estrategia.trim() || null, metas: f.metas.trim() || null, status: f.status, visivel_cliente: f.visivel_cliente }
+    const dados = { titulo: f.titulo.trim(), mes: f.mes ? f.mes + '-01' : null, estrategia: f.estrategia.trim() || null, metas: f.metas.trim() || null, combinado: f.combinado.trim() || null, status: f.status, visivel_cliente: f.visivel_cliente }
     const r = campanha.id
       ? await supabase.from('cliente_campanhas').update(dados).eq('id', campanha.id).select().single()
       : await supabase.from('cliente_campanhas').insert({ ...dados, cliente_id: clienteId }).select().single()
@@ -402,6 +416,7 @@ function CampanhaModal({ campanha, clienteId, onFechar }) {
         <div className="form">
           <label className="campo">Mês<input type="month" value={f.mes} onChange={muda('mes')} /></label>
           <label className="campo">Nome da campanha<input required value={f.titulo} onChange={muda('titulo')} placeholder={sugestao ? `Campanha de ${sugestao}` : ''} /></label>
+          <label className="campo" style={{ gridColumn: '1 / -1' }}>O que foi combinado (opcional, o cliente vê)<textarea value={f.combinado} onChange={muda('combinado')} placeholder="Ex.: O pacote de novembro virou um vídeo para TV; as gravações passaram para dezembro." /></label>
           <label className="campo" style={{ gridColumn: '1 / -1' }}>Estratégia do mês (o que pensamos para este cliente)<textarea style={{ minHeight: 110 }} value={f.estrategia} onChange={muda('estrategia')} placeholder="Ex.: Dezembro é Natal. Vamos gravar um vídeo sobre a data, um sobre segurança elétrica…" /></label>
           <label className="campo" style={{ gridColumn: '1 / -1' }}>Metas<textarea value={f.metas} onChange={muda('metas')} placeholder="Ex.: 4 vídeos curtos, 1 institucional, 12 fotos" /></label>
           <label className="campo">Situação<select value={f.status} onChange={muda('status')}><option value="planejando">Planejando</option><option value="ativa">Em andamento</option><option value="encerrada">Encerrada</option></select></label>

@@ -19,19 +19,20 @@ export default function ClientePagina() {
       <div className="topo">
         <div>
           <div className="sub"><Link to="/clientes" style={{ color: 'inherit' }}>← Clientes</Link> · {CATS[c.categoria] || 'Cliente'}</div>
-          <h1>{c.nome}</h1>
+          <h1 style={{ display: 'flex', alignItems: 'center', gap: 12 }}>{c.logo_url && <img src={c.logo_url} alt="" style={{ height: 36, maxWidth: 120, objectFit: 'contain', background: '#fff', borderRadius: 8, padding: 4 }} />}{c.nome}</h1>
+          {!!(c.marcas || []).length && <div className="sub">{c.marcas.join(' · ')}</div>}
         </div>
         <button className="btn sec" onClick={() => setCadastro(true)}>Cadastro e contatos</button>
       </div>
       <div className="seg" style={{ alignSelf: 'flex-start' }}>
-        {[['campanhas', 'Campanhas e quadro'], ['previa', 'Como o cliente vê'], ['acesso', 'Acesso e equipe']].map(([k, n]) => (
+        {[['campanhas', 'Campanhas e quadro'], ['previa', 'Como o cliente vê'], ['acesso', 'Identidade e acesso']].map(([k, n]) => (
           <button key={k} className={'btn peq ' + (aba === k ? '' : 'sec')} onClick={() => setAba(k)}>{n}</button>
         ))}
       </div>
       {aba === 'campanhas' && <Campanhas clienteId={id} modo="equipe" />}
       {aba === 'previa' && <>
         <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: '8px 12px', alignSelf: 'flex-start' }}>👁 Prévia: é assim que {c.nome} enxerga. Cartões e notas ocultos não aparecem, e nada aqui é editável.</div>
-        <Campanhas clienteId={id} modo="cliente" somenteLeitura />
+        <div className="pt-claro pt-previa"><Campanhas clienteId={id} modo="cliente" somenteLeitura /></div>
       </>}
       {aba === 'acesso' && <Acesso cliente={c} />}
       {cadastro && <ClienteModal c={c} onFechar={() => setCadastro(false)} />}
@@ -73,6 +74,7 @@ function Acesso({ cliente }) {
 
   return (
     <div style={{ display: 'grid', gap: 14 }}>
+      <Identidade cliente={cliente} />
       <section className="card">
         <h2>Quem acessa o portal de {cliente.nome}</h2>
         <div className="sub" style={{ marginBottom: 10 }}>Cada pessoa entra com o <b>Google do e-mail cadastrado aqui</b> e vê somente o portal desta empresa. Se o e-mail já tentou entrar antes, o acesso é liberado na hora.</div>
@@ -114,5 +116,45 @@ function Acesso({ cliente }) {
         </form>
       </section>
     </div>
+  )
+}
+
+function Identidade({ cliente }) {
+  const [marcas, setMarcas] = useState((cliente.marcas || []).join(', '))
+  const [enviando, setEnviando] = useState(false)
+  const [msg, setMsg] = useState('')
+  async function enviarLogo(e) {
+    const arq = e.target.files?.[0]
+    if (!arq) return
+    if (arq.size > 3 * 1024 * 1024) { setMsg('Logo muito grande (máx. 3 MB).'); return }
+    setEnviando(true); setMsg('')
+    const ext = (arq.name.split('.').pop() || 'png').toLowerCase()
+    const caminho = `${cliente.id}/logo-${Date.now()}.${ext}`
+    const up = await supabase.storage.from('logos').upload(caminho, arq, { upsert: true, contentType: arq.type })
+    if (up.error) { setEnviando(false); setMsg(up.error.message); return }
+    const url = supabase.storage.from('logos').getPublicUrl(caminho).data.publicUrl
+    const r = await supabase.from('clientes').update({ logo_url: url }).eq('id', cliente.id)
+    setEnviando(false); setMsg(r.error ? r.error.message : '✓ Logo atualizada')
+  }
+  async function salvarMarcas() {
+    const lista = marcas.split(',').map((x) => x.trim()).filter(Boolean)
+    const r = await supabase.from('clientes').update({ marcas: lista }).eq('id', cliente.id)
+    setMsg(r.error ? r.error.message : '✓ Marcas salvas')
+  }
+  return (
+    <section className="card">
+      <h2>Identidade no portal</h2>
+      <div className="sub" style={{ marginBottom: 12 }}>A logo aparece no topo do portal do cliente. Se o cliente tem mais de uma loja ou marca, liste aqui: cada cartão pode ser de uma marca e o cliente filtra por elas.</div>
+      <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center' }}>
+        <div className="qd-logo">{cliente.logo_url ? <img src={cliente.logo_url} alt={'Logo ' + cliente.nome} /> : <span>{cliente.nome.slice(0, 1)}</span>}</div>
+        <label className="btn sec peq" style={{ cursor: 'pointer' }}>{enviando ? 'Enviando…' : cliente.logo_url ? 'Trocar logo' : 'Enviar logo'}<input type="file" accept="image/*" hidden onChange={enviarLogo} /></label>
+        {cliente.logo_url && <button className="btn sec peq" onClick={() => supabase.from('clientes').update({ logo_url: null }).eq('id', cliente.id)}>Tirar logo</button>}
+      </div>
+      <div className="qd-add">
+        <input aria-label="Marcas" placeholder="Marcas, separadas por vírgula (ex.: Choque Elétrico, Choque Premium)" value={marcas} onChange={(e) => setMarcas(e.target.value)} />
+        <button className="btn sec peq" onClick={salvarMarcas}>Salvar marcas</button>
+      </div>
+      {msg && <div className="sub" style={{ marginTop: 8 }}>{msg}</div>}
+    </section>
   )
 }

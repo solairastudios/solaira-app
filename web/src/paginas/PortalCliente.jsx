@@ -8,18 +8,17 @@ import Campanhas from '../componentes/Portal'
 export default function PortalCliente() {
   const { perfil, sair } = useSessao()
   const cid = perfil?.cliente_id
-  const cli = (useDados(() => supabase.from('clientes').select('id,nome').eq('id', cid || '00000000-0000-0000-0000-000000000000'), ['clientes'], [cid]).dados || [])[0]
+  const cli = (useDados(() => supabase.from('clientes').select('id,nome,logo_url,marcas').eq('id', cid || '00000000-0000-0000-0000-000000000000'), ['clientes'], [cid]).dados || [])[0]
   const equipe = useDados(() => supabase.from('portal_equipe').select('*').eq('ativo', true).order('ordem').order('nome'), ['portal_equipe']).dados || []
   const primeiro = (perfil?.nome || '').split(' ')[0]
   const hora = new Date().getHours()
   const saudacao = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite'
 
   return (
-    <div className="pt-pagina">
+    <div className="pt-pagina pt-claro">
       <header className="pt-topo">
         <div className="pt-marca"><i>S</i><div><b>Solaira Studios</b><span>Portal do cliente</span></div></div>
         <div className="pt-usuario">
-          <span className="av" style={{ background: perfil?.cor || 'var(--ink)' }}>{iniciais(perfil?.nome)}</span>
           <span className="pt-nome">{perfil?.nome}</span>
           <button className="btn sec peq" onClick={sair}>Sair</button>
         </div>
@@ -27,17 +26,19 @@ export default function PortalCliente() {
 
       <main className="pt-conteudo">
         <section className="pt-hero">
-          <div>
+          <div className="pt-hero-texto">
+            {cli?.logo_url && <img className="pt-hero-logo" src={cli.logo_url} alt={'Logo ' + cli.nome} />}
             <div className="pt-rotulo">{saudacao}{primeiro ? `, ${primeiro}` : ''}</div>
             <h1>{cli?.nome || 'Seu portal'}</h1>
-            <p>Aqui você acompanha o que estamos criando para a sua marca: estratégia, datas de gravação e entrega, materiais prontos e pedidos de ajuste, tudo em um só lugar.</p>
+            {!!(cli?.marcas || []).length && <div className="pt-hero-marcas">{cli.marcas.join('  ·  ')}</div>}
+            <p>Tudo o que estamos criando para a sua marca, em um só lugar: estratégia, gravações, entregas e o canal direto com a nossa equipe.</p>
           </div>
           {!!equipe.length && (
             <div className="pt-time">
               <div className="pt-rotulo">Sua equipe na Solaira</div>
               <div className="pt-time-lista">
                 {equipe.map((p) => (
-                  <div key={p.id} className="pt-pessoa"><span className="av" style={{ background: '#2A2F3A' }}>{iniciais(p.nome)}</span><div><b>{p.nome}</b><small>{p.funcao}</small></div></div>
+                  <div key={p.id} className="pt-pessoa"><span className="pt-pessoa-av">{iniciais(p.nome)}</span><div><b>{p.nome}</b><small>{p.funcao}</small></div></div>
                 ))}
               </div>
             </div>
@@ -46,7 +47,7 @@ export default function PortalCliente() {
 
         {cid ? <Campanhas clienteId={cid} modo="cliente" /> : <div className="card vazio">Seu acesso ainda não está vinculado a uma empresa. Fale com a Solaira Studios.</div>}
       </main>
-      <footer className="pt-rodape">Solaira Studios · Volta Redonda, RJ</footer>
+      <footer className="pt-rodape"><b>Solaira Studios</b> · Produção audiovisual · Volta Redonda, RJ</footer>
     </div>
   )
 }
