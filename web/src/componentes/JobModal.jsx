@@ -18,6 +18,8 @@ export function antecedencia(tipo, onde, cenario) {
   return 0
 }
 
+// equipamentos de banda (amplificadores, bateria, retorno) só aparecem nesses tipos
+export const MUSICA = ['gravacao_audio', 'ensaio']
 export const PADRAO_ENSAIO = ['JBL 1', 'JBL 2', 'Bateria', 'Amplificador de guitarra', 'Amplificador de baixo', 'Caixa de retorno (antiga)']
 const fmtDia = (d) => new Date(d).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })
 
@@ -52,7 +54,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
   const [prontoOk, setProntoOk] = useState(!!job?.id)
   const [equips, setEquips] = useState([])
   const [avisoEquip, setAvisoEquip] = useState([])
-  useEffect(() => { supabase.from('equipamentos').select('id,nome,categoria,situacao,fora_destino,alto_volume').order('nome').then(({ data }) => setEquips(data || [])) }, [])
+  useEffect(() => { supabase.from('equipamentos').select('id,nome,categoria,situacao,fora_destino,alto_volume,de_banda').order('nome').then(({ data }) => setEquips(data || [])) }, [])
   const [produtosTxt, setProdutosTxt] = useState((job?.produtos || []).join(', '))
   const [chegadaManual, setChegadaManual] = useState(!!job?.montagem_inicio)
   const [equipe, setEquipe] = useState(job?.job_equipe?.map((e) => e.perfil_id) || [])
@@ -107,6 +109,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
   }, [f.equipamentos.join(','), f.inicio, f.fim, f.montagem_inicio, equips.length])
   function mudarTipo(t) {
     const x = { ...f, tipo: t, destaque: GRANDES.includes(t) ? true : f.destaque }
+    if (!MUSICA.includes(t)) x.equipamentos = f.equipamentos.filter((id) => !equips.find((e) => e.id === id)?.de_banda)
     if (t === 'ensaio') {
       x.espaco_id = porNome('Estúdio 1') || x.espaco_id
       x.salas_extras = [porNome('Sala de mixagem')].filter(Boolean)
@@ -382,7 +385,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
           </label>}
           {!pessoal && !!equips.length && <div className="campo" style={{ gridColumn: '1 / -1' }}>Equipamentos reservados
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {equips.map((e) => { const on = f.equipamentos.includes(e.id); return <button type="button" key={e.id} className={'btn peq ' + (on ? '' : 'sec')} onClick={() => setF({ ...f, equipamentos: on ? f.equipamentos.filter((x) => x !== e.id) : [...f.equipamentos, e.id] })}>{on ? '✓ ' : '+ '}{e.nome}</button> })}
+              {equips.filter((e) => MUSICA.includes(f.tipo) || !e.de_banda || f.equipamentos.includes(e.id)).map((e) => { const on = f.equipamentos.includes(e.id); return <button type="button" key={e.id} className={'btn peq ' + (on ? '' : 'sec')} onClick={() => setF({ ...f, equipamentos: on ? f.equipamentos.filter((x) => x !== e.id) : [...f.equipamentos, e.id] })}>{on ? '✓ ' : '+ '}{e.nome}</button> })}
             </div>
             {avisoEquip.map((a) => <div key={a} className="pill p-red" style={{ whiteSpace: 'normal', padding: '8px 10px', marginTop: 4 }}>⚠ {a}. Esse equipamento não vai estar disponível.</div>)}
           </div>}
