@@ -66,3 +66,14 @@ export function paraInput(d) {
 export function horasAtras(d) {
   return Math.floor((Date.now() - new Date(d).getTime()) / 3600000)
 }
+
+// Regra do estúdio: ensaio no Estúdio 1 (ou no estúdio inteiro) só vai até as 22h
+export function ensaioPassaDas22({ tipo, espaco_id, salas_extras = [], inicio, fim }, espacos = []) {
+  if (tipo !== 'ensaio' || !inicio || !fim) return false
+  const e1 = espacos.find((e) => (e.nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() === 'estudio 1')?.id
+  const inteiro = espacos.find((e) => e.id === espaco_id)?.nome?.startsWith('Estúdio inteiro')
+  if (!e1 || !(espaco_id === e1 || (salas_extras || []).includes(e1) || inteiro)) return false
+  const i = new Date(inicio), limite = new Date(i.getFullYear(), i.getMonth(), i.getDate(), 22, 0, 0)
+  return new Date(fim) > limite
+}
+export const MSG_ENSAIO_22H = 'Ensaio no Estúdio 1 só pode ir até as 22h. Ajuste o horário de término.'

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
-import { paraInput, dataCurta, hora } from '../util'
+import { paraInput, dataCurta, hora, ensaioPassaDas22, MSG_ENSAIO_22H } from '../util'
 import { brl } from '../paginas/Fornecedores'
 
 const TIPOS_PARCEIRO = { gravacao_audio: 'Gravação de áudio', mixagem: 'Mixagem', ensaio: 'Ensaio', podcast: 'Podcast', gravacao_video: 'Gravação de vídeo', outro: 'Outro' }
@@ -45,6 +45,7 @@ export default function JobParceiro({ job, espacos, onFechar }) {
     ev.preventDefault(); setErro('')
     if (!f.titulo.trim()) return setErro('Dê um nome ao agendamento.')
     if (new Date(f.fim) <= new Date(f.inicio)) return setErro('O fim precisa ser depois do início.')
+    if (ensaioPassaDas22(f, espacos)) return setErro(MSG_ENSAIO_22H)
     if (choqueSala) return setErro(`Essa sala já está ocupada das ${hora(choqueSala.inicio)} às ${hora(choqueSala.fim)}. Escolha outro horário ou outra sala.`)
     const ocupadoAgora = f.equipamentos.find((id) => ocupados.has(id))
     if (ocupadoAgora) return setErro(`${equips.find((e) => e.id === ocupadoAgora)?.nome} já está reservado nesse horário.`)
@@ -79,6 +80,7 @@ export default function JobParceiro({ job, espacos, onFechar }) {
         {!!locacao.length && <div className="campo" style={{ marginTop: 12 }}>Locação interna (cobrado à parte)<div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{locacao.map(chip)}</div></div>}
         {!!escolhidosLoc.length && <div className="locacao-total"><span>Equipamentos cobrados à parte</span><b>{brl(total)}{semPreco.length ? ' + a definir' : ''}</b></div>}
         <label className="campo" style={{ marginTop: 12 }}>Observações<textarea value={f.observacoes} onChange={muda('observacoes')} placeholder="O que vai precisar, quem vem, dúvidas…" /></label>
+        {!erro && ensaioPassaDas22(f, espacos) && <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>⏰ {MSG_ENSAIO_22H}</div>}
         {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>{erro}</div>}
         <div className="acoes">
           {!novo && <button type="button" className="btn sec" style={{ marginRight: 'auto', color: 'var(--red-ink)' }} onClick={cancelar}>Cancelar agendamento</button>}

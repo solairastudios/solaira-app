@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 import { gerarRotinas } from '../dados'
-import { paraInput, TIPOS_JOB, dataCurta, hora } from '../util'
+import { paraInput, TIPOS_JOB, dataCurta, hora, ensaioPassaDas22, MSG_ENSAIO_22H } from '../util'
 import { useSessao } from '../sessao'
 import Checklist from './Checklist'
 import { UltimasAlteracoes, CarimboAgendamento } from './Historico'
@@ -143,6 +143,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     const bloqueado = cams.map((c) => cartoes.find((x) => x.id === c.cartao_id)).find((x) => x && x.status === 'sem_backup' && x.job_id !== job?.id)
     if (bloqueado) { setErro(`O cartão ${bloqueado.numero} tem material sem backup (${bloqueado.conteudo || ''}). Faça o backup antes de usar.`); setSalvando(false); return }
     if (new Date(dados.fim) <= new Date(dados.inicio)) { setErro('O fim precisa ser depois do início.'); setSalvando(false); return }
+    if (ensaioPassaDas22(dados, espacos)) { setErro(MSG_ENSAIO_22H); setSalvando(false); return }
 
     if (precisaPreparo && !prontoOk && !f.montagem_inicio) { setErro('Confirme quando a sala vai ser preparada: escolha "Já está pronta" ou quanto tempo antes vai montar.'); setSalvando(false); return }
     dados.preparo_por = f.preparo_por || (precisaPreparo ? perfil.id : null)
@@ -393,6 +394,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
         <label className="campo">Observações<textarea value={f.observacoes} onChange={muda('observacoes')} /></label>
         {!novo && <UltimasAlteracoes jobId={job.id} limite={5} />}
         {novo && !pessoal && <div className="sub">Ao salvar, as rotinas automáticas deste tipo de job (backup, fundo infinito, checklist…) são criadas sozinhas.</div>}
+        {!erro && ensaioPassaDas22(f, espacos) && <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 8 }}>⏰ {MSG_ENSAIO_22H}</div>}
         {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8 }}>{erro}</div>}
         <div className="acoes">
           {!novo && admin && <button type="button" className="btn sec" onClick={cancelar} style={{ marginRight: 'auto', color: '#B42318' }}>Cancelar job</button>}
