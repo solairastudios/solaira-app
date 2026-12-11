@@ -47,7 +47,7 @@ export default function Equipamentos() {
         {!lista.length && <div className="vazio">Nenhum equipamento cadastrado aqui ainda.</div>}
         {!!lista.length && (
           <table className="tabela">
-            <thead><tr><th>Equipamento</th><th>Categoria</th>{!parceiro && <th>Propriedade</th>}<th>Casa</th><th>Situação</th><th>Locação interna</th>{!parceiro && <th></th>}</tr></thead>
+            <thead><tr><th>Equipamento</th><th>Categoria</th>{!parceiro && <th>Propriedade</th>}<th>Casa</th><th>Situação</th><th>{parceiro ? 'Taxa' : 'Para parceiros'}</th>{!parceiro && <th></th>}</tr></thead>
             <tbody>{lista.map((i) => (
               <tr key={i.id}>
                 <td><b>{i.nome}</b>{i.quantidade > 1 && <span className="sub"> · {i.quantidade} un.</span>}<div className="sub">{[i.marca_modelo, i.codigo && `cód. ${i.codigo}`].filter(Boolean).join(' · ')}</div></td>
@@ -100,7 +100,7 @@ function EquipModal({ e, espacos, onFechar }) {
           {f.propriedade !== 'Solaira Studios' && <label className="campo">De quem é<input value={f.dono} onChange={muda('dono')} placeholder="Nome do dono" /></label>}
           <label className="campo">Casa (onde fica)<select value={f.casa_espaco_id} onChange={muda('casa_espaco_id')}><option value="">—</option>{espacos.filter((s) => !s.nome.startsWith('Estúdio inteiro')).map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select></label>
           <label className="campo">Código / etiqueta<input value={f.codigo} onChange={muda('codigo')} placeholder="Ex.: SOL-0012 (para o código de barras)" /></label>
-          <label className="campo">Para parceiros<select value={f.cobra_locacao ? 'sim' : 'nao'} onChange={(ev) => setF({ ...f, cobra_locacao: ev.target.value === 'sim' })}><option value="nao">Incluso (fixo do estúdio)</option><option value="sim">Entra na taxa única de locação</option></select></label>
+          <label className="campo">Para parceiros<select value={f.cobra_locacao ? 'sim' : 'nao'} onChange={(ev) => setF({ ...f, cobra_locacao: ev.target.value === 'sim' })}><option value="nao">Incluso (fixo do estúdio)</option><option value="sim">Entra na taxa única de utilização</option></select></label>
           <label className="campo">Volume<select value={f.alto_volume ? 'sim' : 'nao'} onChange={(ev) => setF({ ...f, alto_volume: ev.target.value === 'sim' })}><option value="nao">Normal</option><option value="sim">Som alto · no Estúdio 1 só até as 22h</option></select></label>
           <label className="campo">Uso<select value={f.de_banda ? 'sim' : 'nao'} onChange={(ev) => setF({ ...f, de_banda: ev.target.value === 'sim' })}><option value="nao">Geral · aparece em todo agendamento</option><option value="sim">De banda · só em gravação de áudio e ensaio</option></select></label>
           <label className="campo" style={{ gridColumn: '1 / -1' }}>Observações<textarea value={f.observacoes} onChange={muda('observacoes')} /></label>

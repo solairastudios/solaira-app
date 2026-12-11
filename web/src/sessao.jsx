@@ -14,6 +14,11 @@ export function SessaoProvider({ children }) {
     return () => data.subscription.unsubscribe()
   }, [])
 
+  const [parceriaAte, setParceriaAte] = useState(null)
+  useEffect(() => {
+    if (perfil?.papel !== 'parceiro') { setParceriaAte(null); return }
+    supabase.rpc('minha_parceria').then(({ data }) => setParceriaAte(data || null))
+  }, [perfil?.id, perfil?.papel])
   useEffect(() => {
     if (!sessao) { setPerfil(null); return }
     supabase.from('perfis').select('*').eq('id', sessao.user.id).single()
@@ -28,6 +33,7 @@ export function SessaoProvider({ children }) {
     sessao,
     perfil: visto,
     perfilReal: perfil,
+    parceriaAte,
     simulando: simulacao.ativa ? comoPerfil : null,
     verComo: (p) => { if (realAdmin) setComoPerfil(p && p.id !== perfil.id ? p : null) },
     pararSimulacao: () => setComoPerfil(null),

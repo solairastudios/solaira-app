@@ -92,7 +92,7 @@ function Layout({ children }) {
 }
 
 export default function App() {
-  const { sessao, carregando, equipe, admin, gestao, parceiro, cliente, simulando, perfil } = useSessao()
+  const { sessao, carregando, equipe, admin, gestao, parceiro, cliente, simulando, perfil, parceriaAte, sair } = useSessao()
   const verClientes = gestao
 
   if (carregando) return <div className="centro"><div className="sub">Carregando…</div></div>
@@ -101,6 +101,13 @@ export default function App() {
   if (!equipe && !parceiro) return simulando ? <><FaixaSimulacao /><div className="centro"><div className="sub">{simulando.nome} ainda está como “Pendente” e não vê nada do sistema.</div></div></> : <Pendente />
 
   if (parceiro && !simulando && !(perfil?.empresa || '').trim()) return <EmpresaParceiro />
+  if (parceiro && !simulando && parceriaAte && new Date().toISOString().slice(0, 10) > parceriaAte) return (
+    <div className="centro" style={{ padding: 16 }}><div className="card" style={{ width: 'min(480px, 100%)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <h1 style={{ margin: 0, fontSize: 22 }}>Parceria encerrada</h1>
+      <div className="sub">A parceria de utilização do espaço da Solaira Audiovisual com {perfil?.empresa || 'a sua produtora'} terminou em {new Date(parceriaAte + 'T12:00').toLocaleDateString('pt-BR')}. Para conversar sobre uma nova parceria, fale com a Solaira.</div>
+      <div className="acoes"><button className="btn sec" onClick={sair}>Sair</button></div>
+    </div></div>
+  )
   if (parceiro) return (
     <Layout>
       <FaixaSimulacao />

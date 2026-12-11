@@ -15,14 +15,14 @@ export default function Faturas() {
   return (
     <>
       <div className="topo">
-        <div><div className="sub">Locação interna de equipamentos pelos parceiros</div><h1>Faturas · {nomeMes}</h1></div>
+        <div><div className="sub">Taxa de utilização de equipamentos pelos parceiros</div><h1>Faturas · {nomeMes}</h1></div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button className="btn sec" onClick={() => setMes(new Date(mes.getFullYear(), mes.getMonth() - 1, 1))} aria-label="Mês anterior">‹</button>
           <button className="btn sec" onClick={() => setMes(new Date(hoje.getFullYear(), hoje.getMonth(), 1))}>Este mês</button>
           <button className="btn sec" onClick={() => setMes(new Date(mes.getFullYear(), mes.getMonth() + 1, 1))} aria-label="Próximo mês">›</button>
         </div>
       </div>
-      {!porParceiro.length && <div className="card vazio">Nenhuma locação de parceiro em {nomeMes}. Quando um parceiro agenda usando equipamento de locação interna, a cobrança aparece aqui sozinha.</div>}
+      {!porParceiro.length && <div className="card vazio">Nenhuma taxa de parceiro em {nomeMes}. Quando um parceiro agenda usando equipamento de locação interna, a cobrança aparece aqui sozinha.</div>}
       {porParceiro.map((p) => <FaturaParceiro key={p.id} p={p} nomeMes={nomeMes} />)}
       <TaxaLocacao />
       <div className="sub">Cada agendamento de parceiro que usa equipamentos da Solaira gera uma cobrança única, não importa quantos itens. Quais equipamentos entram na taxa: Equipamentos → Editar → "Para parceiros".</div>
@@ -43,7 +43,7 @@ function FaturaParceiro({ p, nomeMes }) {
     await supabase.from('locacoes').update({ pago_em: new Date().toISOString(), pago_obs: obs || null }).in('id', aberto.map((l) => l.id))
   }
   async function valor(l) {
-    const v = prompt(`Valor da taxa de ${l.jobs?.titulo || 'locação'} em ${dataCurta(l.dia + 'T12:00')}:`, l.valor ?? '')
+    const v = prompt(`Valor da taxa de ${l.jobs?.titulo || 'utilização'} em ${dataCurta(l.dia + 'T12:00')}:`, l.valor ?? '')
     if (v === null) return
     await supabase.from('locacoes').update({ valor: v === '' ? null : Number(String(v).replace(/\./g, '').replace(',', '.')) }).eq('id', l.id)
   }
@@ -65,7 +65,7 @@ function FaturaParceiro({ p, nomeMes }) {
       <div style={{ overflowX: 'auto' }}>
         <div ref={folha} style={{ background: '#fff', color: '#111', padding: 20, borderRadius: 8, minWidth: 560, fontFamily: 'Inter, Arial, sans-serif' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '2px solid #111', paddingBottom: 8, marginBottom: 10 }}>
-            <div><div style={{ fontSize: 11, letterSpacing: 3 }}>SOLAIRA STUDIOS</div><div style={{ fontSize: 17, fontWeight: 800 }}>Locação interna de equipamentos</div></div>
+            <div><div style={{ fontSize: 11, letterSpacing: 3 }}>SOLAIRA STUDIOS</div><div style={{ fontSize: 17, fontWeight: 800 }}>Taxa de utilização de equipamentos</div></div>
             <div style={{ fontSize: 11.5, textAlign: 'right' }}>{p.nome}{p.cnpj && <><br />CNPJ {p.cnpj}</>}{p.endereco && <><br />{p.endereco}</>}<br />{nomeMes}</div>
           </div>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -89,7 +89,7 @@ function TaxaLocacao() {
   const atual = cfg?.valor?.valor ?? 150
   const [msg, setMsg] = useState('')
   async function mudar() {
-    const v = prompt('Nova taxa única de locação para parceiros (R$ por agendamento):', String(atual).replace('.', ','))
+    const v = prompt('Nova taxa única de utilização de equipamentos para parceiros (R$ por agendamento):', String(atual).replace('.', ','))
     if (v == null) return
     const n = Number(String(v).replace(/\./g, '').replace(',', '.'))
     if (!(n >= 0)) { setMsg('Valor inválido.'); return }
@@ -98,7 +98,7 @@ function TaxaLocacao() {
   }
   return (
     <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-      <div style={{ flex: 1 }}><div className="sub">Taxa única de locação interna (por agendamento)</div><b style={{ fontSize: 22 }}>{brl(atual)}</b></div>
+      <div style={{ flex: 1 }}><div className="sub">Taxa única de utilização de equipamentos (por agendamento)</div><b style={{ fontSize: 22 }}>{brl(atual)}</b></div>
       <button className="btn sec peq" onClick={mudar}>Mudar valor</button>
       {msg && <span className="sub">{msg}</span>}
     </div>

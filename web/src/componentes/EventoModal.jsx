@@ -35,7 +35,7 @@ export default function EventoModal({ id, onEditar, onFechar }) {
           <span className="pill" style={{ background: j.espacos?.cor || '#D9488A', color: '#fff' }}>{externo ? 'EXTERNO' : (j.espacos?.nome || '').toUpperCase()}</span>
           <span className="pill p-gry">{TIPOS_JOB[j.tipo] || j.tipo}</span>
           {j.equipe_toda && <span className="pill" style={{ background: '#D9488A', color: '#fff' }}>EQUIPE TODA</span>}
-          {j.de_parceiro && <span className="pill p-blu">🤝 PARCEIRO · LOCAÇÃO DE ESPAÇO</span>}
+          {j.de_parceiro && <span className="pill p-blu">🤝 PARCEIRO · PARCERIA DE UTILIZAÇÃO</span>}
           {j.status === 'aguardando_aprovacao' && <span className="pill p-amb">PRÉ-RESERVA · AGUARDANDO APROVAÇÃO</span>}
           <button className="btn sec peq" style={{ marginLeft: 'auto' }} onClick={onFechar} aria-label="Fechar">✕</button>
         </div>

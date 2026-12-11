@@ -7,10 +7,10 @@ import { brl } from '../paginas/Fornecedores'
 
 const TIPOS_PARCEIRO = { gravacao_audio: 'Gravação de áudio', mixagem: 'Mixagem', ensaio: 'Ensaio', podcast: 'Podcast', gravacao_video: 'Gravação de vídeo', outro: 'Outro' }
 
-// Agendamento feito por um parceiro: só sala, horário, equipamentos (com preço da locação interna) e observações
+// Agendamento feito por um parceiro: só sala, horário, equipamentos (com a taxa única) e observações
 export default function JobParceiro({ job, espacos, onFechar }) {
   const novo = !job?.id
-  const { perfil } = useSessao()
+  const { perfil, parceriaAte } = useSessao()
   const empresa = (perfil?.empresa || '').trim()
   const agora = new Date(); agora.setMinutes(0, 0, 0); agora.setHours(agora.getHours() + 1)
   const salas = espacos.filter((e) => e.tipo === 'sala')
@@ -56,6 +56,7 @@ export default function JobParceiro({ job, espacos, onFechar }) {
     if (new Date(f.fim) <= new Date(f.inicio)) return setErro('O fim precisa ser depois do início.')
     if (regra22h(f, espacos, equips) === 'bloqueio') return setErro(MSG_BARULHO_22H)
     if (usaE3 && f.fundo_infinito && f.fundo_pintado == null) return setErro('Diga se o fundo infinito já está pintado.')
+    if (parceriaAte && f.inicio.slice(0, 10) > parceriaAte) return setErro(`A parceria vale até ${new Date(parceriaAte + 'T12:00').toLocaleDateString('pt-BR')}. Escolha uma data até lá.`)
     if (choqueSala) return setErro(`Essa sala já está ocupada das ${hora(choqueSala.inicio)} às ${hora(choqueSala.fim)}. Escolha outro horário ou outra sala.`)
     const ocupadoAgora = f.equipamentos.find((id) => ocupados.has(id))
     if (ocupadoAgora) return setErro(`${equips.find((e) => e.id === ocupadoAgora)?.nome} já está reservado nesse horário.`)
@@ -80,7 +81,7 @@ export default function JobParceiro({ job, espacos, onFechar }) {
         <div className="parc-produtora">
           <span className="sub">Produção</span>
           <b>{empresa || perfil?.nome}</b>
-          <span className="sub">{empresa ? 'Locação de espaço da Solaira Studios para a sua produtora. Esse vínculo é fixo.' : 'Sua empresa ainda não foi cadastrada. Peça à Solaira para registrar o nome e o CNPJ.'}</span>
+          <span className="sub">{empresa ? `Parceria de utilização do espaço da Solaira Audiovisual para a sua produtora${parceriaAte ? ' · válida até ' + new Date(parceriaAte + 'T12:00').toLocaleDateString('pt-BR') : ''}.` : 'Sua empresa ainda não foi cadastrada. Peça à Solaira para registrar o nome e o CNPJ.'}</span>
         </div>
         <div className="aviso-controle">🔒 Durante as operações, a Sala de controle é reservada exclusivamente para a direção.</div>
         <div className="form">
@@ -88,7 +89,7 @@ export default function JobParceiro({ job, espacos, onFechar }) {
           <label className="campo" style={{ gridColumn: '1 / -1' }}>Nome<input value={f.titulo} onChange={muda('titulo')} placeholder="Ex.: Gravação de voz · cliente X" /></label>
           <label className="campo">Tipo<select value={f.tipo} onChange={muda('tipo')}>{Object.entries(TIPOS_PARCEIRO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
           <label className="campo">Sala<select value={f.espaco_id} onChange={muda('espaco_id')}>{salas.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select></label>
-          <label className="campo">Início<input type="datetime-local" value={f.inicio} onChange={muda('inicio')} /></label>
+          <label className="campo">Início<input type="datetime-local" value={f.inicio} max={parceriaAte ? parceriaAte + 'T23:59' : undefined} onChange={muda('inicio')} /></label>
           <label className="campo">Fim<input type="datetime-local" value={f.fim} onChange={muda('fim')} /></label>
         </div>
         {choqueSala && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>Sala ocupada das {hora(choqueSala.inicio)} às {hora(choqueSala.fim)} ({dataCurta(choqueSala.inicio)}).</div>}
