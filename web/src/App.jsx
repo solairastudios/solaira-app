@@ -46,7 +46,7 @@ function Layout({ children }) {
   return (
     <div className="app">
       <aside className="lado">
-        <div className="marca"><i>S</i><div style={{ flex: 1, minWidth: 0 }}><b>Solaira App</b><div className="sub">Solaira Studios</div></div><BotaoTema /></div>
+        <div className="marca"><i>S</i><div style={{ flex: 1, minWidth: 0 }}><b>Solaira App</b></div><BotaoTema /></div>
         <div className="tema-movel"><BotaoTema /></div>
         <div className="atalhos"><Busca />{!parceiro && <BotaoCampo lateral />}</div>
         {parceiro ? <>
