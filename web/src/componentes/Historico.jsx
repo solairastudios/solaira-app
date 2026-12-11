@@ -77,9 +77,14 @@ export function CarimboAgendamento({ job }) {
   const q = (d) => `${dataCurta(d)} às ${hora(d)}`
   return (
     <div className="carimbo">
-      <span>📅 Agendado {criadoPor ? `por ${criadoPor} ` : ''}{criadoEm ? `em ${q(criadoEm)}` : ''}</span>
-      {ult ? <span>✏️ Alterado {nome(ult.quem) ? `por ${nome(ult.quem)} ` : ''}em {q(ult.quando)}{alts.length > 1 ? ` · ${alts.length} alterações` : ''} <button type="button" className="link-btn" onClick={() => setVer(!ver)}>{ver ? 'esconder' : 'ver o que mudou'}</button></span> : <span className="sub">sem alterações desde o agendamento</span>}
-      {ver && <div style={{ width: '100%' }}><UltimasAlteracoes tabela="jobs" id={job.id} limite={20} /></div>}
+      <button type="button" className="carimbo-btn" onClick={() => setVer(!ver)} title="Quem agendou e quem alterou">
+        ⓘ agendado {criadoEm ? `${q(criadoEm)}` : ''}{criadoPor ? ` · ${criadoPor}` : ''}{ult ? ' · alterado' : ''}
+      </button>
+      {ver && <div className="carimbo-det">
+        <div>📅 Agendado {criadoPor ? `por ${criadoPor} ` : ''}{criadoEm ? `em ${q(criadoEm)}` : ''}</div>
+        <div>{ult ? <>✏️ Última alteração {nome(ult.quem) ? `por ${nome(ult.quem)} ` : ''}em {q(ult.quando)}{alts.length > 1 ? ` · ${alts.length} alterações` : ''}</> : 'Sem alterações desde o agendamento'}</div>
+        {!!alts.length && <UltimasAlteracoes tabela="jobs" id={job.id} limite={20} />}
+      </div>}
     </div>
   )
 }
