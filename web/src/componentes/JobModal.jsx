@@ -46,6 +46,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     destaque: job?.destaque || false,
     apoio: job?.apoio || [],
     cenario_montado: job?.cenario_montado || false,
+    obs_parceiros: job?.obs_parceiros || '',
     fundo_infinito: job?.fundo_infinito || '', fundo_pintado: job?.fundo_pintado ?? null, fundo_pintor: job?.fundo_pintor || '',
     tem_foto: job?.tem_foto || false,
     salas_extras: job?.salas_extras || [],
@@ -166,6 +167,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
       fim: new Date(f.fim).toISOString(),
       montagem_inicio: f.montagem_inicio && !pessoal ? new Date(f.montagem_inicio).toISOString() : null,
       reuniao_em: f.reuniao_em ? new Date(f.reuniao_em).toISOString() : null,
+      obs_parceiros: f.obs_parceiros.trim() || null,
       fundo_infinito: usaE3 && f.fundo_infinito ? f.fundo_infinito : null,
       fundo_pintado: usaE3 && f.fundo_infinito ? f.fundo_pintado : null,
       fundo_pintor: usaE3 && f.fundo_infinito && f.fundo_pintado === false ? f.fundo_pintor || null : null,
@@ -449,6 +451,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
         </label>}
         {!novo && !pessoal && <div className="card" style={{ background: 'var(--soft)' }}><Checklist jobId={job.id} /></div>}
         <label className="campo">Observações<textarea value={f.observacoes} onChange={muda('observacoes')} /></label>
+        {!pessoal && !job?.de_parceiro && <label className="campo">Aviso para os parceiros (opcional)<textarea value={f.obs_parceiros} onChange={muda('obs_parceiros')} placeholder="Ex.: vamos usar a JBL 2 até as 18h; o camarim fica ocupado" style={{ minHeight: 60 }} /><span className="sub">Só isso, o horário, as salas e os equipamentos aparecem para os parceiros. O título, o cliente e as observações internas ficam escondidos.</span></label>}
         {!novo && <UltimasAlteracoes jobId={job.id} limite={5} />}
         {novo && !pessoal && <div className="sub">Ao salvar, as rotinas automáticas deste tipo de job (backup, fundo infinito, checklist…) são criadas sozinhas.</div>}
         {!erro && regra22h(f, espacos, equips) === 'bloqueio' && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8 }}>🔇 {MSG_BARULHO_22H}</div>}

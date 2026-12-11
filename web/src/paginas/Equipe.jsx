@@ -3,6 +3,7 @@ import { useDados } from '../dados'
 import { iniciais } from '../util'
 import { useNavigate } from 'react-router-dom'
 import { useSessao } from '../sessao'
+import { RecadosGestao } from '../componentes/ParceiroExtras'
 
 const PAPEIS = { pendente: 'Pendente (sem acesso)', equipe: 'Equipe · dashboard e agendamentos', financeiro: 'Gestão · + orçamentos e financeiro', admin: 'Administrador · tudo', telao: 'Telão (só exibição)', parceiro: 'Parceiro · só agenda, equipamentos e demandas', cliente: 'Cliente · só o portal da própria empresa' }
 
@@ -49,6 +50,7 @@ export default function Equipe() {
           </tbody>
         </table>
       </div>
+      {pessoas.some((p) => p.papel === 'parceiro') && <RecadosGestao parceiros={pessoas.filter((p) => p.papel === 'parceiro')} />}
       <div className="sub">🏢 <b>Empresa</b>: quem é da equipe ou da gestão aparece como Solaira Produções Artísticas e Musicais Ltda. O parceiro cadastra o próprio CPF, a empresa, o CNPJ e o endereço no primeiro acesso; depois disso, só você muda aqui: tudo o que ele agendar fica registrado como produção dessa empresa, e ele não consegue mudar isso.</div>
       <div className="sub">👁 <b>Ver como</b> mostra o sistema exatamente com o menu e as telas daquela pessoa, para você decidir o que cada um precisa ver. Nada é salvo durante a simulação.</div>
       <div className="sub">Equipe vê dashboard e agendamentos. Gestão (ex.: Rafa, Débora) vê também orçamentos e financeiro. Quem entra pela primeira vez fica "Pendente" até ser liberado aqui.</div>
