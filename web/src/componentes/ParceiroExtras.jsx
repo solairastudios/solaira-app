@@ -13,14 +13,15 @@ export function CompromissoSolaira({ j, espacos, onFechar }) {
   return (
     <div className="modal-fundo" onClick={onFechar}>
       <div className="modal" style={{ width: 'min(480px, 100%)' }} onClick={(e) => e.stopPropagation()}>
-        <div className="sub">Compromisso da Solaira Audiovisual</div>
-        <h2 style={{ textTransform: 'capitalize' }}>{dia}</h2>
+        <div className="sub">{j.titulo === 'Ocupado' ? 'Horário ocupado' : 'Compromisso da Solaira Audiovisual'}</div>
+        {j.titulo !== 'Ocupado' && <h2 style={{ margin: 0 }}>{j.titulo}</h2>}
+        <div className="sub" style={{ textTransform: 'capitalize', fontSize: 14 }}>{dia}{j.cliente_nome ? <span style={{ textTransform: 'none' }}> · cliente: <b style={{ color: 'var(--ink)' }}>{j.cliente_nome}</b></span> : ''}</div>
         <div className="tarefa-info">
           <div><span className="sub">Horário</span><b>{hora(j.inicio)} às {hora(j.fim)}</b>{j.montagem_inicio && new Date(j.montagem_inicio) < new Date(j.inicio) && <span className="sub">montagem a partir das {hora(j.montagem_inicio)}</span>}</div>
           <div><span className="sub">{salas.length > 1 ? 'Salas' : 'Sala'}</span><b>{salas.join(', ') || '—'}</b></div>
         </div>
-        <div className="campo">Equipamentos em uso<span className="sub" style={{ fontWeight: 500 }}>{equips.length ? equips.map((e) => e.nome).join(' · ') : 'Nenhum equipamento reservado.'}</span></div>
-        {j.obs_parceiros && <div className="aviso-taxa" style={{ marginTop: 0 }}>📝 {j.obs_parceiros}</div>}
+        {j.titulo !== 'Ocupado' && <div className="campo">Equipamentos em uso<span className="sub" style={{ fontWeight: 500 }}>{equips.length ? equips.map((e) => e.nome).join(' · ') : 'Nenhum equipamento reservado.'}</span></div>}
+        {j.obs_parceiros && <div className="aviso-taxa" style={{ marginTop: 0 }}>📝 Nota: {j.obs_parceiros}</div>}
         <div className="acoes"><button className="btn sec" onClick={onFechar}>Fechar</button></div>
       </div>
     </div>

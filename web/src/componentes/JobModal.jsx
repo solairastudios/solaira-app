@@ -451,7 +451,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
         </label>}
         {!novo && !pessoal && <div className="card" style={{ background: 'var(--soft)' }}><Checklist jobId={job.id} /></div>}
         <label className="campo">Observações<textarea value={f.observacoes} onChange={muda('observacoes')} /></label>
-        {!pessoal && !job?.de_parceiro && <label className="campo">Aviso para os parceiros (opcional)<textarea value={f.obs_parceiros} onChange={muda('obs_parceiros')} placeholder="Ex.: vamos usar a JBL 2 até as 18h; o camarim fica ocupado" style={{ minHeight: 60 }} /><span className="sub">Só isso, o horário, as salas e os equipamentos aparecem para os parceiros. O título, o cliente e as observações internas ficam escondidos.</span></label>}
+        {!pessoal && !job?.de_parceiro && <label className="campo">Nota para os parceiros (opcional)<textarea value={f.obs_parceiros} onChange={muda('obs_parceiros')} placeholder="Ex.: vamos usar a JBL 2 até as 18h; o camarim fica ocupado" style={{ minHeight: 60 }} /><span className="sub">Os parceiros veem o nome do agendamento, o cliente, o horário, as salas, os equipamentos e esta nota. As observações internas ficam escondidas.</span></label>}
         {!novo && <UltimasAlteracoes jobId={job.id} limite={5} />}
         {novo && !pessoal && <div className="sub">Ao salvar, as rotinas automáticas deste tipo de job (backup, fundo infinito, checklist…) são criadas sozinhas.</div>}
         {!erro && regra22h(f, espacos, equips) === 'bloqueio' && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8 }}>🔇 {MSG_BARULHO_22H}</div>}
