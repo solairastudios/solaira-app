@@ -375,7 +375,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
             <input type="checkbox" checked={f.equipe_toda} onChange={muda('equipe_toda')} style={{ minHeight: 0, width: 18, height: 18 }} /> Equipe toda
           </label>
           {!pessoal && <label className="campo" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, gridColumn: '1 / -1' }}>
-            <input type="checkbox" checked={f.cenario_montado} onChange={muda('cenario_montado')} style={{ minHeight: 0, width: 18, height: 18 }} /> <span><b>Cenário já montado</b> <span className="sub">· continuidade de outro dia, chegada de 30 min</span></span>
+            <input type="checkbox" checked={f.cenario_montado} onChange={muda('cenario_montado')} style={{ minHeight: 0, width: 18, height: 18 }} /> <span><b>{['gravacao_audio', 'mixagem', 'ensaio'].includes(f.tipo) ? 'Estúdio já configurado para receber a gravação' : 'Equipamentos e cenário já montados'}</b> <span className="sub">· continuidade de outro dia, chegada de 30 min</span></span>
           </label>}
           {!pessoal && <label className="campo" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, gridColumn: '1 / -1' }}>
             <input type="checkbox" checked={f.destaque} onChange={muda('destaque')} style={{ minHeight: 0, width: 18, height: 18 }} /> <span><b>Em destaque no dashboard</b> <span className="sub">· externo, podcast ou gravação grande que pede mais cuidado</span></span>
