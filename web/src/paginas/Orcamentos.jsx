@@ -84,10 +84,12 @@ export default function Orcamentos() {
                   <td><b>{o.numero}</b></td>
                   <td><b>{o.clientes?.nome || '—'}</b><div className="sub">{o.projeto}</div></td>
                   <td className="sub">{o.categoria || '—'}</td>
-                  <td><span className={'pill ' + (STATUS[o.status] || STATUS.pedido)[1]}>{(STATUS[o.status] || STATUS.pedido)[0]}</span>{o.ajuda_status === 'pedida' && <div><span className="pill" style={{ background: '#7C5CFF', color: '#fff', marginTop: 4 }}>precisa da gestão</span></div>}{o.status === 'recusado' && o.motivo_perda && <div className="sub">{o.motivo_perda}</div>}{['pedido', 'montando'].includes(o.status) && <div className="sub" style={{ color: '#FF9C94' }}>há {horasAtras(o.pedido_em)} h</div>}</td>
+                  <td><span className={'pill ' + (STATUS[o.status] || STATUS.pedido)[1]}>{(STATUS[o.status] || STATUS.pedido)[0]}</span>{o.ajuda_status === 'pedida' && <div><span className="pill" style={{ background: '#7C5CFF', color: '#fff', marginTop: 4 }}>precisa da gestão</span></div>}{o.status === 'recusado' && o.motivo_perda && <div className="sub">{o.motivo_perda}</div>}{['pedido', 'montando'].includes(o.status) && <div className="sub" style={{ color: 'var(--red-ink)' }}>há {horasAtras(o.pedido_em)} h</div>}</td>
                   <td className="sub">{o.evento_dia ? dataBR(o.evento_dia) : o.data_a_definir ? 'a definir' : '—'}{o.evento_cidade ? ' · ' + o.evento_cidade : ''}</td>
                   <td style={{ textAlign: 'right', fontWeight: 700 }}>{brl(total(o))}</td>
-                  <td style={{ textAlign: 'right' }}><button className="btn peq" onClick={(e) => { e.stopPropagation(); setAberto(o) }}>✏️ Editar</button></td>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    <button className="btn peq" disabled={!total(o)} title={total(o) ? 'Gerar o PDF e enviar ao cliente' : 'Adicione um serviço com valor para gerar o PDF'} onClick={(e) => { e.stopPropagation(); setAberto({ ...o, _previa: true }) }}>📄 PDF / Enviar</button>{' '}
+                    <button className="btn sec peq" onClick={(e) => { e.stopPropagation(); setAberto(o) }}>✏️ Editar</button></td>
                 </tr>
               ))}
             </tbody>
@@ -200,7 +202,7 @@ function Editor({ orc, onFechar }) {
   const [numero, setNumero] = useState(orc.numero)
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
-  const [ver, setVer] = useState(false)
+  const [ver, setVer] = useState(!!orc._previa)
   const [rota, setRota] = useState(null)
   const [calculando, setCalculando] = useState(false)
   const [gerarAoAprovar, setGerarAoAprovar] = useState(true)
@@ -313,6 +315,7 @@ function Editor({ orc, onFechar }) {
     return r.data.id
   }
 
+  if (ver && itens === null) return <div className="modal-fundo"><div className="pill p-amb">Preparando o PDF…</div></div>
   if (ver) return <Visualizar numero={numero} f={f} cliente={cliente} contato={contato} responsavel={responsavel} itens={itens} subtotal={subtotal} total={total} onVoltar={() => setVer(false)}
     onEnviado={() => ['pedido', 'montando'].includes(f.status) && salvar({ status: 'enviado' })} />
 
@@ -368,7 +371,7 @@ function Editor({ orc, onFechar }) {
         </div>
 
         <div className="campo">Serviços e valores
-          {!itens.length && <div style={{ display: 'block', padding: '10px 12px', lineHeight: 1.45, borderRadius: 10, background: 'rgba(247,144,9,.12)', border: '1px solid rgba(247,144,9,.5)', color: '#FDB462', fontSize: 13.5, fontWeight: 500 }}>Ainda sem valor. Toque em <b>+ Serviço com valor</b>, escreva o serviço (ex.: "Gravação audiovisual") e o valor. Depois toque em <b>Visualizar</b> para gerar o PDF.</div>}
+          {!itens.length && <div style={{ display: 'block', padding: '10px 12px', lineHeight: 1.45, borderRadius: 10, background: 'rgba(247,144,9,.12)', border: '1px solid rgba(247,144,9,.5)', color: 'var(--amber-ink)', fontSize: 13.5, fontWeight: 500 }}>Ainda sem valor. Toque em <b>+ Serviço com valor</b>, escreva o serviço (ex.: "Gravação audiovisual") e o valor. Depois toque em <b>Visualizar</b> para gerar o PDF.</div>}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             <button type="button" className={'btn peq ' + (itens.length ? 'sec' : '')} onClick={() => addItem()}>+ Serviço com valor</button>
             {servicos.map((s) => <button key={s.id} type="button" className="btn sec peq" onClick={() => addItem(s)}>+ {s.nome}</button>)}
@@ -409,7 +412,7 @@ function Editor({ orc, onFechar }) {
         <div className="acoes">
           <button className="btn sec" onClick={onFechar}>Fechar</button>
           <button className="btn sec" onClick={async () => { if (await salvar()) { if (!vaiAprovar) onFechar() } }}>Salvar</button>
-          <button className="btn" onClick={async () => { if (await salvar()) setVer(true) }}>Visualizar</button>
+          <button className="btn" onClick={async () => { if (await salvar()) setVer(true) }}>📄 Gerar PDF e enviar</button>
         </div>
       </div>
     </div>
@@ -430,6 +433,7 @@ function Visualizar({ numero, f, cliente, contato, responsavel, itens, subtotal,
   const folha = useRef(null)
   const [larg, setLarg] = useState(window.innerWidth)
   const [gerando, setGerando] = useState('')
+  const [aviso, setAviso] = useState('')
   useEffect(() => { const r = () => setLarg(window.innerWidth); window.addEventListener('resize', r); return () => window.removeEventListener('resize', r) }, [])
   const escala = gerando ? 1 : Math.min(1, (larg - 24) / 794)
   const arquivo = nomeArquivo(numero, cliente?.nome)
@@ -450,11 +454,20 @@ function Visualizar({ numero, f, cliente, contato, responsavel, itens, subtotal,
     setTimeout(() => URL.revokeObjectURL(url), 4000)
   }
   async function acao(tipo) {
-    setGerando(tipo === 'whats' ? 'Preparando para o WhatsApp…' : 'Gerando PDF…')
+    setGerando(tipo === 'whats' ? 'Preparando para o WhatsApp…' : tipo === 'email' ? 'Preparando o e-mail…' : 'Gerando PDF…')
     try {
       const blob = await pdf()
       if (tipo === 'baixar') { baixar(blob); return }
       const texto = `Olá${contato?.nome ? ', ' + contato.nome.split(' ')[0] : ''}! Segue o orçamento ${numero} · ${f.projeto} da Solaira Studios. Qualquer dúvida, estou à disposição.`
+      if (tipo === 'email') {
+        baixar(blob)
+        const para = contato?.email || cliente?.email || ''
+        const corpo = `${texto}\n\n(O PDF ${arquivo} vai em anexo.)\n\n${responsavel || 'Equipe'} · Solaira Studios`
+        window.location.href = `mailto:${para}?subject=${encodeURIComponent(`Orçamento ${numero} · ${f.projeto} · Solaira Studios`)}&body=${encodeURIComponent(corpo)}`
+        setAviso(`O PDF foi baixado. No e-mail que abriu, anexe o arquivo “${arquivo}” antes de enviar.`)
+        onEnviado?.()
+        return
+      }
       const file = new File([blob], arquivo, { type: 'application/pdf' })
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], title: `Orçamento ${numero}`, text: texto }).catch(() => {})
@@ -475,9 +488,11 @@ function Visualizar({ numero, f, cliente, contato, responsavel, itens, subtotal,
           <button className="btn sec" onClick={onVoltar}>← Editar</button>
           <span className="sub" style={{ flex: 1, minWidth: 120 }}>Prévia do PDF · {arquivo}</span>
           <button className="btn sec" disabled={!!gerando} onClick={() => acao('baixar')}>Baixar PDF</button>
+          <button className="btn sec" disabled={!!gerando} onClick={() => acao('email')}>✉️ Enviar por e-mail</button>
           <button className="btn" disabled={!!gerando} onClick={() => acao('whats')} style={{ background: '#25D366', color: '#05230F' }}>Enviar no WhatsApp</button>
         </div>
         {gerando && <div className="pill p-amb">{gerando}</div>}
+        {aviso && <div className="pill p-grn" style={{ whiteSpace: 'normal', padding: '8px 12px', maxWidth: 794 }}>{aviso}</div>}
         <div style={{ zoom: escala, boxShadow: '0 20px 60px rgba(0,0,0,.5)' }}>
           <div ref={folha}><Folha numero={numero} f={f} cliente={cliente} contato={contato} responsavel={responsavel} itens={itens} subtotal={subtotal} total={total} /></div>
         </div>

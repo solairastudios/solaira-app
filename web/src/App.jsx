@@ -20,13 +20,17 @@ import Resumo from './paginas/Resumo'
 import Busca from './componentes/Busca'
 import { BotaoCampo } from './componentes/Campo'
 import Online from './componentes/Online'
+import BotaoTema from './componentes/Tema'
 import Equipamentos from './paginas/Equipamentos'
 import PosProducao from './paginas/PosProducao'
+import ClientePagina from './paginas/ClientePagina'
+import PortalCliente from './paginas/PortalCliente'
 
-const PAPEL = { admin: 'Administrador', financeiro: 'Gestão', equipe: 'Equipe', telao: 'Telão', parceiro: 'Parceiro' }
+const PAPEL = { admin: 'Administrador', financeiro: 'Gestão', equipe: 'Equipe', telao: 'Telão', parceiro: 'Parceiro', cliente: 'Cliente' }
 
 function Layout({ children }) {
   const { perfil, admin, gestao, parceiro, sair } = useSessao()
+  const verClientes = !parceiro && perfil?.papel !== 'telao'
   return (
     <div className="app">
       <aside className="lado">
@@ -44,9 +48,9 @@ function Layout({ children }) {
         <NavLink className="nav" to="/backups">Backups e cartões</NavLink>
         <NavLink className="nav" to="/equipamentos">Equipamentos</NavLink>
         <NavLink className="nav" to="/resumo">Resumo do mês</NavLink>
+        {verClientes && <NavLink className="nav" to="/clientes">Clientes</NavLink>}
         </>}
         {gestao && <>
-          <NavLink className="nav" to="/clientes">Clientes</NavLink>
           <div className="secao">GESTÃO</div>
           <NavLink className="nav" to="/orcamentos">Orçamentos</NavLink>
           <NavLink className="nav" to="/financeiro">Financeiro</NavLink>
@@ -63,6 +67,7 @@ function Layout({ children }) {
             <b style={{ fontSize: 13 }}>{perfil?.nome}</b>
             <div className="sub" style={{ fontSize: 11.5 }}>{perfil?.funcao || PAPEL[perfil?.papel]}</div>
           </div>
+          <BotaoTema />
           <button className="btn sec peq" onClick={sair}>Sair</button>
         </div>
       </aside>
@@ -74,10 +79,12 @@ function Layout({ children }) {
 }
 
 export default function App() {
-  const { sessao, carregando, equipe, admin, gestao, parceiro } = useSessao()
+  const { sessao, carregando, equipe, admin, gestao, parceiro, cliente, perfil } = useSessao()
+  const verClientes = equipe && perfil?.papel !== 'telao'
 
   if (carregando) return <div className="centro"><div className="sub">Carregando…</div></div>
   if (!sessao) return <Login />
+  if (cliente) return <PortalCliente />
   if (!equipe && !parceiro) return <Pendente />
 
   if (parceiro) return (
@@ -105,7 +112,8 @@ export default function App() {
             <Route path="/resumo" element={<Resumo />} />
             <Route path="/pos-producao" element={<PosProducao />} />
             <Route path="/equipamentos" element={<Equipamentos />} />
-            <Route path="/clientes" element={gestao ? <Clientes /> : <Navigate to="/" />} />
+            <Route path="/clientes" element={verClientes ? <Clientes /> : <Navigate to="/" />} />
+            <Route path="/clientes/:id" element={verClientes ? <ClientePagina /> : <Navigate to="/" />} />
             <Route path="/orcamentos" element={gestao ? <Orcamentos /> : <Navigate to="/" />} />
             <Route path="/financeiro" element={gestao ? <Financeiro /> : <Navigate to="/" />} />
             <Route path="/fornecedores" element={gestao ? <Fornecedores /> : <Navigate to="/" />} />
