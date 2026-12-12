@@ -22,7 +22,7 @@ export default function JobParceiro({ job, espacos, onFechar }) {
     equipamentos: job?.equipamentos || [], observacoes: job?.observacoes || '', cliente_parceiro: job?.cliente_parceiro || '',
     fundo_infinito: '', fundo_pintado: null, salas_extras: job?.salas_extras || [],
   })
-  const [taxa, setTaxa] = useState(150)
+  const [taxa, setTaxa] = useState(90)
   useEffect(() => { supabase.from('configuracoes').select('valor').eq('chave', 'taxa_locacao_parceiro').maybeSingle().then(({ data }) => { if (data?.valor?.valor != null) setTaxa(Number(data.valor.valor)) }) }, [])
   useEffect(() => { if (job?.id) supabase.from('jobs').select('observacoes,cliente_parceiro,fundo_infinito,fundo_pintado').eq('id', job.id).single().then(({ data }) => data && setF((x) => ({ ...x, observacoes: data.observacoes || '', cliente_parceiro: data.cliente_parceiro || '', fundo_infinito: data.fundo_infinito || '', fundo_pintado: data.fundo_pintado ?? null }))) }, [job?.id])
   const [equips, setEquips] = useState([])
@@ -41,7 +41,7 @@ export default function JobParceiro({ job, espacos, onFechar }) {
   const usaE1 = f.espaco_id === idE1 || f.salas_extras.includes(idE1)
   const daBanda = (e) => e.de_banda || PADRAO_ENSAIO.includes(e.nome)
   const inclusosE1 = usaE1 && ['ensaio', 'gravacao_audio'].includes(f.tipo) ? equips.filter(daBanda) : []
-  const paraParceiro = equips.filter((e) => e.categoria !== 'Câmeras' && !daBanda(e))
+  const paraParceiro = equips.filter((e) => !['Câmeras', 'Lentes'].includes(e.categoria) && !daBanda(e))
   const fixos = paraParceiro.filter((e) => !e.cobra_locacao), locacao = paraParceiro.filter((e) => e.cobra_locacao)
   const escolhidosLoc = locacao.filter((e) => f.equipamentos.includes(e.id))
   const idInteiro = espacos.find((e) => e.nome?.startsWith('Estúdio inteiro'))?.id
@@ -120,7 +120,6 @@ export default function JobParceiro({ job, espacos, onFechar }) {
         {escolhidosLoc.some((e) => e.categoria !== 'Áudio') && <div className="aviso-taxa">ℹ️ Ao usar equipamentos de vídeo e iluminação da Solaira Audiovisual, será cobrada uma taxa única de {brl(taxa)} por este trabalho.</div>}
         <label className="campo" style={{ marginTop: 12 }}>Observações<textarea value={f.observacoes} onChange={muda('observacoes')} placeholder="O que vai precisar, quem vem, dúvidas…" /></label>
         {!erro && regra22h(f, espacos, equips) === 'bloqueio' && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>🔇 {MSG_BARULHO_22H}</div>}
-        {!erro && regra22h(f, espacos, equips) === 'aprovacao' && <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>🌙 {MSG_APROVACAO_22H}</div>}
         {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>{erro}</div>}
         <div className="acoes">
           {!novo && <button type="button" className="btn sec" style={{ marginRight: 'auto', color: 'var(--red-ink)' }} onClick={cancelar}>Cancelar agendamento</button>}

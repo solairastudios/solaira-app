@@ -4,6 +4,7 @@ import { useSessao } from '../sessao'
 import { iniciais } from '../util'
 import Campanhas from '../componentes/Portal'
 import BotaoTema from '../componentes/Tema'
+import { AvisosAoVivo, BotaoAvisos } from '../componentes/Notificacoes'
 
 // Tela inteira do cliente: só o que é dele, sem o menu interno do Hub
 export default function PortalCliente() {
@@ -21,6 +22,7 @@ export default function PortalCliente() {
         <div className="pt-marca"><i>S</i><div><b>Solaira Studios</b><span>Portal do cliente</span></div></div>
         <div className="pt-usuario">
           <span className="pt-nome">{perfil?.nome}</span>
+          <BotaoAvisos />
           <BotaoTema />
           <button className="btn sec peq" onClick={sair}>Sair</button>
         </div>
@@ -49,6 +51,7 @@ export default function PortalCliente() {
 
         {cid ? <Campanhas clienteId={cid} modo="cliente" /> : <div className="card vazio">Seu acesso ainda não está vinculado a uma empresa. Fale com a Solaira Studios.</div>}
       </main>
+      <AvisosAoVivo />
       <footer className="pt-rodape"><b>Solaira Studios</b> · Produção audiovisual · Volta Redonda, RJ</footer>
     </div>
   )

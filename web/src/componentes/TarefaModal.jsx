@@ -286,6 +286,7 @@ export default function TarefaModal({ id: idInicial, onFechar }) {
               <button className="btn sec" onClick={() => setConcluindo(false)}>Voltar</button>
               <button className="btn" disabled={faltaObs || faltaEntrega || enviando} title={faltaEntrega ? 'Responda quem vai entregar' : ''} style={{ background: '#12B76A', color: '#04210F' }} onClick={concluir}>{enviando ? 'Registrando…' : '✓ Concluir tarefa'}</button>
             </div>
+            {(faltaObs || faltaEntrega) && !enviando && <div className="sub" style={{ textAlign: 'right', color: 'var(--amber-ink)' }}>Para concluir: {faltaObs ? 'escreva o que foi feito' : ''}{faltaObs && faltaEntrega ? ' e ' : ''}{faltaEntrega ? 'diga quem vai entregar' : ''}.</div>}
           </div>
         ) : (
           <button className="btn" disabled={travada} onClick={() => setConcluindo(true)} style={{ background: travada ? undefined : '#F4F2EE', color: travada ? undefined : '#0B0C0E', minHeight: 50, fontSize: 16 }}>{travada ? 'Libera quando a etapa anterior for feita' : '▶ Fazer esta tarefa'}</button>

@@ -551,3 +551,22 @@ html[data-tema="claro"] { --tr-col: #F1F2F4; --tr-col-sobre: #E2E6EC; --tr-card:
 .seg-linha { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
 .aviso-controle { font-size: 13px; padding: 9px 12px; border-radius: 10px; border: 1px dashed var(--line); color: var(--muted2); background: var(--soft); }
 .aviso-taxa { margin-top: 10px; font-size: 13px; color: var(--muted2); padding: 8px 12px; border-left: 3px solid var(--amber-ink); background: var(--soft); border-radius: 8px; }
+
+/* notificações */
+.ponto-aviso { position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: #F04438; }
+.avisos-vivo { position: fixed; top: 16px; right: 16px; z-index: 300; display: flex; flex-direction: column; gap: 8px; width: min(360px, calc(100vw - 32px)); }
+.aviso-vivo { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 12px 32px rgba(0,0,0,.35); color: var(--ink); text-decoration: none; animation: entrar-aviso .25s ease-out; }
+.aviso-vivo b { font-size: 14px; } .aviso-vivo span { font-size: 13px; color: var(--muted2); }
+@keyframes entrar-aviso { from { transform: translateY(-8px); opacity: 0 } to { transform: none; opacity: 1 } }
+.convite-avisos { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--soft); font-size: 13.5px; }
+.convite-avisos span { flex: 1; min-width: 200px; }
+.tema-movel { gap: 6px; }
+
+.mes-marco { display: block; width: 100%; text-align: left; margin-top: 4px; padding: 5px 7px; border-radius: 8px; font: inherit; font-size: 11.5px; font-weight: 700; line-height: 1.25; white-space: normal; cursor: pointer; border: 1px solid; }
+.mes-marco.ultimo { background: rgba(247,144,9,.14); border-color: rgba(247,144,9,.5); color: #FDB022; }
+.mes-marco.fim { background: rgba(240,68,56,.14); border-color: rgba(240,68,56,.5); color: #F97066; }
+[data-tema="claro"] .mes-marco.ultimo { color: #B54708; } [data-tema="claro"] .mes-marco.fim { color: #B42318; }
+.mes-dia.bloq { background: repeating-linear-gradient(135deg, transparent 0 8px, rgba(127,127,127,.07) 8px 16px); cursor: not-allowed; }
+.mes-dia.bloq .mes-num { opacity: .45; }
+.mm-curto { display: none; }
+@media (max-width: 700px) { .mm-longo { display: none; } .mm-curto { display: inline; } .mes-marco { padding: 3px 0; font-size: 13px; text-align: center; } .mm-curto { display: none !important; } }
