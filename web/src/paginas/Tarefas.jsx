@@ -20,7 +20,7 @@ export default function Tarefas() {
   const [aberta, setAberta] = useState(null)
   const alvo = gestao ? quem : perfil.id
   const { dados } = useDados(() => {
-    let q = supabase.from('tarefas').select('*, responsavel:responsavel_id(nome,cor), quem:delegado_por(nome), feitoPor:concluida_por(nome), jobs(titulo), bloqueio:depende_de(titulo,status)').order(filtro === 'abertas' ? 'prazo' : 'concluida_em', { ascending: filtro === 'abertas', nullsFirst: false })
+    let q = supabase.from('tarefas').select('*, responsavel:responsavel_id(nome,cor), quem:delegado_por(nome), feitoPor:concluida_por(nome), jobs!tarefas_job_id_fkey(titulo), bloqueio:depende_de(titulo,status)').order(filtro === 'abertas' ? 'prazo' : 'concluida_em', { ascending: filtro === 'abertas', nullsFirst: false })
     if (filtro === 'abertas') q = q.in('status', ['a_fazer', 'fazendo', 'aguardando'])
     else q = q.eq('status', 'feita').limit(100)
     if (alvo === 'sem') q = q.is('responsavel_id', null)

@@ -59,7 +59,7 @@ export default function Inicio() {
   const base = useBase()
   const online = useOnline()
   const { alertas, atrasadas } = useAlertas()
-  const jobs = useDados(() => supabase.from('jobs').select('*, clientes(nome), espacos(nome,cor,tipo), job_equipe(perfil_id), tarefas(titulo,prazo,categoria,status)').neq('status', 'cancelado').lt('inicio', fim7.toISOString()).gt('fim', hoje0.toISOString()).order('inicio'), ['jobs', 'tarefas']).dados || []
+  const jobs = useDados(() => supabase.from('jobs').select('*, clientes(nome), espacos(nome,cor,tipo), job_equipe(perfil_id), tarefas!tarefas_job_id_fkey(titulo,prazo,categoria,status)').neq('status', 'cancelado').lt('inicio', fim7.toISOString()).gt('fim', hoje0.toISOString()).order('inicio'), ['jobs', 'tarefas']).dados || []
   const emUso = useDados(() => supabase.from('cartoes').select('numero,status,responsavel:responsavel_id(nome)').neq('status', 'livre').order('numero'), ['cartoes']).dados || []
   const fora = useDados(() => supabase.from('equipamentos').select('nome,fora_destino').eq('situacao', 'fora'), ['equipamentos']).dados || []
   const orcs = useDados(() => gestao ? supabase.from('orcamentos').select('pedido_em').in('status', ['pedido', 'montando']).order('pedido_em') : Promise.resolve({ data: [] }), ['orcamentos'], [gestao]).dados || []
@@ -72,7 +72,7 @@ export default function Inicio() {
   const [demanda, setDemanda] = useState(false)
   const [tarefa, setTarefa] = useState(null)
   const [evento, setEvento] = useState(null)
-  const semDono = useDados(() => gestao ? supabase.from('tarefas').select('*, jobs(titulo), bloqueio:depende_de(status)').is('responsavel_id', null).neq('status', 'feita').order('prazo', { nullsFirst: false }).limit(20) : Promise.resolve({ data: [] }), ['tarefas'], [gestao]).dados || []
+  const semDono = useDados(() => gestao ? supabase.from('tarefas').select('*, jobs!tarefas_job_id_fkey(titulo), bloqueio:depende_de(status)').is('responsavel_id', null).neq('status', 'feita').order('prazo', { nullsFirst: false }).limit(20) : Promise.resolve({ data: [] }), ['tarefas'], [gestao]).dados || []
   const semDonoLivres = semDono.filter((t) => !t.bloqueio || t.bloqueio.status === 'feita')
 
   const ePessoal = (j) => j.tipo === 'pessoal' || j.espacos?.tipo === 'pessoal'
@@ -89,7 +89,7 @@ export default function Inicio() {
   const eHoje = destaque && new Date(destaque.inicio) < amanha
   const separar = destaque?.tarefas?.filter((t) => /separar/i.test(t.titulo)).sort((a, b) => a.prazo?.localeCompare(b.prazo))[0]
   const salas = base.espacos.filter((e) => e.tipo === 'sala' && !e.nome.startsWith('Estúdio inteiro'))
-  const arrumar = useDados(() => supabase.from('tarefas').select('id,espaco_id,prazo,jobs(salas_extras),resp:responsavel_id(nome)').not('espaco_id', 'is', null).neq('status', 'feita'), ['tarefas']).dados || []
+  const arrumar = useDados(() => supabase.from('tarefas').select('id,espaco_id,prazo,jobs!tarefas_job_id_fkey(salas_extras),resp:responsavel_id(nome)').not('espaco_id', 'is', null).neq('status', 'feita'), ['tarefas']).dados || []
   const proximos = jobs.filter((j) => new Date(j.inicio) >= amanha).slice(0, 6)
   const onlineLista = base.pessoas.filter((p) => online[p.id])
 

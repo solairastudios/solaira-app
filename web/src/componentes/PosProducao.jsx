@@ -13,7 +13,7 @@ const CORES = { ok: '#12B76A', atrasada: '#F04438', aberta: '#F4F2EE', aguardand
 
 export function usePosProducao() {
   const lista = useDados(() => supabase.from('tarefas')
-    .select('*, responsavel:responsavel_id(nome,cor), entregador:entregue_por(nome), bloqueio:depende_de(status), jobs(id,titulo,inicio,fim,clientes(nome))')
+    .select('*, responsavel:responsavel_id(nome,cor), entregador:entregue_por(nome), bloqueio:depende_de(status), jobs!tarefas_job_id_fkey(id,titulo,inicio,fim,clientes(nome))')
     .in('categoria', ETAPAS.map((e) => e[0])).not('job_id', 'is', null).order('prazo', { nullsFirst: false }), ['tarefas', 'jobs']).dados || []
   const porJob = {}
   for (const t of lista) {

@@ -48,7 +48,7 @@ export default function TarefaModal({ id: idInicial, onFechar }) {
   const { perfil, gestao } = useSessao()
   const [id, setId] = useState(idInicial)
   const pessoas = usePessoas()
-  const t = useDados(() => supabase.from('tarefas').select('*, jobs(id,titulo,inicio,fim,local_externo,espacos(nome),clientes(nome,telefone)), quem:delegado_por(nome), feitoPor:concluida_por(nome), bloqueio:depende_de(titulo,status)').eq('id', id).single(), ['tarefas'], [id]).dados
+  const t = useDados(() => supabase.from('tarefas').select('*, jobs!tarefas_job_id_fkey(id,titulo,inicio,fim,local_externo,espacos(nome),clientes(nome,telefone)), quem:delegado_por(nome), feitoPor:concluida_por(nome), bloqueio:depende_de(titulo,status)').eq('id', id).single(), ['tarefas'], [id]).dados
   const notas = useDados(() => supabase.from('tarefa_notas').select('*, quem:autor(nome)').eq('tarefa_id', id).order('criado_em'), ['tarefa_notas'], [id]).dados || []
   const materiais = useDados(() => t?.job_id && t.categoria === 'backup' ? supabase.from('materiais').select('id,titulo,status,hd,link_drive').eq('job_id', t.job_id).order('titulo') : Promise.resolve({ data: [] }), ['materiais'], [t?.job_id, t?.categoria]).dados || []
   const refacoes = useDados(() => supabase.from('tarefas').select('id,titulo,status,criado_em').eq('refaz_de', id), ['tarefas'], [id]).dados || []

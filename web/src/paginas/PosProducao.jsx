@@ -42,7 +42,7 @@ function Entregas() {
   const { perfil } = useSessao()
   const [busca, setBusca] = useState('')
   const [nova, setNova] = useState(null)
-  const lista = useDados(() => supabase.from('tarefas').select('id,titulo,link,entregue_via,concluida_em,jobs(titulo,inicio,clientes(nome)),entregador:entregue_por(nome),responsavel:responsavel_id(nome)')
+  const lista = useDados(() => supabase.from('tarefas').select('id,titulo,link,entregue_via,concluida_em,jobs!tarefas_job_id_fkey(titulo,inicio,clientes(nome)),entregador:entregue_por(nome),responsavel:responsavel_id(nome)')
     .eq('categoria', 'entrega').eq('status', 'feita').order('concluida_em', { ascending: false }).limit(300), ['tarefas']).dados || []
   const jobs = useDados(() => supabase.from('jobs').select('id,titulo,inicio,clientes(nome)').neq('status', 'cancelado').neq('tipo', 'pessoal').order('inicio', { ascending: false }).limit(200), ['jobs']).dados || []
   const b = busca.trim().toLowerCase()
