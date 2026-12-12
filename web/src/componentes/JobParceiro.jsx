@@ -41,7 +41,7 @@ export default function JobParceiro({ job, espacos, onFechar }) {
   const usaE1 = f.espaco_id === idE1 || f.salas_extras.includes(idE1)
   const daBanda = (e) => e.de_banda || PADRAO_ENSAIO.includes(e.nome)
   const inclusosE1 = usaE1 && ['ensaio', 'gravacao_audio'].includes(f.tipo) ? equips.filter(daBanda) : []
-  const paraParceiro = equips.filter((e) => e.categoria !== 'Câmeras' && !daBanda(e))
+  const paraParceiro = equips.filter((e) => !['Câmeras', 'Lentes'].includes(e.categoria) && !daBanda(e))
   const fixos = paraParceiro.filter((e) => !e.cobra_locacao), locacao = paraParceiro.filter((e) => e.cobra_locacao)
   const escolhidosLoc = locacao.filter((e) => f.equipamentos.includes(e.id))
   const idInteiro = espacos.find((e) => e.nome?.startsWith('Estúdio inteiro'))?.id

@@ -15,7 +15,7 @@ export default function Equipamentos() {
   const [aberto, setAberto] = useState(null)
   const espacos = useDados(() => supabase.from('espacos').select('id,nome,tipo').eq('tipo', 'sala').order('ordem'), ['espacos']).dados || []
   const itens = (useDados(() => supabase.from('equipamentos').select('*, espacos:casa_espaco_id(nome)').order('categoria').order('nome'), ['equipamentos']).dados || [])
-    .filter((i) => !parceiro || i.categoria !== 'Câmeras')
+    .filter((i) => !parceiro || !['Câmeras', 'Lentes'].includes(i.categoria))
   const lista = itens.filter((i) => (!cat || i.categoria === cat) && (!sit || i.situacao === sit) && [i.nome, i.marca_modelo, i.codigo, i.dono].join(' ').toLowerCase().includes(busca.toLowerCase()))
   const fora = itens.filter((i) => i.situacao === 'fora')
 
@@ -37,7 +37,7 @@ export default function Equipamentos() {
       {fora.length > 0 && <div className="alerta" style={{ background: '#B54708' }}><span className="tag" style={{ color: '#B54708' }}>FORA DO ESTÚDIO</span><b>{fora.map((i) => `${i.nome}${i.fora_destino ? ' → ' + i.fora_destino : ''}`).join(' · ')}</b></div>}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <button className={'btn peq ' + (cat === '' ? '' : 'sec')} onClick={() => setCat('')}>Todas</button>
-        {CATEGORIAS.map((c) => <button key={c} className={'btn peq ' + (cat === c ? '' : 'sec')} onClick={() => setCat(c)}>{c}</button>)}
+        {CATEGORIAS.filter((c) => !parceiro || !['Câmeras', 'Lentes'].includes(c)).map((c) => <button key={c} className={'btn peq ' + (cat === c ? '' : 'sec')} onClick={() => setCat(c)}>{c}</button>)}
       </div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <button className={'btn peq ' + (sit === '' ? '' : 'sec')} onClick={() => setSit('')}>Qualquer situação</button>
@@ -65,7 +65,7 @@ export default function Equipamentos() {
           </table>
         )}
       </div>
-      <div className="sub">Em breve: etiqueta com código de barras em cada item, pra bipar na saída e na volta.</div>
+      {!parceiro && <div className="sub">Em breve: etiqueta com código de barras em cada item, pra bipar na saída e na volta.</div>}
       {aberto && <EquipModal e={aberto} espacos={espacos} onFechar={() => setAberto(null)} />}
     </>
   )
