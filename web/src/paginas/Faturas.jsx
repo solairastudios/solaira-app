@@ -86,7 +86,7 @@ function FaturaParceiro({ p, nomeMes }) {
 
 function TaxaLocacao() {
   const cfg = (useDados(() => supabase.from('configuracoes').select('valor').eq('chave', 'taxa_locacao_parceiro'), ['configuracoes']).dados || [])[0]
-  const atual = cfg?.valor?.valor ?? 150
+  const atual = cfg?.valor?.valor ?? 90
   const [msg, setMsg] = useState('')
   async function mudar() {
     const v = prompt('Nova taxa única de utilização de equipamentos para parceiros (R$ por agendamento):', String(atual).replace('.', ','))

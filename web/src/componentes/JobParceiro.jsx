@@ -22,7 +22,7 @@ export default function JobParceiro({ job, espacos, onFechar }) {
     equipamentos: job?.equipamentos || [], observacoes: job?.observacoes || '', cliente_parceiro: job?.cliente_parceiro || '',
     fundo_infinito: '', fundo_pintado: null, salas_extras: job?.salas_extras || [],
   })
-  const [taxa, setTaxa] = useState(150)
+  const [taxa, setTaxa] = useState(90)
   useEffect(() => { supabase.from('configuracoes').select('valor').eq('chave', 'taxa_locacao_parceiro').maybeSingle().then(({ data }) => { if (data?.valor?.valor != null) setTaxa(Number(data.valor.valor)) }) }, [])
   useEffect(() => { if (job?.id) supabase.from('jobs').select('observacoes,cliente_parceiro,fundo_infinito,fundo_pintado').eq('id', job.id).single().then(({ data }) => data && setF((x) => ({ ...x, observacoes: data.observacoes || '', cliente_parceiro: data.cliente_parceiro || '', fundo_infinito: data.fundo_infinito || '', fundo_pintado: data.fundo_pintado ?? null }))) }, [job?.id])
   const [equips, setEquips] = useState([])
