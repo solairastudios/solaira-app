@@ -14,6 +14,7 @@ import { Conquistas, Metas } from '../componentes/Conquistas'
 import { Concluir, Delegar, NovaDemanda, PedidosParaMim, usePessoas } from '../componentes/Delegar'
 import TarefaModal from '../componentes/TarefaModal'
 import { ConviteAvisos } from '../componentes/Notificacoes'
+import LiberarAcesso from '../componentes/LiberarAcesso'
 import EventoModal from '../componentes/EventoModal'
 import { BotaoCampo } from '../componentes/Campo'
 import { usePolitica, guarda } from './Backups'
@@ -113,6 +114,7 @@ export default function Inicio() {
         </div>
       </div>
 
+      {admin && <LiberarAcesso />}
       {gestao && <Aprovar onJob={setAberto} admin={admin} />}
       <BotaoCampo grande />
       <ConviteAvisos />
