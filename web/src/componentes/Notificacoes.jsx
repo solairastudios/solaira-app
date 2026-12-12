@@ -14,12 +14,14 @@ export const TIPOS_AVISO = {
   cliente: 'Clientes comentando ou aprovando no portal',
   recado: 'Recados da direção',
   portal: 'Materiais para eu aprovar',
+  acesso: 'Pessoa nova pedindo acesso ao app',
 }
 function tiposDoPapel(papel) {
   if (papel === 'parceiro') return ['recado']
   if (papel === 'cliente') return ['portal']
   const base = ['escalado', 'tarefa', 'urgente', 'prazo', 'vespera']
-  return papel === 'admin' || papel === 'financeiro' ? [...base, 'aprovacao', 'orcamento', 'cliente'] : base
+  const gest = [...base, 'aprovacao', 'orcamento', 'cliente']
+  return papel === 'admin' ? [...gest, 'acesso'] : papel === 'financeiro' ? gest : base
 }
 
 const ehIphone = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
