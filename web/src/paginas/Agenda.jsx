@@ -7,6 +7,7 @@ import Mes from '../componentes/Mes'
 import JobModal from '../componentes/JobModal'
 import JobParceiro from '../componentes/JobParceiro'
 import { CompromissoSolaira, RecadosParceiro } from '../componentes/ParceiroExtras'
+import { ConviteAvisos } from '../componentes/Notificacoes'
 import { useSessao } from '../sessao'
 
 export function useBase() {
@@ -58,6 +59,7 @@ export default function Agenda() {
   return (
     <>
       {parceiro && <RecadosParceiro />}
+      {parceiro && <ConviteAvisos />}
       <div className="topo">
         <div><div className="sub">Agendamentos do estúdio</div><h1>{titulo}</h1></div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

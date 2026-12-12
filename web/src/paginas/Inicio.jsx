@@ -13,6 +13,7 @@ import { AlertaOrcamentos } from '../componentes/OrcamentoGestao'
 import { Conquistas, Metas } from '../componentes/Conquistas'
 import { Concluir, Delegar, NovaDemanda, PedidosParaMim, usePessoas } from '../componentes/Delegar'
 import TarefaModal from '../componentes/TarefaModal'
+import { ConviteAvisos } from '../componentes/Notificacoes'
 import EventoModal from '../componentes/EventoModal'
 import { BotaoCampo } from '../componentes/Campo'
 import { usePolitica, guarda } from './Backups'
@@ -114,6 +115,7 @@ export default function Inicio() {
 
       {gestao && <Aprovar onJob={setAberto} admin={admin} />}
       <BotaoCampo grande />
+      <ConviteAvisos />
       <PedidosParaMim />
       <AlertaOrcamentos />
       {a && (
