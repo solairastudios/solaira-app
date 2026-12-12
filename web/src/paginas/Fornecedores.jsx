@@ -33,6 +33,7 @@ export default function Fornecedores() {
   const mesIni = hojeISO().slice(0, 8) + '01'
   const pagoMes = pagamentos.filter((p) => p.status === 'pago' && p.pago_em >= mesIni).reduce((s, p) => s + Number(p.valor), 0)
   const aPagar = pagamentos.filter((p) => p.status === 'a_pagar')
+  const pixes = useDados(() => supabase.from('pix_equipe').select('perfil_id,pix'), ['pix_equipe']).dados || []
   const reembolsar = pagamentos.filter((p) => p.origem === 'Conta pessoal' && p.status === 'pago' && !p.reembolsado_em)
   const saldoVerbas = verbas.filter((v) => !v.encerrada).reduce((s, v) => s + Number(v.valor) - usado(v.id), 0)
   const b = busca.trim().toLowerCase()
@@ -61,10 +62,10 @@ export default function Fornecedores() {
 
       {aba === 'pagamentos' && !!reembolsar.length && <div className="card" style={{ marginBottom: 10, borderColor: '#F79009' }}>
         <b>Devolver para a equipe</b>
-        {Object.entries(reembolsar.reduce((m, p) => { const k = p.pagou?.nome || 'Sem nome'; (m[k] = m[k] || []).push(p); return m }, {})).map(([nome, ps]) => <div key={nome} className="linha" style={{ flexWrap: 'wrap' }}>
-          <span style={{ flex: 1, minWidth: 200 }}><b>{nome}</b> · {brl(ps.reduce((s, p) => s + Number(p.valor), 0))}<div className="sub">{ps.map((p) => `${dia(p.pago_em)} ${p.referente || p.categoria || ''} (${brl(p.valor)})`).join(' · ')}</div></span>
+        {Object.entries(reembolsar.reduce((m, p) => { const k = p.pagou?.nome || 'Sem nome'; (m[k] = m[k] || []).push(p); return m }, {})).map(([nome, ps]) => { const pix = pixes.find((x) => x.perfil_id === ps[0].pago_por)?.pix; return <div key={nome} className="linha" style={{ flexWrap: 'wrap' }}>
+          <span style={{ flex: 1, minWidth: 200 }}><b>{nome}</b> · {brl(ps.reduce((s, p) => s + Number(p.valor), 0))}<div className="sub">{ps.map((p) => `${dia(p.pago_em)} ${p.referente || p.categoria || ''} (${brl(p.valor)})`).join(' · ')}</div>{pix ? <div className="sub">Pix: <b style={{ color: 'var(--ink)' }}>{pix}</b> <button type="button" className="btn sec peq" onClick={() => navigator.clipboard?.writeText(pix)}>copiar</button></div> : <div className="sub">Sem Pix cadastrado</div>}</span>
           <button className="btn peq" onClick={async () => { if (!confirm(`Marcar ${brl(ps.reduce((s, p) => s + Number(p.valor), 0))} como devolvido para ${nome}?`)) return; await supabase.from('fornecedor_pagamentos').update({ reembolsado_em: new Date().toISOString() }).in('id', ps.map((p) => p.id)) }}>✓ Já devolvi</button>
-        </div>)}
+        </div> })}
       </div>}
       {aba === 'pagamentos' && <div className="card" style={{ overflowX: 'auto' }}>
         <input className="delegar" style={{ width: '100%', marginBottom: 10 }} placeholder="Procurar por fornecedor, evento ou serviço…" value={busca} onChange={(e) => setBusca(e.target.value)} />
@@ -265,7 +266,7 @@ function PagamentoModal({ p: inicial, fornecedores, verbas, usado, onFechar, onN
         <label className="campo">{p.status === 'pago' ? 'Pago em' : 'Pagar até'}<input type="date" value={p.pago_em} onChange={m('pago_em')} /></label>
         <label className="campo">Forma<select value={p.forma} onChange={m('forma')}>{FORMAS.map((x) => <option key={x}>{x}</option>)}</select></label>
         <label className="campo">De onde saiu o dinheiro<select value={p.origem} onChange={m('origem')}>{[...new Set([...ORIGENS, p.origem])].map((x) => <option key={x} value={x}>{NOME_ORIGEM[x] || x}</option>)}</select></label>
-        {p.origem === 'Conta pessoal' && <label className="campo">Quem pagou<select value={p.pago_por || ''} onChange={m('pago_por')}><option value="">— escolha —</option>{pessoas.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select></label>}
+        {p.origem === 'Conta pessoal' && <label className="campo">Quem pagou (o Pix dela aparece no reembolso)<select value={p.pago_por || ''} onChange={m('pago_por')}><option value="">— escolha —</option>{pessoas.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select></label>}
         {p.origem === 'Verba recebida (abater)' && <label className="campo">Abater de qual verba
           <select value={p.verba_id || ''} onChange={m('verba_id')}><option value="">— escolha —</option>{abertas.map((v) => <option key={v.id} value={v.id}>{v.descricao || v.pagador} · {dia(v.recebido_em)} · saldo {brl(saldoVerba(v))}</option>)}</select>
           {!abertas.length && <span className="sub">Nenhuma verba aberta. Registre a entrada em "+ Entrada de verba".</span>}
