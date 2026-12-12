@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { useSessao } from '../sessao'
@@ -15,6 +15,7 @@ import { Concluir, Delegar, NovaDemanda, PedidosParaMim, usePessoas } from '../c
 import TarefaModal from '../componentes/TarefaModal'
 import { ConviteAvisos } from '../componentes/Notificacoes'
 import LiberarAcesso from '../componentes/LiberarAcesso'
+import { BotaoDespesa } from '../componentes/Despesa'
 import EventoModal from '../componentes/EventoModal'
 import { BotaoCampo } from '../componentes/Campo'
 import { usePolitica, guarda } from './Backups'
@@ -30,8 +31,8 @@ export function useAlertas() {
   for (const j of comEquip) for (const id of (j.equipamentos || [])) {
     const e = equipsLista.find((x) => x.id === id); if (!e) continue
     const outro = comEquip.find((k) => k.id !== j.id && (k.equipamentos || []).includes(id) && new Date(k.inicio) < new Date(j.fim) && new Date(k.fim) > new Date(j.montagem_inicio || j.inicio) && new Date(k.inicio) <= new Date(j.inicio))
-    if (outro) choquesEquip.push({ tag: 'EQUIPAMENTO', titulo: `${e.nome} não vai estar em "${j.titulo}"`, sub: `Está reservado para "${outro.titulo}" no mesmo horário · ${dataCurta(j.inicio)} ${hora(j.inicio)}` })
-    else if (e.situacao === 'fora' && new Date(j.inicio) - Date.now() < 3 * 86400000) choquesEquip.push({ tag: 'EQUIPAMENTO', titulo: `${e.nome} está fora do estúdio`, sub: `Precisa voltar antes de "${j.titulo}" · ${dataCurta(j.inicio)} ${hora(j.inicio)}${e.fora_destino ? ' · está em ' + e.fora_destino : ''}` })
+    if (outro) choquesEquip.push({ link: '/equipamentos', tag: 'EQUIPAMENTO', titulo: `${e.nome} não vai estar em "${j.titulo}"`, sub: `Está reservado para "${outro.titulo}" no mesmo horário · ${dataCurta(j.inicio)} ${hora(j.inicio)}` })
+    else if (e.situacao === 'fora' && new Date(j.inicio) - Date.now() < 3 * 86400000) choquesEquip.push({ link: '/equipamentos', tag: 'EQUIPAMENTO', titulo: `${e.nome} está fora do estúdio`, sub: `Precisa voltar antes de "${j.titulo}" · ${dataCurta(j.inicio)} ${hora(j.inicio)}${e.fora_destino ? ' · está em ' + e.fora_destino : ''}` })
   }
   const campo = useDados(() => supabase.from('tarefas').select('id,titulo,descricao,criado_em').eq('categoria', 'campo').neq('status', 'feita').order('criado_em', { ascending: false }), ['tarefas']).dados || []
   const guardaLista = useDados(() => supabase.from('materiais').select('id,titulo,guardar_ate,cliente_avisado_em,apagado_em,jobs(titulo)').not('guardar_ate', 'is', null).is('apagado_em', null), ['materiais']).dados || []
@@ -39,13 +40,13 @@ export function useAlertas() {
   const guardaAlertas = guardaLista.map((m) => ({ m, g: guarda(m, polG) })).filter((x) => x.g?.avisar || x.g?.liberar)
     const semLocal = materiais.filter((m) => !m.hd && !m.link_drive && (!m.jobs?.fim || new Date(m.jobs.fim) < new Date(Date.now() - 86400000)))
   const alertas = [
-    ...campo.map((t) => ({ tag: /^Urgente: /.test(t.titulo) ? '🚨 URGENTE · TODOS' : 'EM CAMPO', titulo: t.titulo.replace(/^(Resolver em campo|Urgente): /, ''), sub: `${t.descricao || ''} · ${hora(t.criado_em)}` })),
+    ...campo.map((t) => ({ tarefa: t.id, tag: /^Urgente: /.test(t.titulo) ? '🚨 URGENTE · TODOS' : 'EM CAMPO', titulo: t.titulo.replace(/^(Resolver em campo|Urgente): /, ''), sub: `${t.descricao || ''} · ${hora(t.criado_em)}` })),
     ...choquesEquip,
-    ...cartoes.map((c) => ({ tag: 'NÃO FORMATAR', titulo: `Cartão ${c.numero} com material sem backup${c.conteudo ? ' · ' + c.conteudo : ''}`, sub: 'Bloqueado até o material ir para o HD · informe em Backups e cartões' })),
+    ...cartoes.map((c) => ({ link: '/backups', tag: 'NÃO FORMATAR', titulo: `Cartão ${c.numero} com material sem backup${c.conteudo ? ' · ' + c.conteudo : ''}`, sub: 'Bloqueado até o material ir para o HD · informe em Backups e cartões' })),
     ...guardaAlertas.map(({ m, g }) => ({ tag: g.avisar ? 'AVISAR CLIENTE' : 'PODE LIBERAR', titulo: `${m.titulo}${m.jobs?.titulo && !m.titulo.includes(m.jobs.titulo) ? ' · ' + m.jobs.titulo : ''}`, sub: g.avisar ? `${g.txt.replace(' · avisar o cliente', '')} · avise antes de remover do HD/Drive` : 'Cliente já foi avisado e o prazo acabou · registre a remoção em Backups', link: '/backups' })),
     ...materiais.filter((m) => m.status === 'nao_definido').map((m) => ({ tag: 'NÃO SABEMOS ONDE ESTÁ', titulo: m.titulo, sub: 'Material marcado como perdido de vista · quem souber, responda em Backups e cartões', link: '/backups' })),
     ...semLocal.filter((m) => m.status === 'pendente').map((m) => ({ tag: 'ONDE ESTÁ?', titulo: `Informar onde está: ${m.titulo}`, sub: `Qual HD ou link do Drive?${m.responsavel?.nome ? ' · ' + m.responsavel.nome : ''} · responda em Backups e cartões`, link: '/backups' })),
-    ...atrasadas.map((t) => ({ tag: 'ATRASADO', titulo: t.titulo, sub: `prazo ${dataCurta(t.prazo)} ${hora(t.prazo)}${t.perfis?.nome ? ' · ' + t.perfis.nome : ''}` })),
+    ...atrasadas.map((t) => ({ tarefa: t.id, tag: 'ATRASADO', titulo: t.titulo, sub: `prazo ${dataCurta(t.prazo)} ${hora(t.prazo)}${t.perfis?.nome ? ' · ' + t.perfis.nome : ''}` })),
   ]
   return { alertas, cartoes, atrasadas, materiais }
 }
@@ -72,6 +73,7 @@ export default function Inicio() {
   const pessoas = usePessoas()
   const [demanda, setDemanda] = useState(false)
   const [tarefa, setTarefa] = useState(null)
+  const navegar = useNavigate()
   const [evento, setEvento] = useState(null)
   const semDono = useDados(() => gestao ? supabase.from('tarefas').select('*, jobs!tarefas_job_id_fkey(titulo), bloqueio:depende_de(status)').is('responsavel_id', null).neq('status', 'feita').order('prazo', { nullsFirst: false }).limit(20) : Promise.resolve({ data: [] }), ['tarefas'], [gestao]).dados || []
   const semDonoLivres = semDono.filter((t) => !t.bloqueio || t.bloqueio.status === 'feita')
@@ -96,7 +98,8 @@ export default function Inicio() {
 
   const a = alertas[i % Math.max(1, alertas.length)]
   async function concluir(t) { await supabase.from('tarefas').update({ status: 'feita', concluida_em: new Date().toISOString() }).eq('id', t.id) }
-  const tile = (rot, val, sub, cor) => <div className="card kpi"><span>{rot}</span>{typeof val === 'object' ? val : <b style={{ color: cor }}>{val}</b>}<small>{sub}</small></div>
+  const DESTINO = { 'Cartões em uso': '/backups', 'Equipamentos fora': '/equipamentos', 'Tarefas atrasadas': '/tarefas', 'Orçamentos esperando': '/orcamentos' }
+  const tile = (rot, val, sub, cor) => <div className={'card kpi' + (DESTINO[rot] ? ' kpi-clicavel' : '')} role={DESTINO[rot] ? 'link' : undefined} tabIndex={DESTINO[rot] ? 0 : undefined} onClick={() => DESTINO[rot] && navegar(DESTINO[rot])} onKeyDown={(e) => e.key === 'Enter' && DESTINO[rot] && navegar(DESTINO[rot])}><span>{rot}</span>{typeof val === 'object' ? val : <b style={{ color: cor }}>{val}</b>}<small>{sub}</small></div>
 
   return (
     <>
@@ -110,6 +113,7 @@ export default function Inicio() {
           {onlineLista.map((p) => <span key={p.id} className="av" title={`${p.nome} · online ${ondeOnline(online[p.id])}`} style={{ background: p.cor || '#6B7280', position: 'relative', width: 30, height: 30, fontSize: 11 }}>{iniciais(p.nome)}<i style={{ position: 'absolute', right: -1, bottom: -1, width: 10, height: 10, borderRadius: '50%', background: '#12B76A', border: '2px solid var(--bg)' }} /></span>)}
           {gestao && <Link className="btn sec" to="/telao" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>Modo telão</Link>}
           {gestao && <button className="btn sec" onClick={() => setDemanda(true)}>+ Demanda</button>}
+          <BotaoDespesa />
           <button className="btn" onClick={() => setAberto({})}>+ Agendar</button>
         </div>
       </div>
@@ -121,12 +125,13 @@ export default function Inicio() {
       <PedidosParaMim />
       <AlertaOrcamentos />
       {a && (
-        <div className="alerta">
+        <div className={'alerta' + (a.link || a.tarefa ? ' alerta-clicavel' : '')} role={a.link || a.tarefa ? 'button' : undefined} tabIndex={a.link || a.tarefa ? 0 : undefined}
+          onClick={() => { if (a.tarefa) setTarefa(a.tarefa); else if (a.link) navegar(a.link) }} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.click() }}>
           <span className="tag">{a.tag}</span>
           <div style={{ flex: 1, minWidth: 200 }}><b style={{ fontSize: 15 }}>{a.titulo}</b><div style={{ fontSize: 13, opacity: .92 }}>{a.sub}</div></div>
-          {a.link && <Link to={a.link} className="btn peq" style={{ background: 'rgba(255,255,255,.18)', color: '#fff' }}>Responder</Link>}
+          {(a.link || a.tarefa) && <span className="btn peq" style={{ background: 'rgba(255,255,255,.18)', color: '#fff' }}>{a.tarefa ? 'Abrir →' : 'Resolver →'}</span>}
           {alertas.length > 1 && (
-            <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 4 }} onClick={(e) => e.stopPropagation()}>
               <button className="btn peq" style={{ background: '#fff', color: '#B42318', minWidth: 40 }} onClick={() => setI((i - 1 + alertas.length) % alertas.length)} aria-label="Alerta anterior">‹</button>
               <span style={{ fontSize: 13, fontWeight: 700, minWidth: 54, textAlign: 'center' }}>{(i % alertas.length) + 1} de {alertas.length}</span>
               <button className="btn peq" style={{ background: '#fff', color: '#B42318', minWidth: 40 }} onClick={() => setI((i + 1) % alertas.length)} aria-label="Próximo alerta">›</button>

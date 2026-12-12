@@ -70,7 +70,8 @@ export default function TarefaModal({ id: idInicial, onFechar }) {
   if (!t) return null
 
   const feita = t.status === 'feita'
-  const travada = t.bloqueio && t.bloqueio.status !== 'feita'
+  const futura = ['backup', 'edicao', 'entrega'].includes(t.categoria) && t.jobs?.fim && new Date(t.jobs.fim) > new Date()
+  const travada = futura || (t.bloqueio && t.bloqueio.status !== 'feita')
   const atrasada = !feita && t.prazo && new Date(t.prazo) < new Date()
 
   async function enviar() {
@@ -289,7 +290,7 @@ export default function TarefaModal({ id: idInicial, onFechar }) {
             {(faltaObs || faltaEntrega) && !enviando && <div className="sub" style={{ textAlign: 'right', color: 'var(--amber-ink)' }}>Para concluir: {faltaObs ? 'escreva o que foi feito' : ''}{faltaObs && faltaEntrega ? ' e ' : ''}{faltaEntrega ? 'diga quem vai entregar' : ''}.</div>}
           </div>
         ) : (
-          <button className="btn" disabled={travada} onClick={() => setConcluindo(true)} style={{ background: travada ? undefined : '#F4F2EE', color: travada ? undefined : '#0B0C0E', minHeight: 50, fontSize: 16 }}>{travada ? 'Libera quando a etapa anterior for feita' : '▶ Fazer esta tarefa'}</button>
+          <button className="btn" disabled={travada} onClick={() => setConcluindo(true)} style={{ background: travada ? undefined : '#F4F2EE', color: travada ? undefined : '#0B0C0E', minHeight: 50, fontSize: 16 }}>{futura ? `Libera quando a gravação terminar (${new Date(t.jobs.fim).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })})` : travada ? 'Libera quando a etapa anterior for feita' : '▶ Fazer esta tarefa'}</button>
         )}
       </div>
     </div>

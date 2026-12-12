@@ -13,24 +13,37 @@ export default function PosProducao() {
   const ordenar = (campo) => { const o = { campo, asc: ordem.campo === campo ? !ordem.asc : true }; setOrdem(o); try { localStorage.setItem('pos-ordem', JSON.stringify(o)) } catch {} }
   const chave = { nome: (g) => g.job.titulo.toLocaleLowerCase('pt-BR'), data: criadaEm, entrega: proxEntrega, status: estagio }[ordem.campo]
   const abertos = grupos.filter((g) => g.aberta).sort((a, b) => { const x = chave(a), y = chave(b); const c = typeof x === 'string' ? x.localeCompare(y, 'pt-BR') : x - y; return (ordem.asc ? c : -c) || proxEntrega(a) - proxEntrega(b) })
+  const agora = new Date()
+  const feitos = abertos.filter((g) => !g.job.fim || new Date(g.job.fim) <= agora)
+  const futuros = abertos.filter((g) => g.job.fim && new Date(g.job.fim) > agora).sort((a, b) => new Date(a.job.inicio) - new Date(b.job.inicio))
+  const libera = (g) => new Date(g.job.fim).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
   return (
     <>
       <div className="topo">
         <div><div className="sub">Captação → backup → edição → entrega ao cliente</div><h1>Pós-produção</h1></div>
       </div>
       <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
-        <button className={'btn peq ' + (aba === 'andamento' ? '' : 'sec')} onClick={() => setAba('andamento')}>Em andamento <span style={{ opacity: .6 }}>{abertos.length}</span></button>
+        <button className={'btn peq ' + (aba === 'andamento' ? '' : 'sec')} onClick={() => setAba('andamento')}>Em andamento <span style={{ opacity: .6 }}>{feitos.length}</span></button>
         <button className={'btn peq ' + (aba === 'entregas' ? '' : 'sec')} onClick={() => setAba('entregas')}>Entregas feitas</button>
       </div>
       {aba === 'andamento' && <>
-        {!abertos.length && <div className="card vazio">Nenhum evento em pós-produção.</div>}
-        {!!abertos.length && <div className="pos-ordem">
+        {!feitos.length && <div className="card vazio">Nenhum evento em pós-produção agora.{futuros.length ? ' As próximas aparecem abaixo, em Futuras.' : ''}</div>}
+        {!!feitos.length && <div className="pos-ordem">
           <span className="sub">Ordenar por</span>
           {[['nome', 'Nome'], ['data', 'Data'], ['entrega', 'Entrega'], ['status', 'Status']].map(([k, n]) => <button key={k} className={'btn peq ' + (ordem.campo === k ? '' : 'sec')} onClick={() => ordenar(k)} title={{ nome: 'Ordem alfabética', data: 'Ordem em que foi criada', entrega: 'Entrega mais próxima', status: 'Captação → backup → edição → entrega' }[k]}>{n}{ordem.campo === k ? (ordem.asc ? ' ↑' : ' ↓') : ''}</button>)}
           <span style={{ flex: 1 }} />
           <button className="btn sec peq" onClick={() => setTodas(!todas)}>{todas ? 'Minimizar todas' : 'Abrir todas'}</button>
         </div>}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{abertos.map((g) => <PosCard key={g.job.id} g={g} recolhivel expandido={todas} />)}</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{feitos.map((g) => <PosCard key={g.job.id} g={g} recolhivel expandido={todas} />)}</div>
+        {!!futuros.length && <div className="pos-futuras">
+          <div className="pos-futuras-cab"><b>🗓 Futuras · em breve</b><span className="sub">A gravação ainda não aconteceu. As etapas ficam visíveis, mas só liberam quando o evento terminar.</span></div>
+          {futuros.map((g) => (
+            <div key={g.job.id} className="pos-futura">
+              <span className="pos-libera">🔒 Libera {libera(g)}</span>
+              <div inert aria-disabled="true"><PosCard g={g} recolhivel expandido /></div>
+            </div>
+          ))}
+        </div>}
         <div className="sub" style={{ marginTop: 14 }}>Toque numa pós-produção para abrir e ver todas as etapas. Toque de novo no mesmo campo de ordenação para inverter a ordem. Na entrega, informe como foi enviada (WhatsApp, e-mail, Drive) e o link.</div>
       </>}
       {aba === 'entregas' && <Entregas />}

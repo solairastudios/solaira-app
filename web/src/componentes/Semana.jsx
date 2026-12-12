@@ -13,6 +13,7 @@ export default function Semana({ inicio, jobs = [], tarefas = [], espacos = [], 
   const hoje = new Date()
   const corDe = (id) => espacos.find((e) => e.id === id)?.cor || '#D9488A'
   const nomeDe = (id) => espacos.find((e) => e.id === id)?.nome || ''
+  const naSala = (j) => espacos.find((e) => e.id === j.espaco_id)?.tipo === 'sala'
   const altura = (H1 - H0) * PX
   const pos = (d) => Math.max(0, Math.min(altura, ((d.getHours() + d.getMinutes() / 60) - H0) * PX))
 
@@ -50,7 +51,7 @@ export default function Semana({ inicio, jobs = [], tarefas = [], espacos = [], 
                 const pes = j.meu === false || j.tipo === 'pessoal' || espacos.find((e) => e.id === j.espaco_id)?.tipo === 'pessoal'
                 const mont = j.montagem_inicio && mesmoDia(new Date(j.montagem_inicio), d) ? new Date(j.montagem_inicio) : null
                 return (<Fragment key={j.id}>
-                  {mont && mont < ini && !pes && <div key={j.id + 'm'} className="ev" style={{ top: pos(mont), height: Math.max(20, top - pos(mont) - 2), background: tingir(cor, .06), borderColor: tingir(cor, .55), borderStyle: 'dashed', color: 'var(--muted2)' }}><b>Montagem · {hora(mont)}</b></div>}
+                  {mont && mont < ini && !pes && <div key={j.id + 'm'} className="ev ev-bloq" onClick={() => onJob?.(j)} title={naSala(j) ? `Sala bloqueada desde ${hora(mont)} para montagem · ${j.titulo}` : `Montagem a partir de ${hora(mont)} · ${j.titulo}`} style={{ top: pos(mont), height: Math.max(20, top - pos(mont) - 2), background: `repeating-linear-gradient(135deg, ${tingir(cor, .22)} 0 7px, ${tingir(cor, .08)} 7px 14px)`, borderColor: tingir(cor, .7), borderStyle: 'dashed', color: 'var(--ink)', cursor: 'pointer' }}><b style={{ whiteSpace: 'normal' }}>{naSala(j) ? '🔒 ' : ''}Montagem {hora(mont)}{naSala(j) ? ' · sala bloqueada' : ''}</b></div>}
                   <div key={j.id} className="ev" onClick={(e) => { e.stopPropagation(); onJob?.(j) }}
                     style={pes ? { top, height: Math.max(22, bot - top - 2), background: 'transparent', borderColor: 'var(--line)', borderStyle: 'dotted', color: 'var(--muted)', fontSize: 11 } : { top, height: Math.max(22, bot - top - 2), background: tingir(cor, .14), borderColor: tingir(cor, .55), color: 'var(--ink)' }}>
                     {pes ? <span style={{ display: 'block' }}>{j.titulo}</span> : <b>{j.titulo}</b>}

@@ -1,6 +1,8 @@
 import { addDias, DIAS, hora, mesmoDia } from '../util'
 
 // Calendário do mês inteiro: 6 semanas começando na segunda
+const montou = (j) => j.montagem_inicio && new Date(j.montagem_inicio) < new Date(j.inicio)
+
 export default function Mes({ inicio, mes, jobs = [], espacos = [], onJob, onNovo, onDia, limite }) {
   const fimLimite = limite ? new Date(limite + 'T23:59:59') : null
   const dias = Array.from({ length: 42 }, (_, i) => addDias(inicio, i))
@@ -23,8 +25,8 @@ export default function Mes({ inicio, mes, jobs = [], espacos = [], onJob, onNov
               {doDia.slice(0, 3).map((j) => {
                 if (j.especial) return <button type="button" key={j.id} className={'mes-marco ' + j.especial} onClick={() => onJob?.(j)}>{j.especial === 'fim' ? <>🏁<span className="mm-longo"> Fim da parceria · retire seus equipamentos</span><span className="mm-curto"> Fim</span></> : <>📌<span className="mm-longo"> Último dia para agendar</span><span className="mm-curto"> Último</span></>}</button>
                 const pes = j.meu === false || j.tipo === 'pessoal' || espacos.find((e) => e.id === j.espaco_id)?.tipo === 'pessoal'
-                return <button type="button" key={j.id} className={'mes-ev' + (pes ? ' pes' : '')} style={pes ? undefined : { '--c': corDe(j.espaco_id), borderLeftColor: corDe(j.espaco_id) }} onClick={() => onJob?.(j)} title={`${hora(j.inicio)} · ${j.titulo}`}>
-                  <span className="mes-h">{hora(j.inicio)}</span> {j.de_parceiro && !pes ? '🤝 ' : ''}{j.titulo}
+                return <button type="button" key={j.id} className={'mes-ev' + (pes ? ' pes' : '')} style={pes ? undefined : { '--c': corDe(j.espaco_id), borderLeftColor: corDe(j.espaco_id) }} onClick={() => onJob?.(j)} title={montou(j) ? `Sala bloqueada desde ${hora(j.montagem_inicio)} (montagem) · evento ${hora(j.inicio)}–${hora(j.fim)} · ${j.titulo}` : `${hora(j.inicio)} · ${j.titulo}`}>
+                  <span className="mes-h">{montou(j) && !pes ? <>{espacos.find((e) => e.id === j.espaco_id)?.tipo === 'sala' ? '🔒' : ''}{hora(j.montagem_inicio)}–{hora(j.fim)}</> : hora(j.inicio)}</span> {j.de_parceiro && !pes ? '🤝 ' : ''}{j.titulo}
                 </button>
               })}
               {doDia.length > 3 && <button type="button" className="mes-mais" onClick={() => onDia?.(d)}>+{doDia.length - 3} mais</button>}

@@ -24,6 +24,7 @@ import { BotaoCampo } from './componentes/Campo'
 import Online from './componentes/Online'
 import BotaoTema from './componentes/Tema'
 import { AvisosAoVivo, BotaoAvisos } from './componentes/Notificacoes'
+import { BotaoDespesa } from './componentes/Despesa'
 import Equipamentos from './paginas/Equipamentos'
 import PosProducao from './paginas/PosProducao'
 import ClientePagina from './paginas/ClientePagina'
@@ -51,6 +52,7 @@ function Layout({ children }) {
         <div className="tema-movel"><BotaoAvisos /><BotaoTema /></div>
         <div className="atalhos"><Busca />{!parceiro && <BotaoCampo lateral />}</div>
         <div className="atalhos atalhos-2"><BotaoAvisos /><BotaoTema /></div>
+        {gestao && <div className="atalhos atalhos-2"><BotaoDespesa lateral /></div>}
         {parceiro ? <>
           <NavLink className="nav" to="/agendamentos">Agendamentos</NavLink>
           <NavLink className="nav" to="/equipamentos">Equipamentos</NavLink>
@@ -69,7 +71,7 @@ function Layout({ children }) {
           <NavLink className="nav" to="/clientes">Clientes</NavLink>
           <NavLink className="nav" to="/orcamentos">Orçamentos</NavLink>
           <NavLink className="nav" to="/financeiro">Financeiro</NavLink>
-          <NavLink className="nav" to="/fornecedores">Fornecedores</NavLink>
+          <NavLink className="nav" to="/fornecedores">Fornecedores e despesas</NavLink>
           <NavLink className="nav" to="/uso">Uso do estúdio</NavLink>
           <NavLink className="nav" to="/faturas">Faturas de parceiros</NavLink>
           <NavLink className="nav" to="/historico">Histórico</NavLink>
