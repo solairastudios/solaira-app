@@ -27,7 +27,7 @@ export default function PosProducao() {
         <button className={'btn peq ' + (aba === 'entregas' ? '' : 'sec')} onClick={() => setAba('entregas')}>Entregas feitas</button>
       </div>
       {aba === 'andamento' && <>
-        {!feitos.length && <div className="card vazio">Nenhum evento em pós-produção agora.{futuros.length ? ' As próximas aparecem abaixo, em Produções futuras.' : ''}</div>}
+        {!feitos.length && <div className="card vazio">Nenhum evento em pós-produção agora.{futuros.length ? ' As próximas aparecem abaixo, em Futuras.' : ''}</div>}
         {!!feitos.length && <div className="pos-ordem">
           <span className="sub">Ordenar por</span>
           {[['nome', 'Nome'], ['data', 'Data'], ['entrega', 'Entrega'], ['status', 'Status']].map(([k, n]) => <button key={k} className={'btn peq ' + (ordem.campo === k ? '' : 'sec')} onClick={() => ordenar(k)} title={{ nome: 'Ordem alfabética', data: 'Ordem em que foi criada', entrega: 'Entrega mais próxima', status: 'Captação → backup → edição → entrega' }[k]}>{n}{ordem.campo === k ? (ordem.asc ? ' ↑' : ' ↓') : ''}</button>)}
@@ -36,7 +36,7 @@ export default function PosProducao() {
         </div>}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{feitos.map((g) => <PosCard key={g.job.id} g={g} recolhivel expandido={todas} />)}</div>
         {!!futuros.length && <div className="pos-futuras">
-          <div className="pos-futuras-cab"><b>🗓 Produções futuras</b><span className="sub">A gravação ainda não aconteceu. As etapas ficam visíveis, mas só liberam quando o evento terminar.</span></div>
+          <div className="pos-futuras-cab"><b>🗓 Futuras · em breve</b><span className="sub">A gravação ainda não aconteceu. As etapas ficam visíveis, mas só liberam quando o evento terminar.</span></div>
           {futuros.map((g) => (
             <div key={g.job.id} className="pos-futura">
               <span className="pos-libera">🔒 Libera {libera(g)}</span>
