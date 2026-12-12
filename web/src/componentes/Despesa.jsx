@@ -32,7 +32,7 @@ export default function DespesaModal({ inicial = {}, onFechar }) {
   const pixes = useDados(() => supabase.from('pix_equipe').select('perfil_id,pix'), ['pix_equipe']).dados || []
   const pessoas = useDados(() => supabase.from('perfis').select('id,nome').eq('ativo', true).in('papel', ['admin', 'financeiro', 'equipe']).order('nome'), ['perfis']).dados || []
   const agoraJob = jobs.find((j) => new Date(j.montagem_inicio || j.inicio) <= new Date(agora.getTime() + 6 * 3600000) && new Date(j.fim) >= new Date(agora.getTime() - 6 * 3600000))
-  const [d, setD] = useState({ valor: '', referente: '', categoria: '', quando: paraInput(agora), saiu: 'Conta da Solaira', pago_por: perfil?.id || '', forma: 'Pix', job_id: inicial.job_id ?? null, fornecedor_id: '', ...inicial })
+  const [d, setD] = useState({ valor: '', referente: '', categoria: '', quando: paraInput(agora), status: 'pago', saiu: 'Conta da Solaira', pago_por: perfil?.id || '', forma: 'Pix', job_id: inicial.job_id ?? null, fornecedor_id: '', ...inicial })
   const jobId = d.job_id === null && agoraJob ? agoraJob.id : d.job_id
   const [arq, setArq] = useState(null)
   const [erro, setErro] = useState('')
@@ -61,7 +61,7 @@ export default function DespesaModal({ inicial = {}, onFechar }) {
     const r = await supabase.from('fornecedor_pagamentos').insert({
       fornecedor_id: d.fornecedor_id || null, valor, categoria: d.categoria, referente: d.referente.trim(), quando: quando.toISOString(),
       pago_em: d.quando.slice(0, 10), forma: d.forma, origem: verba ? 'Verba recebida (abater)' : d.saiu, verba_id: verba,
-      job_id: jobId || null, status: 'pago', comprovante, criado_por: perfil?.id, pago_por: d.saiu === 'Conta pessoal' ? d.pago_por : null,
+      job_id: jobId || null, status: d.status, comprovante, criado_por: perfil?.id, pago_por: d.saiu === 'Conta pessoal' ? d.pago_por : null,
     })
     setSalvando(false)
     if (r.error) return setErro(r.error.message)
@@ -73,7 +73,10 @@ export default function DespesaModal({ inicial = {}, onFechar }) {
       <h2>Nova despesa</h2>
       <div className="form">
         <label className="campo">Valor (R$)<input autoFocus inputMode="decimal" placeholder="0,00" value={d.valor} onChange={(e) => setD({ ...d, valor: e.target.value })} style={{ fontSize: 22, fontWeight: 700 }} /></label>
-        <label className="campo">Quando<input type="datetime-local" value={d.quando} onChange={(e) => setD({ ...d, quando: e.target.value })} /></label>
+        <label className="campo">{d.status === 'pago' ? 'Quando' : 'Pagar até'}<input type="datetime-local" value={d.quando} onChange={(e) => setD({ ...d, quando: e.target.value })} /></label>
+        <div className="campo" style={{ gridColumn: '1 / -1' }}>Situação
+          <div style={{ display: 'flex', gap: 6 }}>{[['pago', '✓ Já pago'], ['a_pagar', '⏳ A pagar']].map(([k, n]) => <button type="button" key={k} className={'btn peq ' + (d.status === k ? '' : 'sec')} onClick={() => setD({ ...d, status: k })}>{n}</button>)}</div>
+        </div>
         <label className="campo" style={{ gridColumn: '1 / -1' }}>O que foi<input value={d.referente} onChange={(e) => setD({ ...d, referente: e.target.value })} placeholder="Ex.: interruptor para a luz do estúdio · almoço da equipe · 50 de gasolina" /></label>
         <div className="campo" style={{ gridColumn: '1 / -1' }}>Tipo
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{CATEGORIAS_DESPESA.map((c) => <button type="button" key={c} className={'btn peq ' + (d.categoria === c ? '' : 'sec')} onClick={() => setD({ ...d, categoria: c })}>{c}</button>)}</div>
