@@ -15,6 +15,7 @@ import { Concluir, Delegar, NovaDemanda, PedidosParaMim, usePessoas } from '../c
 import TarefaModal from '../componentes/TarefaModal'
 import { ConviteAvisos } from '../componentes/Notificacoes'
 import LiberarAcesso from '../componentes/LiberarAcesso'
+import { BotaoDespesa } from '../componentes/Despesa'
 import EventoModal from '../componentes/EventoModal'
 import { BotaoCampo } from '../componentes/Campo'
 import { usePolitica, guarda } from './Backups'
@@ -110,6 +111,7 @@ export default function Inicio() {
           {onlineLista.map((p) => <span key={p.id} className="av" title={`${p.nome} · online ${ondeOnline(online[p.id])}`} style={{ background: p.cor || '#6B7280', position: 'relative', width: 30, height: 30, fontSize: 11 }}>{iniciais(p.nome)}<i style={{ position: 'absolute', right: -1, bottom: -1, width: 10, height: 10, borderRadius: '50%', background: '#12B76A', border: '2px solid var(--bg)' }} /></span>)}
           {gestao && <Link className="btn sec" to="/telao" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>Modo telão</Link>}
           {gestao && <button className="btn sec" onClick={() => setDemanda(true)}>+ Demanda</button>}
+          <BotaoDespesa />
           <button className="btn" onClick={() => setAberto({})}>+ Agendar</button>
         </div>
       </div>

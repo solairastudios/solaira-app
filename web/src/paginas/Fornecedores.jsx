@@ -3,6 +3,7 @@ import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { useSessao } from '../sessao'
 import { dataCurta } from '../util'
+import { BotaoDespesa } from '../componentes/Despesa'
 
 export const brl = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 export const FUNCOES = ['Brigadista', 'Eletricista', 'Carregador', 'Consultoria de áudio']
@@ -14,7 +15,7 @@ const zap = (n) => 'https://wa.me/' + (n || '').replace(/\D/g, '').replace(/^(?!
 
 function usarDados() {
   const fornecedores = useDados(() => supabase.from('fornecedores').select('*').order('nome'), ['fornecedores']).dados || []
-  const verbas = useDados(() => supabase.from('verbas').select('*').order('recebido_em', { ascending: false }), ['verbas']).dados || []
+  const verbas = useDados(() => supabase.from('verbas').select('*, job:job_id(titulo,inicio)').order('recebido_em', { ascending: false }), ['verbas']).dados || []
   const pagamentos = useDados(() => supabase.from('fornecedor_pagamentos').select('*, fornecedor:fornecedor_id(nome,pix,whatsapp), job:job_id(titulo,inicio)').order('pago_em', { ascending: false }).order('criado_em', { ascending: false }).limit(500), ['fornecedor_pagamentos']).dados || []
   const usado = (vid) => pagamentos.filter((p) => p.verba_id === vid).reduce((s, p) => s + Number(p.valor), 0)
   return { fornecedores, verbas, pagamentos, usado }
@@ -33,36 +34,37 @@ export default function Fornecedores() {
   const aPagar = pagamentos.filter((p) => p.status === 'a_pagar')
   const saldoVerbas = verbas.filter((v) => !v.encerrada).reduce((s, v) => s + Number(v.valor) - usado(v.id), 0)
   const b = busca.trim().toLowerCase()
-  const lista = pagamentos.filter((p) => !b || [p.fornecedor?.nome, p.referente, p.job?.titulo, p.funcao].join(' ').toLowerCase().includes(b))
+  const lista = pagamentos.filter((p) => !b || [p.fornecedor?.nome, p.categoria, p.referente, p.job?.titulo, p.funcao].join(' ').toLowerCase().includes(b))
 
   return (
     <>
       <div className="topo">
-        <div><div className="sub">Só gestão vê esta página</div><h1>Fornecedores</h1></div>
+        <div><div className="sub">Só gestão vê esta página</div><h1>Fornecedores e despesas</h1></div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button className="btn sec" onClick={() => setForn({ funcoes: [] })}>+ Fornecedor</button>
-          <button className="btn sec" onClick={() => setVerba({})}>+ Entrada de verba</button>
+          <button className="btn sec" onClick={() => setVerba({})}>+ Dinheiro recebido</button>
+          <BotaoDespesa />
           <button className="btn" onClick={() => setPag({})}>+ Pagamento</button>
         </div>
       </div>
       <div className="kpis">
         <div className="card kpi"><span>Pago este mês</span><b>{brl(pagoMes)}</b></div>
         <div className="card kpi"><span>Ainda a pagar</span><b style={{ color: aPagar.length ? '#B54708' : undefined }}>{brl(aPagar.reduce((s, p) => s + Number(p.valor), 0))}</b><span className="sub">{aPagar.length} pagamento(s)</span></div>
-        <div className="card kpi"><span>Saldo das verbas abertas</span><b style={{ color: saldoVerbas < 0 ? '#D92D20' : '#0E7A5F' }}>{brl(saldoVerbas)}</b></div>
+        <div className="card kpi"><span>Saldo do dinheiro recebido</span><b style={{ color: saldoVerbas < 0 ? '#D92D20' : '#0E7A5F' }}>{brl(saldoVerbas)}</b></div>
         <div className="card kpi"><span>Fornecedores</span><b>{fornecedores.filter((f) => f.ativo).length}</b></div>
       </div>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '4px 0 12px' }}>
-        {[['pagamentos', 'Pagamentos'], ['fornecedores', 'Cadastro'], ['verbas', 'Verbas recebidas'], ['relatorio', 'Relatório']].map(([k, n]) => <button key={k} className={'btn peq ' + (aba === k ? '' : 'sec')} onClick={() => setAba(k)}>{n}</button>)}
+        {[['pagamentos', 'Pagamentos e despesas'], ['evento', 'Resultado por evento'], ['verbas', 'Dinheiro recebido'], ['fornecedores', 'Cadastro'], ['relatorio', 'Relatório']].map(([k, n]) => <button key={k} className={'btn peq ' + (aba === k ? '' : 'sec')} onClick={() => setAba(k)}>{n}</button>)}
       </div>
 
       {aba === 'pagamentos' && <div className="card" style={{ overflowX: 'auto' }}>
         <input className="delegar" style={{ width: '100%', marginBottom: 10 }} placeholder="Procurar por fornecedor, evento ou serviço…" value={busca} onChange={(e) => setBusca(e.target.value)} />
         {!lista.length && <div className="vazio">Nenhum pagamento registrado ainda. Toque em "+ Pagamento".</div>}
         {!!lista.length && <table className="tabela">
-          <thead><tr><th>Data</th><th>Fornecedor</th><th>Referente a</th><th>Como / de onde</th><th style={{ textAlign: 'right' }}>Valor</th><th></th></tr></thead>
+          <thead><tr><th>Data</th><th>Para quem / tipo</th><th>Referente a</th><th>Como / de onde</th><th style={{ textAlign: 'right' }}>Valor</th><th></th></tr></thead>
           <tbody>{lista.map((p) => <tr key={p.id}>
-            <td>{dia(p.pago_em)}</td>
-            <td><b>{p.fornecedor?.nome}</b>{p.funcao && <div className="sub">{p.funcao}</div>}</td>
+            <td>{dia(p.pago_em)}{p.quando && <div className="sub">{new Date(p.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</div>}</td>
+            <td>{p.fornecedor ? <b>{p.fornecedor.nome}</b> : <span className="pill p-gry">💸 {p.categoria || 'Despesa'}</span>}{p.fornecedor && (p.funcao || p.categoria) && <div className="sub">{p.funcao || p.categoria}</div>}</td>
             <td>{p.referente || '—'}{p.job && <div className="sub">📅 {p.job.titulo}</div>}</td>
             <td><span className="sub">{p.forma} · {p.verba_id ? 'abatido de: ' + (verbas.find((v) => v.id === p.verba_id)?.descricao || verbas.find((v) => v.id === p.verba_id)?.pagador || 'verba') : p.origem}</span></td>
             <td style={{ textAlign: 'right', fontWeight: 700 }}>{brl(p.valor)}{p.status === 'a_pagar' && <div><span className="pill p-amb">a pagar</span></div>}</td>
@@ -97,11 +99,11 @@ export default function Fornecedores() {
           const dela = pagamentos.filter((p) => p.verba_id === v.id)
           return <div key={v.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8, opacity: v.encerrada ? 0.6 : 1 }}>
             <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-              <div style={{ flex: 1 }}><b style={{ fontSize: 16 }}>{v.descricao || v.pagador}</b><div className="sub">{v.pagador} · entrou em {dia(v.recebido_em)}{v.encerrada ? ' · encerrada' : ''}</div></div>
+              <div style={{ flex: 1 }}><b style={{ fontSize: 16 }}>{v.descricao || v.pagador}</b><div className="sub">{v.pagador} · entrou em {dia(v.recebido_em)}{v.job ? ` · 📅 ${v.job.titulo}` : ''}{v.encerrada ? ' · encerrada' : ''}</div></div>
               <div style={{ textAlign: 'right' }}><div className="sub">entrou {brl(v.valor)} · usado {brl(u)}</div><b style={{ fontSize: 18, color: saldo < 0 ? '#D92D20' : saldo === 0 ? undefined : '#0E7A5F' }}>{saldo < 0 ? 'Faltam ' + brl(-saldo) : saldo === 0 ? 'Zerada ✓' : 'Sobra ' + brl(saldo)}</b></div>
             </div>
             <div style={{ height: 6, borderRadius: 4, background: 'var(--soft)' }}><div style={{ width: pct + '%', height: '100%', borderRadius: 4, background: saldo < 0 ? '#D92D20' : '#12B76A' }} /></div>
-            {dela.map((p) => <div key={p.id} className="sub" style={{ display: 'flex', gap: 8 }}><span style={{ flex: 1 }}>{dia(p.pago_em)} · {p.fornecedor?.nome}{p.funcao ? ` (${p.funcao})` : ''} · {p.referente || p.job?.titulo || ''}</span><b style={{ color: 'var(--ink)' }}>{brl(p.valor)}</b></div>)}
+            {dela.map((p) => <div key={p.id} className="sub" style={{ display: 'flex', gap: 8 }}><span style={{ flex: 1 }}>{dia(p.pago_em)} · {p.fornecedor?.nome || p.categoria || 'Despesa'}{p.funcao ? ` (${p.funcao})` : ''} · {p.referente || p.job?.titulo || ''}</span><b style={{ color: 'var(--ink)' }}>{brl(p.valor)}</b></div>)}
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               <button className="btn peq" onClick={() => setPag({ verba_id: v.id, origem: 'Verba recebida (abater)' })}>+ Pagamento desta verba</button>
               <button className="btn sec peq" onClick={() => setVerba(v)}>Editar</button>
@@ -112,6 +114,7 @@ export default function Fornecedores() {
         })}
       </div>}
 
+      {aba === 'evento' && <PorEvento {...d} />}
       {aba === 'relatorio' && <Relatorio {...d} />}
 
       {pag && <PagamentoModal p={pag} {...d} onFechar={() => setPag(null)} onNovoFornecedor={() => setForn({ funcoes: [] })} />}
@@ -161,27 +164,30 @@ function FornecedorModal({ f: inicial, onFechar }) {
 }
 
 function VerbaModal({ v: inicial, onFechar }) {
-  const [v, setV] = useState({ pagador: 'Teatro Maestro Franklin', recebido_em: hojeISO(), ...inicial })
+  const [v, setV] = useState({ pagador: '', recebido_em: hojeISO(), ...inicial })
+  const desde = new Date(Date.now() - 120 * 86400000).toISOString(), ate = new Date(Date.now() + 60 * 86400000).toISOString()
+  const jobs = useDados(() => supabase.from('jobs').select('id,titulo,inicio').neq('status', 'cancelado').neq('tipo', 'pessoal').gte('inicio', desde).lte('inicio', ate).order('inicio', { ascending: false }), ['jobs']).dados || []
   const [erro, setErro] = useState('')
   const m = (k) => (e) => setV({ ...v, [k]: e.target.value })
   async function salvar(e) {
     e.preventDefault()
     const valor = Number(String(v.valor).replace(/\./g, '').replace(',', '.'))
     if (!v.pagador?.trim() || !valor) return setErro('Preencha quem pagou e o valor.')
-    const dados = { pagador: v.pagador.trim(), valor, recebido_em: v.recebido_em, descricao: v.descricao || null }
+    const dados = { pagador: v.pagador.trim(), valor, recebido_em: v.recebido_em, descricao: v.descricao || null, job_id: v.job_id || null }
     const { error } = v.id ? await supabase.from('verbas').update(dados).eq('id', v.id) : await supabase.from('verbas').insert(dados)
     if (error) return setErro(error.message)
     onFechar()
   }
   return <div className="modal-fundo" onClick={onFechar}>
     <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={salvar}>
-      <h2>{v.id ? 'Editar verba' : 'Entrada de verba'}</h2>
-      <div className="sub" style={{ marginBottom: 10 }}>Dinheiro que entrou para pagar serviços (ex.: pagamento do teatro). Depois, cada pagamento a fornecedor pode ser abatido desta verba.</div>
+      <h2>{v.id ? 'Editar dinheiro recebido' : 'Dinheiro recebido'}</h2>
+      <div className="sub" style={{ marginBottom: 10 }}>Quem pagou, quando e quanto (ex.: o Teatro Maestro Franklin pagou R$ 8.000). Depois, cada pagamento ou despesa pode ser abatido deste valor, e sai um relatório para quem pagou.</div>
       <div className="form">
-        <label className="campo">Quem pagou<input value={v.pagador || ''} onChange={m('pagador')} /></label>
+        <label className="campo">Quem pagou<input autoFocus value={v.pagador || ''} onChange={m('pagador')} placeholder="Ex.: Teatro Maestro Franklin" /></label>
         <label className="campo">Valor (R$)<input inputMode="decimal" value={v.valor ?? ''} onChange={m('valor')} placeholder="0,00" /></label>
         <label className="campo">Entrou em<input type="date" value={v.recebido_em || ''} onChange={m('recebido_em')} /></label>
       </div>
+      <label className="campo" style={{ marginTop: 12 }}>Evento (opcional)<select value={v.job_id || ''} onChange={m('job_id')}><option value="">— nenhum / vários eventos —</option>{jobs.map((j) => <option key={j.id} value={j.id}>{dia(j.inicio.slice(0, 10))} · {j.titulo}</option>)}</select></label>
       <label className="campo" style={{ marginTop: 12 }}>Para que é este dinheiro<input value={v.descricao || ''} onChange={m('descricao')} placeholder="Ex.: Repasse dezembro · eventos Sesc e espetáculos" /></label>
       {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 10 }}>{erro}</div>}
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 14 }}><button type="button" className="btn sec" onClick={onFechar}>Cancelar</button><button className="btn">Salvar</button></div>
@@ -204,7 +210,7 @@ function PagamentoModal({ p: inicial, fornecedores, verbas, usado, onFechar, onN
   async function salvar(e) {
     e.preventDefault()
     const valor = Number(String(p.valor).replace(/\./g, '').replace(',', '.'))
-    if (!p.fornecedor_id || !valor) return setErro('Escolha o fornecedor e coloque o valor.')
+    if ((!p.fornecedor_id && !p.categoria) || !valor) return setErro('Escolha o fornecedor e coloque o valor.')
     if (p.origem === 'Verba recebida (abater)' && !p.verba_id) return setErro('Escolha de qual verba vai abater.')
     if (!p.referente?.trim() && !p.job_id) return setErro('Diga a que se refere (o serviço ou o evento).')
     setSalvando(true)
@@ -231,7 +237,7 @@ function PagamentoModal({ p: inicial, fornecedores, verbas, usado, onFechar, onN
   const saldoVerba = (v) => Number(v.valor) - usado(v.id) + (inicial.verba_id === v.id ? Number(inicial.valor || 0) : 0)
   return <div className="modal-fundo" onClick={onFechar}>
     <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={salvar}>
-      <h2>{p.id ? 'Pagamento' : 'Registrar pagamento'}</h2>
+      <h2>{p.id ? (p.fornecedor_id ? 'Pagamento' : `Despesa · ${p.categoria || ''}`) : 'Registrar pagamento'}</h2>
       <div className="form">
         <label className="campo">Fornecedor
           <select value={p.fornecedor_id || ''} onChange={(e) => { if (e.target.value === '+') return onNovoFornecedor(); const f = fornecedores.find((x) => x.id === e.target.value); setP({ ...p, fornecedor_id: e.target.value, funcao: f?.funcoes?.[0] || '' }) }}>
@@ -296,13 +302,13 @@ function Relatorio({ verbas, pagamentos, usado }) {
     <div style={{ overflowX: 'auto' }}>
       <div ref={folha} style={{ background: '#fff', color: '#111', padding: 24, borderRadius: 8, minWidth: 640, fontFamily: 'Inter, Arial, sans-serif' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderBottom: '2px solid #111', paddingBottom: 8, marginBottom: 12 }}>
-          <div><div style={{ fontSize: 11, letterSpacing: 3 }}>SOLAIRA STUDIOS</div><div style={{ fontSize: 18, fontWeight: 800 }}>Relatório de pagamentos a fornecedores</div></div>
+          <div><div style={{ fontSize: 11, letterSpacing: 3 }}>SOLAIRA STUDIOS</div><div style={{ fontSize: 18, fontWeight: 800 }}>Relatório de pagamentos e despesas</div></div>
           <div style={{ fontSize: 11, textAlign: 'right' }}>{v ? <>Verba: <b>{v.descricao || v.pagador}</b><br />{v.pagador} · recebida em {dia(v.recebido_em)}</> : <>Período: {dia(ini)} a {dia(fim)}</>}<br />Emitido em {dia(hojeISO())}</div>
         </div>
         {!itens.length && <div style={{ fontSize: 13, color: '#666' }}>Nenhum pagamento neste filtro.</div>}
         {!!itens.length && <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-          <thead><tr style={{ background: '#f2f2f2' }}>{['Data', 'Fornecedor', 'Função', 'Referente a / evento', 'Forma', 'Valor'].map((h) => <th key={h} style={{ ...td, textAlign: h === 'Valor' ? 'right' : 'left', fontWeight: 700 }}>{h}</th>)}</tr></thead>
-          <tbody>{itens.map((p) => <tr key={p.id}><td style={td}>{dia(p.pago_em)}</td><td style={td}>{p.fornecedor?.nome}</td><td style={td}>{p.funcao || '—'}</td><td style={td}>{[p.referente, p.job?.titulo].filter(Boolean).join(' · ')}</td><td style={td}>{p.forma}</td><td style={{ ...td, textAlign: 'right', whiteSpace: 'nowrap' }}>{brl(p.valor)}</td></tr>)}</tbody>
+          <thead><tr style={{ background: '#f2f2f2' }}>{['Data', 'Pago a', 'Serviço / tipo', 'Referente a / evento', 'Forma', 'Valor'].map((h) => <th key={h} style={{ ...td, textAlign: h === 'Valor' ? 'right' : 'left', fontWeight: 700 }}>{h}</th>)}</tr></thead>
+          <tbody>{itens.map((p) => <tr key={p.id}><td style={td}>{dia(p.pago_em)}</td><td style={td}>{p.fornecedor?.nome || 'Despesa'}</td><td style={td}>{p.funcao || p.categoria || '—'}</td><td style={td}>{[p.referente, p.job?.titulo].filter(Boolean).join(' · ')}</td><td style={td}>{p.forma}</td><td style={{ ...td, textAlign: 'right', whiteSpace: 'nowrap' }}>{brl(p.valor)}</td></tr>)}</tbody>
         </table>}
         <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2, fontSize: 13 }}>
           {v && <div>Valor recebido: <b>{brl(v.valor)}</b></div>}
@@ -311,5 +317,41 @@ function Relatorio({ verbas, pagamentos, usado }) {
         </div>
       </div>
     </div>
+  </div>
+}
+
+function PorEvento({ verbas, pagamentos }) {
+  const cfg = useDados(() => supabase.from('configuracoes').select('valor').eq('chave', 'imposto_percentual').maybeSingle(), ['configuracoes']).dados
+  const [imp, setImp] = useState(null)
+  const pct = imp ?? Number(cfg?.valor?.valor || 0)
+  const [aberto, setAberto] = useState(null)
+  const ids = [...new Set([...pagamentos.filter((p) => p.job_id).map((p) => p.job_id), ...verbas.filter((v) => v.job_id).map((v) => v.job_id)])]
+  const linhas = ids.map((id) => {
+    const desp = pagamentos.filter((p) => p.job_id === id && p.status === 'pago')
+    const rec = verbas.filter((v) => v.job_id === id)
+    const job = desp.find((p) => p.job)?.job || rec.find((v) => v.job)?.job || { titulo: 'Evento', inicio: '' }
+    const recebido = rec.reduce((s, v) => s + Number(v.valor), 0), gasto = desp.reduce((s, p) => s + Number(p.valor), 0)
+    const imposto = recebido * pct / 100
+    return { id, job, desp, rec, recebido, gasto, imposto, resultado: recebido - gasto - imposto }
+  }).sort((a, b) => String(b.job.inicio).localeCompare(String(a.job.inicio)))
+  async function salvarPct(v) { setImp(v); await supabase.from('configuracoes').upsert({ chave: 'imposto_percentual', valor: { valor: v } }) }
+  return <div className="grade">
+    <div className="card" style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+      <div style={{ flex: 1, minWidth: 220 }} className="sub">Quanto entrou de cada evento, quanto saiu (fornecedores, gasolina, almoço…), o imposto e o que sobrou. Para entrar aqui, ligue o dinheiro recebido e as despesas ao evento.</div>
+      <label className="campo" style={{ width: 160 }}>Imposto (% do recebido)<input inputMode="decimal" value={String(pct).replace('.', ',')} onChange={(e) => setImp(Number(e.target.value.replace(',', '.')) || 0)} onBlur={(e) => salvarPct(Number(e.target.value.replace(',', '.')) || 0)} /></label>
+    </div>
+    {!linhas.length && <div className="card vazio">Nenhum evento com valores ainda. Ao registrar dinheiro recebido ou uma despesa, escolha o evento.</div>}
+    {linhas.map((l) => <div key={l.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <button type="button" className="link-btn" style={{ all: 'unset', cursor: 'pointer', display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }} onClick={() => setAberto(aberto === l.id ? null : l.id)}>
+        <div style={{ flex: 1, minWidth: 200 }}><b style={{ fontSize: 15 }}>{l.job.titulo}</b><div className="sub">{l.job.inicio ? dia(l.job.inicio.slice(0, 10)) : ''} · {l.desp.length} despesa(s)</div></div>
+        <div className="sub" style={{ textAlign: 'right' }}>entrou {brl(l.recebido)} · saiu {brl(l.gasto)}{pct ? ` · imposto ${brl(l.imposto)}` : ''}</div>
+        <b style={{ fontSize: 18, minWidth: 120, textAlign: 'right', color: l.resultado < 0 ? '#D92D20' : '#0E7A5F' }}>{l.resultado < 0 ? '− ' + brl(-l.resultado) : brl(l.resultado)}</b>
+      </button>
+      {aberto === l.id && <div style={{ display: 'flex', flexDirection: 'column', gap: 4, borderTop: '1px solid var(--line)', paddingTop: 8 }}>
+        {l.rec.map((v) => <div key={v.id} className="sub" style={{ display: 'flex', gap: 8 }}><span style={{ flex: 1 }}>➕ {dia(v.recebido_em)} · {v.pagador}{v.descricao ? ' · ' + v.descricao : ''}</span><b style={{ color: '#0E7A5F' }}>{brl(v.valor)}</b></div>)}
+        {l.desp.map((p) => <div key={p.id} className="sub" style={{ display: 'flex', gap: 8 }}><span style={{ flex: 1 }}>➖ {dia(p.pago_em)} · {p.fornecedor?.nome || p.categoria || 'Despesa'} · {p.referente || ''}</span><b style={{ color: 'var(--ink)' }}>{brl(p.valor)}</b></div>)}
+        {!!pct && <div className="sub" style={{ display: 'flex', gap: 8 }}><span style={{ flex: 1 }}>➖ Imposto ({String(pct).replace('.', ',')}% do recebido)</span><b style={{ color: 'var(--ink)' }}>{brl(l.imposto)}</b></div>}
+      </div>}
+    </div>)}
   </div>
 }
