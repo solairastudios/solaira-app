@@ -29,8 +29,9 @@ export default function DespesaModal({ inicial = {}, onFechar }) {
   const verbas = useDados(() => supabase.from('verbas').select('id,pagador,descricao,valor,recebido_em,encerrada').eq('encerrada', false).order('recebido_em', { ascending: false }), ['verbas']).dados || []
   const usos = useDados(() => supabase.from('fornecedor_pagamentos').select('verba_id,valor').not('verba_id', 'is', null), ['fornecedor_pagamentos']).dados || []
   const fornecedores = useDados(() => supabase.from('fornecedores').select('id,nome').eq('ativo', true).order('nome'), ['fornecedores']).dados || []
+  const pessoas = useDados(() => supabase.from('perfis').select('id,nome').eq('ativo', true).in('papel', ['admin', 'financeiro', 'equipe']).order('nome'), ['perfis']).dados || []
   const agoraJob = jobs.find((j) => new Date(j.montagem_inicio || j.inicio) <= new Date(agora.getTime() + 6 * 3600000) && new Date(j.fim) >= new Date(agora.getTime() - 6 * 3600000))
-  const [d, setD] = useState({ valor: '', referente: '', categoria: '', quando: paraInput(agora), saiu: 'Conta da Solaira', forma: 'Pix', job_id: inicial.job_id ?? null, fornecedor_id: '', ...inicial })
+  const [d, setD] = useState({ valor: '', referente: '', categoria: '', quando: paraInput(agora), saiu: 'Conta da Solaira', pago_por: perfil?.id || '', forma: 'Pix', job_id: inicial.job_id ?? null, fornecedor_id: '', ...inicial })
   const jobId = d.job_id === null && agoraJob ? agoraJob.id : d.job_id
   const [arq, setArq] = useState(null)
   const [erro, setErro] = useState('')
@@ -52,11 +53,12 @@ export default function DespesaModal({ inicial = {}, onFechar }) {
       if (up.error) { setSalvando(false); return setErro('Não consegui subir a foto: ' + up.error.message) }
     }
     const verba = d.saiu.startsWith('verba:') ? d.saiu.slice(6) : null
+    if (d.saiu === 'Conta pessoal' && !d.pago_por) { setSalvando(false); return setErro('Diga quem pagou do próprio bolso.') }
     const quando = new Date(d.quando)
     const r = await supabase.from('fornecedor_pagamentos').insert({
       fornecedor_id: d.fornecedor_id || null, valor, categoria: d.categoria, referente: d.referente.trim(), quando: quando.toISOString(),
       pago_em: d.quando.slice(0, 10), forma: d.forma, origem: verba ? 'Verba recebida (abater)' : d.saiu, verba_id: verba,
-      job_id: jobId || null, status: 'pago', comprovante, criado_por: perfil?.id,
+      job_id: jobId || null, status: 'pago', comprovante, criado_por: perfil?.id, pago_por: d.saiu === 'Conta pessoal' ? d.pago_por : null,
     })
     setSalvando(false)
     if (r.error) return setErro(r.error.message)
@@ -81,13 +83,14 @@ export default function DespesaModal({ inicial = {}, onFechar }) {
           {agoraJob && d.job_id === null && <span className="sub">Sugerido: o evento que está acontecendo agora.</span>}
         </label>
         <label className="campo">Saiu de onde
-          <select value={d.saiu} onChange={(e) => setD({ ...d, saiu: e.target.value })}>
-            <option>Conta da Solaira</option>
-            <option>Dinheiro em espécie</option>
-            <option value="Conta pessoal">Do meu bolso (reembolsar)</option>
+          <select value={d.saiu} onChange={(e) => setD({ ...d, saiu: e.target.value, forma: e.target.value === 'Cartão de crédito do estúdio' ? 'Cartão' : d.forma })}>
+            <option value="Conta da Solaira">Conta do estúdio</option>
+            <option>Cartão de crédito do estúdio</option>
+            <option value="Conta pessoal">Conta pessoal de quem pagou (reembolsar)</option>
             {verbas.map((v) => <option key={v.id} value={'verba:' + v.id}>Abater da verba: {v.descricao || v.pagador} · saldo {brl(saldo(v))}</option>)}
           </select>
         </label>
+        {d.saiu === 'Conta pessoal' && <label className="campo">Quem pagou<select value={d.pago_por} onChange={(e) => setD({ ...d, pago_por: e.target.value })}><option value="">— escolha —</option>{pessoas.map((p) => <option key={p.id} value={p.id}>{p.nome}{p.id === perfil?.id ? ' (eu)' : ''}</option>)}</select><span className="sub">Fica em "A reembolsar" até alguém marcar que devolveu.</span></label>}
         <label className="campo">Forma<select value={d.forma} onChange={(e) => setD({ ...d, forma: e.target.value })}>{['Pix', 'Cartão', 'Dinheiro', 'Transferência', 'Outro'].map((x) => <option key={x}>{x}</option>)}</select></label>
         <label className="campo" style={{ gridColumn: '1 / -1' }}>Pago a um fornecedor cadastrado? (opcional)
           <select value={d.fornecedor_id} onChange={(e) => setD({ ...d, fornecedor_id: e.target.value })}><option value="">Não</option>{fornecedores.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}</select>

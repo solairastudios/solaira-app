@@ -595,3 +595,11 @@ html[data-tema="claro"] { --tr-col: #F1F2F4; --tr-col-sobre: #E2E6EC; --tr-card:
 .pos-futura { position: relative; }
 .pos-futura > div[inert] { opacity: .38; filter: grayscale(.6); pointer-events: none; user-select: none; }
 .pos-libera { position: absolute; top: 10px; right: 12px; z-index: 2; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--soft); border: 1px solid var(--line); color: var(--ink); }
+
+.alerta-clicavel { cursor: pointer; width: 100%; border: 0; font: inherit; text-align: left; transition: filter .15s, transform .15s; }
+.alerta-clicavel:hover { filter: brightness(1.08); }
+.alerta-clicavel:active { transform: scale(.995); }
+.alerta-ir { font-weight: 700; font-size: 13px; padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,.18); white-space: nowrap; }
+
+.kpi-clicavel { cursor: pointer; transition: border-color .15s, transform .15s; }
+.kpi-clicavel:hover { border-color: var(--line2, #3a3d44); transform: translateY(-1px); }

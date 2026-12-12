@@ -8,7 +8,8 @@ import { BotaoDespesa } from '../componentes/Despesa'
 export const brl = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 export const FUNCOES = ['Brigadista', 'Eletricista', 'Carregador', 'Consultoria de áudio']
 const FORMAS = ['Pix', 'Dinheiro', 'Transferência', 'Outro']
-const ORIGENS = ['Conta da Solaira', 'Verba recebida (abater)', 'Dinheiro em espécie', 'Conta pessoal']
+const ORIGENS = ['Conta da Solaira', 'Cartão de crédito do estúdio', 'Conta pessoal', 'Verba recebida (abater)']
+const NOME_ORIGEM = { 'Conta da Solaira': 'Conta do estúdio', 'Conta pessoal': 'Conta pessoal (reembolsar)', 'Verba recebida (abater)': 'Abater do dinheiro recebido' }
 const hojeISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) }
 const dia = (d) => (d ? dataCurta(d + 'T12:00') : '—')
 const zap = (n) => 'https://wa.me/' + (n || '').replace(/\D/g, '').replace(/^(?!55)/, '55')
@@ -16,7 +17,7 @@ const zap = (n) => 'https://wa.me/' + (n || '').replace(/\D/g, '').replace(/^(?!
 function usarDados() {
   const fornecedores = useDados(() => supabase.from('fornecedores').select('*').order('nome'), ['fornecedores']).dados || []
   const verbas = useDados(() => supabase.from('verbas').select('*, job:job_id(titulo,inicio)').order('recebido_em', { ascending: false }), ['verbas']).dados || []
-  const pagamentos = useDados(() => supabase.from('fornecedor_pagamentos').select('*, fornecedor:fornecedor_id(nome,pix,whatsapp), job:job_id(titulo,inicio)').order('pago_em', { ascending: false }).order('criado_em', { ascending: false }).limit(500), ['fornecedor_pagamentos']).dados || []
+  const pagamentos = useDados(() => supabase.from('fornecedor_pagamentos').select('*, fornecedor:fornecedor_id(nome,pix,whatsapp), job:job_id(titulo,inicio), pagou:pago_por(nome)').order('pago_em', { ascending: false }).order('criado_em', { ascending: false }).limit(500), ['fornecedor_pagamentos']).dados || []
   const usado = (vid) => pagamentos.filter((p) => p.verba_id === vid).reduce((s, p) => s + Number(p.valor), 0)
   return { fornecedores, verbas, pagamentos, usado }
 }
@@ -32,6 +33,7 @@ export default function Fornecedores() {
   const mesIni = hojeISO().slice(0, 8) + '01'
   const pagoMes = pagamentos.filter((p) => p.status === 'pago' && p.pago_em >= mesIni).reduce((s, p) => s + Number(p.valor), 0)
   const aPagar = pagamentos.filter((p) => p.status === 'a_pagar')
+  const reembolsar = pagamentos.filter((p) => p.origem === 'Conta pessoal' && p.status === 'pago' && !p.reembolsado_em)
   const saldoVerbas = verbas.filter((v) => !v.encerrada).reduce((s, v) => s + Number(v.valor) - usado(v.id), 0)
   const b = busca.trim().toLowerCase()
   const lista = pagamentos.filter((p) => !b || [p.fornecedor?.nome, p.categoria, p.referente, p.job?.titulo, p.funcao].join(' ').toLowerCase().includes(b))
@@ -51,12 +53,19 @@ export default function Fornecedores() {
         <div className="card kpi"><span>Pago este mês</span><b>{brl(pagoMes)}</b></div>
         <div className="card kpi"><span>Ainda a pagar</span><b style={{ color: aPagar.length ? '#B54708' : undefined }}>{brl(aPagar.reduce((s, p) => s + Number(p.valor), 0))}</b><span className="sub">{aPagar.length} pagamento(s)</span></div>
         <div className="card kpi"><span>Saldo do dinheiro recebido</span><b style={{ color: saldoVerbas < 0 ? '#D92D20' : '#0E7A5F' }}>{brl(saldoVerbas)}</b></div>
-        <div className="card kpi"><span>Fornecedores</span><b>{fornecedores.filter((f) => f.ativo).length}</b></div>
+        <div className="card kpi"><span>A reembolsar à equipe</span><b style={{ color: reembolsar.length ? '#B54708' : undefined }}>{brl(reembolsar.reduce((s, p) => s + Number(p.valor), 0))}</b><span className="sub">{reembolsar.length} despesa(s)</span></div>
       </div>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '4px 0 12px' }}>
         {[['pagamentos', 'Pagamentos e despesas'], ['evento', 'Resultado por evento'], ['verbas', 'Dinheiro recebido'], ['fornecedores', 'Cadastro'], ['relatorio', 'Relatório']].map(([k, n]) => <button key={k} className={'btn peq ' + (aba === k ? '' : 'sec')} onClick={() => setAba(k)}>{n}</button>)}
       </div>
 
+      {aba === 'pagamentos' && !!reembolsar.length && <div className="card" style={{ marginBottom: 10, borderColor: '#F79009' }}>
+        <b>Devolver para a equipe</b>
+        {Object.entries(reembolsar.reduce((m, p) => { const k = p.pagou?.nome || 'Sem nome'; (m[k] = m[k] || []).push(p); return m }, {})).map(([nome, ps]) => <div key={nome} className="linha" style={{ flexWrap: 'wrap' }}>
+          <span style={{ flex: 1, minWidth: 200 }}><b>{nome}</b> · {brl(ps.reduce((s, p) => s + Number(p.valor), 0))}<div className="sub">{ps.map((p) => `${dia(p.pago_em)} ${p.referente || p.categoria || ''} (${brl(p.valor)})`).join(' · ')}</div></span>
+          <button className="btn peq" onClick={async () => { if (!confirm(`Marcar ${brl(ps.reduce((s, p) => s + Number(p.valor), 0))} como devolvido para ${nome}?`)) return; await supabase.from('fornecedor_pagamentos').update({ reembolsado_em: new Date().toISOString() }).in('id', ps.map((p) => p.id)) }}>✓ Já devolvi</button>
+        </div>)}
+      </div>}
       {aba === 'pagamentos' && <div className="card" style={{ overflowX: 'auto' }}>
         <input className="delegar" style={{ width: '100%', marginBottom: 10 }} placeholder="Procurar por fornecedor, evento ou serviço…" value={busca} onChange={(e) => setBusca(e.target.value)} />
         {!lista.length && <div className="vazio">Nenhum pagamento registrado ainda. Toque em "+ Pagamento".</div>}
@@ -66,7 +75,7 @@ export default function Fornecedores() {
             <td>{dia(p.pago_em)}{p.quando && <div className="sub">{new Date(p.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</div>}</td>
             <td>{p.fornecedor ? <b>{p.fornecedor.nome}</b> : <span className="pill p-gry">💸 {p.categoria || 'Despesa'}</span>}{p.fornecedor && (p.funcao || p.categoria) && <div className="sub">{p.funcao || p.categoria}</div>}</td>
             <td>{p.referente || '—'}{p.job && <div className="sub">📅 {p.job.titulo}</div>}</td>
-            <td><span className="sub">{p.forma} · {p.verba_id ? 'abatido de: ' + (verbas.find((v) => v.id === p.verba_id)?.descricao || verbas.find((v) => v.id === p.verba_id)?.pagador || 'verba') : p.origem}</span></td>
+            <td><span className="sub">{p.forma} · {p.verba_id ? 'abatido de: ' + (verbas.find((v) => v.id === p.verba_id)?.descricao || verbas.find((v) => v.id === p.verba_id)?.pagador || 'verba') : (NOME_ORIGEM[p.origem] || p.origem) + (p.pagou ? ' · ' + p.pagou.nome.split(' ')[0] : '')}</span>{p.origem === 'Conta pessoal' && <div>{p.reembolsado_em ? <span className="pill p-grn">reembolsado {dataCurta(p.reembolsado_em)}</span> : <span className="pill p-amb">a reembolsar</span>}</div>}</td>
             <td style={{ textAlign: 'right', fontWeight: 700 }}>{brl(p.valor)}{p.status === 'a_pagar' && <div><span className="pill p-amb">a pagar</span></div>}</td>
             <td><button className="btn sec peq" onClick={() => setPag(p)}>Abrir</button></td>
           </tr>)}</tbody>
@@ -204,6 +213,7 @@ function PagamentoModal({ p: inicial, fornecedores, verbas, usado, onFechar, onN
   const arqRef = useRef()
   const desde = new Date(Date.now() - 120 * 86400000).toISOString(), ate = new Date(Date.now() + 30 * 86400000).toISOString()
   const jobs = useDados(() => supabase.from('jobs').select('id,titulo,inicio').neq('tipo', 'pessoal').gte('inicio', desde).lte('inicio', ate).order('inicio', { ascending: false }), ['jobs']).dados || []
+  const pessoas = useDados(() => supabase.from('perfis').select('id,nome').eq('ativo', true).in('papel', ['admin', 'financeiro', 'equipe']).order('nome'), ['perfis']).dados || []
   const forn = fornecedores.find((f) => f.id === p.fornecedor_id)
   const abertas = verbas.filter((v) => !v.encerrada || v.id === p.verba_id)
   const m = (k) => (e) => setP({ ...p, [k]: e.target.value })
@@ -220,7 +230,8 @@ function PagamentoModal({ p: inicial, fornecedores, verbas, usado, onFechar, onN
       const { error } = await supabase.storage.from('anexos').upload(comprovante, arq)
       if (error) { setSalvando(false); return setErro('Não consegui subir o comprovante: ' + error.message) }
     }
-    const dados = { fornecedor_id: p.fornecedor_id, valor, pago_em: p.pago_em, forma: p.forma, origem: p.origem, verba_id: p.origem === 'Verba recebida (abater)' ? p.verba_id : null, job_id: p.job_id || null, referente: p.referente?.trim() || null, funcao: p.funcao || null, status: p.status, comprovante }
+    if (p.origem === 'Conta pessoal' && !p.pago_por) { setSalvando(false); return setErro('Diga quem pagou do próprio bolso.') }
+    const dados = { pago_por: p.origem === 'Conta pessoal' ? p.pago_por : null, fornecedor_id: p.fornecedor_id || null, valor, pago_em: p.pago_em, forma: p.forma, origem: p.origem, verba_id: p.origem === 'Verba recebida (abater)' ? p.verba_id : null, job_id: p.job_id || null, referente: p.referente?.trim() || null, funcao: p.funcao || null, status: p.status, comprovante }
     const { error } = p.id ? await supabase.from('fornecedor_pagamentos').update(dados).eq('id', p.id) : await supabase.from('fornecedor_pagamentos').insert({ ...dados, criado_por: perfil?.id })
     setSalvando(false)
     if (error) return setErro(error.message)
@@ -253,7 +264,8 @@ function PagamentoModal({ p: inicial, fornecedores, verbas, usado, onFechar, onN
         <label className="campo">Situação<select value={p.status} onChange={m('status')}><option value="pago">Já pago</option><option value="a_pagar">Ainda vou pagar</option></select></label>
         <label className="campo">{p.status === 'pago' ? 'Pago em' : 'Pagar até'}<input type="date" value={p.pago_em} onChange={m('pago_em')} /></label>
         <label className="campo">Forma<select value={p.forma} onChange={m('forma')}>{FORMAS.map((x) => <option key={x}>{x}</option>)}</select></label>
-        <label className="campo">De onde saiu o dinheiro<select value={p.origem} onChange={m('origem')}>{[...new Set([...ORIGENS, p.origem])].map((x) => <option key={x}>{x}</option>)}</select></label>
+        <label className="campo">De onde saiu o dinheiro<select value={p.origem} onChange={m('origem')}>{[...new Set([...ORIGENS, p.origem])].map((x) => <option key={x} value={x}>{NOME_ORIGEM[x] || x}</option>)}</select></label>
+        {p.origem === 'Conta pessoal' && <label className="campo">Quem pagou<select value={p.pago_por || ''} onChange={m('pago_por')}><option value="">— escolha —</option>{pessoas.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select></label>}
         {p.origem === 'Verba recebida (abater)' && <label className="campo">Abater de qual verba
           <select value={p.verba_id || ''} onChange={m('verba_id')}><option value="">— escolha —</option>{abertas.map((v) => <option key={v.id} value={v.id}>{v.descricao || v.pagador} · {dia(v.recebido_em)} · saldo {brl(saldoVerba(v))}</option>)}</select>
           {!abertas.length && <span className="sub">Nenhuma verba aberta. Registre a entrada em "+ Entrada de verba".</span>}

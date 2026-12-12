@@ -78,7 +78,7 @@ export default function Orcamentos() {
           <button className="btn" onClick={() => setAberto({})}>+ Novo orçamento</button>
         </div>
       </div>
-      {!!abertos.length && <div className="alerta"><span className="tag">RESPONDER</span><b>{abertos.length} solicitação(ões) de preço esperando · a mais antiga há {horasAtras(abertos[abertos.length - 1].pedido_em)} h</b></div>}
+      {!!abertos.length && <button type="button" className="alerta alerta-clicavel" onClick={() => { setFiltro('abertos'); setAberto(abertos[abertos.length - 1]) }} title="Abrir a solicitação mais antiga"><span className="tag">RESPONDER</span><b style={{ flex: 1, textAlign: 'left' }}>{abertos.length} solicitação(ões) de preço esperando · a mais antiga há {horasAtras(abertos[abertos.length - 1].pedido_em)} h</b><span className="alerta-ir">Responder →</span></button>}
       <div className="grade-kpi" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10, marginBottom: 12 }}>
         <div className="card" style={{ padding: '12px 16px' }}><div className="sub">Fechamento em {ano}</div><b style={{ fontSize: 26 }}>{decididos ? Math.round(fechados / decididos * 100) + '%' : '—'}</b><div className="sub">{fechados} fechados · {perdidos.length} não fecharam · {doAno.length} pedidos</div></div>
         <div className="card" style={{ padding: '12px 16px' }}><div className="sub">Esperando resposta do cliente</div><b style={{ fontSize: 26 }}>{enviados.length}</b><div className="sub">{enviados.filter((o) => !o.ultimo_contato).length} sem nenhum contato depois do envio</div></div>
