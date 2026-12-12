@@ -603,3 +603,6 @@ html[data-tema="claro"] { --tr-col: #F1F2F4; --tr-col-sobre: #E2E6EC; --tr-card:
 
 .kpi-clicavel { cursor: pointer; transition: border-color .15s, transform .15s; }
 .kpi-clicavel:hover { border-color: var(--line2, #3a3d44); transform: translateY(-1px); }
+
+.repasse { margin-top: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--soft); display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; }
+.repasse-conta { padding: 8px 10px; border-radius: 10px; background: var(--card); border: 1px dashed var(--line); }

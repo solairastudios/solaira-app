@@ -4,6 +4,8 @@ import { useDados } from '../dados'
 import { useSessao } from '../sessao'
 import { dataCurta } from '../util'
 import { BotaoDespesa } from '../componentes/Despesa'
+import { useAliquota, repasse, custoTotal } from '../componentes/imposto'
+import Repasse from '../componentes/Repasse'
 
 export const brl = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 export const FUNCOES = ['Brigadista', 'Eletricista', 'Carregador', 'Consultoria de áudio']
@@ -18,7 +20,7 @@ function usarDados() {
   const fornecedores = useDados(() => supabase.from('fornecedores').select('*').order('nome'), ['fornecedores']).dados || []
   const verbas = useDados(() => supabase.from('verbas').select('*, job:job_id(titulo,inicio)').order('recebido_em', { ascending: false }), ['verbas']).dados || []
   const pagamentos = useDados(() => supabase.from('fornecedor_pagamentos').select('*, fornecedor:fornecedor_id(nome,pix,whatsapp), job:job_id(titulo,inicio), pagou:pago_por(nome)').order('pago_em', { ascending: false }).order('criado_em', { ascending: false }).limit(500), ['fornecedor_pagamentos']).dados || []
-  const usado = (vid) => pagamentos.filter((p) => p.verba_id === vid).reduce((s, p) => s + Number(p.valor), 0)
+  const usado = (vid) => pagamentos.filter((p) => p.verba_id === vid).reduce((s, p) => s + custoTotal(p), 0)
   return { fornecedores, verbas, pagamentos, usado }
 }
 
@@ -77,7 +79,7 @@ export default function Fornecedores() {
             <td>{p.fornecedor ? <b>{p.fornecedor.nome}</b> : <span className="pill p-gry">💸 {p.categoria || 'Despesa'}</span>}{p.fornecedor && (p.funcao || p.categoria) && <div className="sub">{p.funcao || p.categoria}</div>}</td>
             <td>{p.referente || '—'}{p.job && <div className="sub">📅 {p.job.titulo}</div>}</td>
             <td><span className="sub">{p.forma} · {p.verba_id ? 'abatido de: ' + (verbas.find((v) => v.id === p.verba_id)?.descricao || verbas.find((v) => v.id === p.verba_id)?.pagador || 'verba') : (NOME_ORIGEM[p.origem] || p.origem) + (p.pagou ? ' · ' + p.pagou.nome.split(' ')[0] : '')}</span>{p.origem === 'Conta pessoal' && <div>{p.reembolsado_em ? <span className="pill p-grn">reembolsado {dataCurta(p.reembolsado_em)}</span> : <span className="pill p-amb">a reembolsar</span>}</div>}</td>
-            <td style={{ textAlign: 'right', fontWeight: 700 }}>{brl(p.valor)}{p.status === 'a_pagar' && <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end', marginTop: 4, flexWrap: 'wrap' }}><span className="pill p-amb">a pagar até {dia(p.pago_em)}</span><button className="btn peq" onClick={() => supabase.from('fornecedor_pagamentos').update({ status: 'pago', pago_em: hojeISO() }).eq('id', p.id)}>✓ Paguei</button></div>}</td>
+            <td style={{ textAlign: 'right', fontWeight: 700 }}>{brl(p.valor)}{p.repasse && Number(p.imposto_repasse) > 0 && <div className="sub" style={{ fontWeight: 400 }}>+ {brl(p.imposto_repasse)} imposto · cobrar {brl(custoTotal(p))}</div>}{p.status === 'a_pagar' && <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end', marginTop: 4, flexWrap: 'wrap' }}><span className="pill p-amb">a pagar até {dia(p.pago_em)}</span><button className="btn peq" onClick={() => supabase.from('fornecedor_pagamentos').update({ status: 'pago', pago_em: hojeISO() }).eq('id', p.id)}>✓ Paguei</button></div>}</td>
             <td><button className="btn sec peq" onClick={() => setPag(p)}>Abrir</button></td>
           </tr>)}</tbody>
         </table>}
@@ -110,10 +112,10 @@ export default function Fornecedores() {
           return <div key={v.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8, opacity: v.encerrada ? 0.6 : 1 }}>
             <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', flexWrap: 'wrap' }}>
               <div style={{ flex: 1 }}><b style={{ fontSize: 16 }}>{v.descricao || v.pagador}</b><div className="sub">{v.pagador} · entrou em {dia(v.recebido_em)}{v.job ? ` · 📅 ${v.job.titulo}` : ''}{v.encerrada ? ' · encerrada' : ''}</div></div>
-              <div style={{ textAlign: 'right' }}><div className="sub">entrou {brl(v.valor)} · usado {brl(u)}</div><b style={{ fontSize: 18, color: saldo < 0 ? '#D92D20' : saldo === 0 ? undefined : '#0E7A5F' }}>{saldo < 0 ? 'Faltam ' + brl(-saldo) : saldo === 0 ? 'Zerada ✓' : 'Sobra ' + brl(saldo)}</b></div>
+              <div style={{ textAlign: 'right' }}><div className="sub">{v.valor_nota ? `nota ${brl(v.valor_nota)}${Number(v.retido) ? ` · retido ${brl(v.retido)}` : ''} · ` : ''}caiu {brl(v.valor)} · usado {brl(u)}</div><b style={{ fontSize: 18, color: saldo < 0 ? '#D92D20' : saldo === 0 ? undefined : '#0E7A5F' }}>{saldo < 0 ? 'Faltam ' + brl(-saldo) : saldo === 0 ? 'Zerada ✓' : 'Sobra ' + brl(saldo)}</b></div>
             </div>
             <div style={{ height: 6, borderRadius: 4, background: 'var(--soft)' }}><div style={{ width: pct + '%', height: '100%', borderRadius: 4, background: saldo < 0 ? '#D92D20' : '#12B76A' }} /></div>
-            {dela.map((p) => <div key={p.id} className="sub" style={{ display: 'flex', gap: 8 }}><span style={{ flex: 1 }}>{dia(p.pago_em)} · {p.fornecedor?.nome || p.categoria || 'Despesa'}{p.funcao ? ` (${p.funcao})` : ''} · {p.referente || p.job?.titulo || ''}</span><b style={{ color: 'var(--ink)' }}>{brl(p.valor)}</b></div>)}
+            {dela.map((p) => <div key={p.id} className="sub" style={{ display: 'flex', gap: 8 }}><span style={{ flex: 1 }}>{dia(p.pago_em)} · {p.fornecedor?.nome || p.categoria || 'Despesa'}{p.funcao ? ` (${p.funcao})` : ''} · {p.referente || p.job?.titulo || ''}</span><b style={{ color: 'var(--ink)' }}>{brl(custoTotal(p))}{Number(p.imposto_repasse) > 0 && <span className="sub" style={{ fontWeight: 400 }}> ({brl(p.valor)} + {brl(p.imposto_repasse)} imp.)</span>}</b></div>)}
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               <button className="btn peq" onClick={() => setPag({ verba_id: v.id, origem: 'Verba recebida (abater)' })}>+ Pagamento desta verba</button>
               <button className="btn sec peq" onClick={() => setVerba(v)}>Editar</button>
@@ -173,17 +175,21 @@ function FornecedorModal({ f: inicial, onFechar }) {
   </div>
 }
 
+const num = (x) => Number(String(x ?? '').replace(/\./g, '').replace(',', '.')) || 0
+const virgula = (x) => (x == null || x === '' ? '' : String(x).replace('.', ','))
+
 function VerbaModal({ v: inicial, onFechar }) {
-  const [v, setV] = useState({ pagador: '', recebido_em: hojeISO(), ...inicial })
+  const [v, setV] = useState({ pagador: '', recebido_em: hojeISO(), ...inicial, valor_nota: virgula(inicial.valor_nota ?? inicial.valor), retido: virgula(inicial.retido || '') })
   const desde = new Date(Date.now() - 120 * 86400000).toISOString(), ate = new Date(Date.now() + 60 * 86400000).toISOString()
   const jobs = useDados(() => supabase.from('jobs').select('id,titulo,inicio').neq('status', 'cancelado').neq('tipo', 'pessoal').gte('inicio', desde).lte('inicio', ate).order('inicio', { ascending: false }), ['jobs']).dados || []
   const [erro, setErro] = useState('')
   const m = (k) => (e) => setV({ ...v, [k]: e.target.value })
   async function salvar(e) {
     e.preventDefault()
-    const valor = Number(String(v.valor).replace(/\./g, '').replace(',', '.'))
-    if (!v.pagador?.trim() || !valor) return setErro('Preencha quem pagou e o valor.')
-    const dados = { pagador: v.pagador.trim(), valor, recebido_em: v.recebido_em, descricao: v.descricao || null, job_id: v.job_id || null }
+    const nota = num(v.valor_nota), retido = num(v.retido)
+    const valor = nota ? Math.round((nota - retido) * 100) / 100 : num(v.valor)
+    if (!v.pagador?.trim() || !valor) return setErro('Preencha quem pagou e o valor da nota.')
+    const dados = { pagador: v.pagador.trim(), valor, valor_nota: nota || valor, retido, recebido_em: v.recebido_em, descricao: v.descricao || null, job_id: v.job_id || null }
     const { error } = v.id ? await supabase.from('verbas').update(dados).eq('id', v.id) : await supabase.from('verbas').insert(dados)
     if (error) return setErro(error.message)
     onFechar()
@@ -194,7 +200,9 @@ function VerbaModal({ v: inicial, onFechar }) {
       <div className="sub" style={{ marginBottom: 10 }}>Quem pagou, quando e quanto (ex.: o Teatro Maestro Franklin pagou R$ 8.000). Depois, cada pagamento ou despesa pode ser abatido deste valor, e sai um relatório para quem pagou.</div>
       <div className="form">
         <label className="campo">Quem pagou<input autoFocus value={v.pagador || ''} onChange={m('pagador')} placeholder="Ex.: Teatro Maestro Franklin" /></label>
-        <label className="campo">Valor (R$)<input inputMode="decimal" value={v.valor ?? ''} onChange={m('valor')} placeholder="0,00" /></label>
+        <label className="campo">Valor da nota (R$)<input inputMode="decimal" value={v.valor_nota ?? ''} onChange={m('valor_nota')} placeholder="0,00" /></label>
+        <label className="campo">Retido pelo pagador (R$)<input inputMode="decimal" value={v.retido ?? ''} onChange={m('retido')} placeholder="0,00 se não reteve" /><span className="sub">Imposto que quem pagou já descontou (ISS, IR…)</span></label>
+        <div className="campo">Caiu na conta<b style={{ fontSize: 20 }}>{brl(num(v.valor_nota) - num(v.retido))}</b><span className="sub">é esse valor que fica para abater os pagamentos</span></div>
         <label className="campo">Entrou em<input type="date" value={v.recebido_em || ''} onChange={m('recebido_em')} /></label>
       </div>
       <label className="campo" style={{ marginTop: 12 }}>Evento (opcional)<select value={v.job_id || ''} onChange={m('job_id')}><option value="">— nenhum / vários eventos —</option>{jobs.map((j) => <option key={j.id} value={j.id}>{dia(j.inicio.slice(0, 10))} · {j.titulo}</option>)}</select></label>
@@ -207,7 +215,8 @@ function VerbaModal({ v: inicial, onFechar }) {
 
 function PagamentoModal({ p: inicial, fornecedores, verbas, usado, onFechar, onNovoFornecedor }) {
   const { perfil } = useSessao()
-  const [p, setP] = useState({ pago_em: hojeISO(), forma: 'Pix', origem: inicial.verba_id ? 'Verba recebida (abater)' : 'Conta da Solaira', status: 'pago', ...inicial, valor: inicial.valor != null ? String(inicial.valor).replace('.', ',') : '' })
+  const aliq = useAliquota()
+  const [p, setP] = useState({ pago_em: hojeISO(), forma: 'Pix', origem: inicial.verba_id ? 'Verba recebida (abater)' : 'Conta da Solaira', status: 'pago', repasse: inicial.id ? !!inicial.repasse : !!inicial.fornecedor_id || !inicial.categoria, ...inicial, valor: inicial.valor != null ? String(inicial.valor).replace('.', ',') : '' })
   const [arq, setArq] = useState(null)
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
@@ -232,7 +241,9 @@ function PagamentoModal({ p: inicial, fornecedores, verbas, usado, onFechar, onN
       if (error) { setSalvando(false); return setErro('Não consegui subir o comprovante: ' + error.message) }
     }
     if (p.origem === 'Conta pessoal' && !p.pago_por) { setSalvando(false); return setErro('Diga quem pagou do próprio bolso.') }
-    const dados = { pago_por: p.origem === 'Conta pessoal' ? p.pago_por : null, fornecedor_id: p.fornecedor_id || null, valor, pago_em: p.pago_em, forma: p.forma, origem: p.origem, verba_id: p.origem === 'Verba recebida (abater)' ? p.verba_id : null, job_id: p.job_id || null, referente: p.referente?.trim() || null, funcao: p.funcao || null, status: p.status, comprovante }
+    const aUsar = p.id && p.aliquota != null ? Number(p.aliquota) : aliq
+    const rp = p.repasse ? repasse(valor, aUsar) : { imposto: 0 }
+    const dados = { repasse: !!p.repasse, aliquota: p.repasse ? aUsar : null, imposto_repasse: rp.imposto, pago_por: p.origem === 'Conta pessoal' ? p.pago_por : null, fornecedor_id: p.fornecedor_id || null, valor, pago_em: p.pago_em, forma: p.forma, origem: p.origem, verba_id: p.origem === 'Verba recebida (abater)' ? p.verba_id : null, job_id: p.job_id || null, referente: p.referente?.trim() || null, funcao: p.funcao || null, status: p.status, comprovante }
     const { error } = p.id ? await supabase.from('fornecedor_pagamentos').update(dados).eq('id', p.id) : await supabase.from('fornecedor_pagamentos').insert({ ...dados, criado_por: perfil?.id })
     setSalvando(false)
     if (error) return setErro(error.message)
@@ -246,7 +257,7 @@ function PagamentoModal({ p: inicial, fornecedores, verbas, usado, onFechar, onN
     if (!confirm('Apagar este pagamento? Isso não pode ser desfeito.')) return
     await supabase.from('fornecedor_pagamentos').delete().eq('id', p.id); onFechar()
   }
-  const saldoVerba = (v) => Number(v.valor) - usado(v.id) + (inicial.verba_id === v.id ? Number(inicial.valor || 0) : 0)
+  const saldoVerba = (v) => Number(v.valor) - usado(v.id) + (inicial.verba_id === v.id ? custoTotal(inicial) : 0)
   return <div className="modal-fundo" onClick={onFechar}>
     <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={salvar}>
       <h2>{p.id ? (p.fornecedor_id ? 'Pagamento' : `Despesa · ${p.categoria || ''}`) : 'Registrar pagamento'}</h2>
@@ -273,6 +284,7 @@ function PagamentoModal({ p: inicial, fornecedores, verbas, usado, onFechar, onN
         </label>}
         <label className="campo">Evento<select value={p.job_id || ''} onChange={m('job_id')}><option value="">— nenhum —</option>{jobs.map((j) => <option key={j.id} value={j.id}>{dia(j.inicio.slice(0, 10))} · {j.titulo}</option>)}</select></label>
       </div>
+      <Repasse ligado={!!p.repasse} onMudar={(x) => setP({ ...p, repasse: x })} valor={num(p.valor)} aliquota={p.id && p.aliquota != null ? Number(p.aliquota) : aliq} />
       <label className="campo" style={{ marginTop: 12 }}>Referente a<input value={p.referente || ''} onChange={m('referente')} placeholder="Ex.: Carregadores · montagem e desmontagem do espetáculo da Liciana" /></label>
       {forn?.pix && p.status === 'a_pagar' && <div className="sub" style={{ marginTop: 8 }}>Pix de {forn.nome.split(' ')[0]}: <b style={{ color: 'var(--ink)' }}>{forn.pix}</b> <button type="button" className="btn sec peq" onClick={() => navigator.clipboard?.writeText(forn.pix)}>copiar</button></div>}
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 10, flexWrap: 'wrap' }}>
@@ -298,7 +310,8 @@ function Relatorio({ verbas, pagamentos, usado }) {
   const folha = useRef()
   const v = verbas.find((x) => x.id === verbaId)
   const itens = (v ? pagamentos.filter((p) => p.verba_id === v.id) : pagamentos.filter((p) => p.pago_em >= ini && p.pago_em <= fim)).filter((p) => p.status === 'pago').sort((a, b) => a.pago_em.localeCompare(b.pago_em))
-  const total = itens.reduce((s, p) => s + Number(p.valor), 0)
+  const total = itens.reduce((s, p) => s + custoTotal(p), 0)
+  const temImp = itens.some((p) => Number(p.imposto_repasse) > 0)
   async function pdf() {
     setGerando(true)
     const html2pdf = (await import('html2pdf.js')).default
@@ -320,12 +333,14 @@ function Relatorio({ verbas, pagamentos, usado }) {
         </div>
         {!itens.length && <div style={{ fontSize: 13, color: '#666' }}>Nenhum pagamento neste filtro.</div>}
         {!!itens.length && <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-          <thead><tr style={{ background: '#f2f2f2' }}>{['Data', 'Pago a', 'Serviço / tipo', 'Referente a / evento', 'Forma', 'Valor'].map((h) => <th key={h} style={{ ...td, textAlign: h === 'Valor' ? 'right' : 'left', fontWeight: 700 }}>{h}</th>)}</tr></thead>
-          <tbody>{itens.map((p) => <tr key={p.id}><td style={td}>{dia(p.pago_em)}</td><td style={td}>{p.fornecedor?.nome || 'Despesa'}</td><td style={td}>{p.funcao || p.categoria || '—'}</td><td style={td}>{[p.referente, p.job?.titulo].filter(Boolean).join(' · ')}</td><td style={td}>{p.forma}</td><td style={{ ...td, textAlign: 'right', whiteSpace: 'nowrap' }}>{brl(p.valor)}</td></tr>)}</tbody>
+          <thead><tr style={{ background: '#f2f2f2' }}>{['Data', 'Pago a', 'Serviço / tipo', 'Referente a / evento', 'Forma', ...(temImp ? ['Valor pago', 'Imposto', 'Total'] : ['Valor'])].map((h) => <th key={h} style={{ ...td, textAlign: ['Valor', 'Valor pago', 'Imposto', 'Total'].includes(h) ? 'right' : 'left', fontWeight: 700 }}>{h}</th>)}</tr></thead>
+          <tbody>{itens.map((p) => <tr key={p.id}><td style={td}>{dia(p.pago_em)}</td><td style={td}>{p.fornecedor?.nome || 'Despesa'}</td><td style={td}>{p.funcao || p.categoria || '—'}</td><td style={td}>{[p.referente, p.job?.titulo].filter(Boolean).join(' · ')}</td><td style={td}>{p.forma}</td><td style={{ ...td, textAlign: 'right', whiteSpace: 'nowrap' }}>{brl(p.valor)}</td>{temImp && <><td style={{ ...td, textAlign: 'right', whiteSpace: 'nowrap' }}>{Number(p.imposto_repasse) ? brl(p.imposto_repasse) : '—'}</td><td style={{ ...td, textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 700 }}>{brl(custoTotal(p))}</td></>}</tr>)}</tbody>
         </table>}
         <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2, fontSize: 13 }}>
+          {v && v.valor_nota && Number(v.valor_nota) !== Number(v.valor) && <div>Valor da nota: <b>{brl(v.valor_nota)}</b> · retido: <b>{brl(v.retido)}</b></div>}
           {v && <div>Valor recebido: <b>{brl(v.valor)}</b></div>}
-          <div>Total pago: <b>{brl(total)}</b></div>
+          {temImp && <div style={{ fontSize: 11, color: '#666' }}>Nos repasses a fornecedores o imposto é calculado por dentro: total = valor pago ÷ (1 − alíquota).</div>}
+          <div>Total {temImp ? 'pago + impostos dos repasses' : 'pago'}: <b>{brl(total)}</b></div>
           {v && <div>{Number(v.valor) - usado(v.id) >= 0 ? 'Saldo restante' : 'Diferença a receber'}: <b>{brl(Math.abs(Number(v.valor) - usado(v.id)))}</b></div>}
         </div>
       </div>
@@ -343,15 +358,16 @@ function PorEvento({ verbas, pagamentos }) {
     const desp = pagamentos.filter((p) => p.job_id === id && ['pago', 'a_pagar'].includes(p.status))
     const rec = verbas.filter((v) => v.job_id === id)
     const job = desp.find((p) => p.job)?.job || rec.find((v) => v.job)?.job || { titulo: 'Evento', inicio: '' }
-    const recebido = rec.reduce((s, v) => s + Number(v.valor), 0), gasto = desp.reduce((s, p) => s + Number(p.valor), 0)
+    const recebido = rec.reduce((s, v) => s + Number(v.valor_nota || v.valor), 0), gasto = desp.reduce((s, p) => s + Number(p.valor), 0)
+    const impRepasse = desp.reduce((s, p) => s + Number(p.imposto_repasse || 0), 0)
     const imposto = recebido * pct / 100
-    return { id, job, desp, rec, recebido, gasto, imposto, resultado: recebido - gasto - imposto }
+    return { id, job, desp, rec, recebido, gasto, imposto, impRepasse, resultado: recebido - gasto - imposto }
   }).sort((a, b) => String(b.job.inicio).localeCompare(String(a.job.inicio)))
   async function salvarPct(v) { setImp(v); await supabase.from('configuracoes').upsert({ chave: 'imposto_percentual', valor: { valor: v } }) }
   return <div className="grade">
     <div className="card" style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
       <div style={{ flex: 1, minWidth: 220 }} className="sub">Quanto entrou de cada evento, quanto saiu (fornecedores, gasolina, almoço…), o imposto e o que sobrou. Para entrar aqui, ligue o dinheiro recebido e as despesas ao evento.</div>
-      <label className="campo" style={{ width: 160 }}>Imposto (% do recebido)<input inputMode="decimal" value={String(pct).replace('.', ',')} onChange={(e) => setImp(Number(e.target.value.replace(',', '.')) || 0)} onBlur={(e) => salvarPct(Number(e.target.value.replace(',', '.')) || 0)} /></label>
+      <label className="campo" style={{ width: 180 }}>Alíquota do imposto (%)<input inputMode="decimal" value={String(pct).replace('.', ',')} onChange={(e) => setImp(Number(e.target.value.replace(',', '.')) || 0)} onBlur={(e) => salvarPct(Number(e.target.value.replace(',', '.')) || 0)} /></label>
     </div>
     {!linhas.length && <div className="card vazio">Nenhum evento com valores ainda. Ao registrar dinheiro recebido ou uma despesa, escolha o evento.</div>}
     {linhas.map((l) => <div key={l.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -363,7 +379,7 @@ function PorEvento({ verbas, pagamentos }) {
       {aberto === l.id && <div style={{ display: 'flex', flexDirection: 'column', gap: 4, borderTop: '1px solid var(--line)', paddingTop: 8 }}>
         {l.rec.map((v) => <div key={v.id} className="sub" style={{ display: 'flex', gap: 8 }}><span style={{ flex: 1 }}>➕ {dia(v.recebido_em)} · {v.pagador}{v.descricao ? ' · ' + v.descricao : ''}</span><b style={{ color: '#0E7A5F' }}>{brl(v.valor)}</b></div>)}
         {l.desp.map((p) => <div key={p.id} className="sub" style={{ display: 'flex', gap: 8 }}><span style={{ flex: 1 }}>{p.status === 'a_pagar' ? '⏳' : '➖'} {dia(p.pago_em)} · {p.fornecedor?.nome || p.categoria || 'Despesa'} · {p.referente || ''}{p.status === 'a_pagar' ? ' (a pagar)' : ''}</span><b style={{ color: 'var(--ink)' }}>{brl(p.valor)}</b></div>)}
-        {!!pct && <div className="sub" style={{ display: 'flex', gap: 8 }}><span style={{ flex: 1 }}>➖ Imposto ({String(pct).replace('.', ',')}% do recebido)</span><b style={{ color: 'var(--ink)' }}>{brl(l.imposto)}</b></div>}
+        {!!pct && <div className="sub" style={{ display: 'flex', gap: 8 }}><span style={{ flex: 1 }}>➖ Imposto ({String(pct).replace('.', ',')}% da nota){l.impRepasse ? ` · ${brl(l.impRepasse)} dele é dos repasses (cobrado do cliente) e ${brl(l.imposto - l.impRepasse)} é do seu serviço` : ''}</span><b style={{ color: 'var(--ink)' }}>{brl(l.imposto)}</b></div>}
       </div>}
     </div>)}
   </div>

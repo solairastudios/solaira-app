@@ -3,6 +3,8 @@ import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { useSessao } from '../sessao'
 import { dataCurta } from '../util'
+import { useAliquota, repasse, custoTotal } from './imposto'
+import Repasse from './Repasse'
 
 export const CATEGORIAS_DESPESA = ['Combustível', 'Alimentação', 'Material e manutenção', 'Transporte e pedágio', 'Hospedagem', 'Serviço de terceiro', 'Outros']
 const brl = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -27,19 +29,20 @@ export default function DespesaModal({ inicial = {}, onFechar }) {
   const desde = new Date(Date.now() - 60 * 86400000).toISOString(), ate = new Date(Date.now() + 30 * 86400000).toISOString()
   const jobs = useDados(() => supabase.from('jobs').select('id,titulo,inicio,fim,montagem_inicio').neq('status', 'cancelado').neq('tipo', 'pessoal').gte('inicio', desde).lte('inicio', ate).order('inicio', { ascending: false }), ['jobs']).dados || []
   const verbas = useDados(() => supabase.from('verbas').select('id,pagador,descricao,valor,recebido_em,encerrada').eq('encerrada', false).order('recebido_em', { ascending: false }), ['verbas']).dados || []
-  const usos = useDados(() => supabase.from('fornecedor_pagamentos').select('verba_id,valor').not('verba_id', 'is', null), ['fornecedor_pagamentos']).dados || []
+  const aliq = useAliquota()
+  const usos = useDados(() => supabase.from('fornecedor_pagamentos').select('verba_id,valor,imposto_repasse').not('verba_id', 'is', null), ['fornecedor_pagamentos']).dados || []
   const fornecedores = useDados(() => supabase.from('fornecedores').select('id,nome').eq('ativo', true).order('nome'), ['fornecedores']).dados || []
   const pixes = useDados(() => supabase.from('pix_equipe').select('perfil_id,pix'), ['pix_equipe']).dados || []
   const pessoas = useDados(() => supabase.from('perfis').select('id,nome').eq('ativo', true).in('papel', ['admin', 'financeiro', 'equipe']).order('nome'), ['perfis']).dados || []
   const agoraJob = jobs.find((j) => new Date(j.montagem_inicio || j.inicio) <= new Date(agora.getTime() + 6 * 3600000) && new Date(j.fim) >= new Date(agora.getTime() - 6 * 3600000))
-  const [d, setD] = useState({ valor: '', referente: '', categoria: '', quando: paraInput(agora), status: 'pago', saiu: 'Conta da Solaira', pago_por: perfil?.id || '', forma: 'Pix', job_id: inicial.job_id ?? null, fornecedor_id: '', ...inicial })
+  const [d, setD] = useState({ valor: '', referente: '', categoria: '', quando: paraInput(agora), repasse: false, status: 'pago', saiu: 'Conta da Solaira', pago_por: perfil?.id || '', forma: 'Pix', job_id: inicial.job_id ?? null, fornecedor_id: '', ...inicial })
   const jobId = d.job_id === null && agoraJob ? agoraJob.id : d.job_id
   const [arq, setArq] = useState(null)
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
   const ref = useRef()
   const pixDe = (id) => pixes.find((x) => x.perfil_id === id)?.pix || ''
-  const saldo = (v) => Number(v.valor) - usos.filter((u) => u.verba_id === v.id).reduce((s, u) => s + Number(u.valor), 0)
+  const saldo = (v) => Number(v.valor) - usos.filter((u) => u.verba_id === v.id).reduce((s, u) => s + custoTotal(u), 0)
 
   async function salvar(e) {
     e.preventDefault()
@@ -61,7 +64,7 @@ export default function DespesaModal({ inicial = {}, onFechar }) {
     const r = await supabase.from('fornecedor_pagamentos').insert({
       fornecedor_id: d.fornecedor_id || null, valor, categoria: d.categoria, referente: d.referente.trim(), quando: quando.toISOString(),
       pago_em: d.quando.slice(0, 10), forma: d.forma, origem: verba ? 'Verba recebida (abater)' : d.saiu, verba_id: verba,
-      job_id: jobId || null, status: d.status, comprovante, criado_por: perfil?.id, pago_por: d.saiu === 'Conta pessoal' ? d.pago_por : null,
+      job_id: jobId || null, repasse: !!d.repasse, aliquota: d.repasse ? aliq : null, imposto_repasse: d.repasse ? repasse(valor, aliq).imposto : 0, status: d.status, comprovante, criado_por: perfil?.id, pago_por: d.saiu === 'Conta pessoal' ? d.pago_por : null,
     })
     setSalvando(false)
     if (r.error) return setErro(r.error.message)
@@ -103,6 +106,7 @@ export default function DespesaModal({ inicial = {}, onFechar }) {
           <select value={d.fornecedor_id} onChange={(e) => setD({ ...d, fornecedor_id: e.target.value })}><option value="">Não</option>{fornecedores.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}</select>
         </label>
       </div>
+      <Repasse ligado={!!d.repasse} onMudar={(x) => setD({ ...d, repasse: x })} valor={Number(String(d.valor).replace(/\./g, '').replace(',', '.')) || 0} aliquota={aliq} />
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 10 }}>
         <input ref={ref} type="file" accept="image/*,application/pdf" capture="environment" hidden onChange={(e) => setArq(e.target.files?.[0] || null)} />
         <button type="button" className="btn sec peq" onClick={() => ref.current?.click()}>📷 {arq ? arq.name : 'Foto do comprovante / nota'}</button>
