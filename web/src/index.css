@@ -588,3 +588,10 @@ html[data-tema="claro"] { --tr-col: #F1F2F4; --tr-col-sobre: #E2E6EC; --tr-card:
 .conflito-sala > b { color: #F97066; font-size: 15px; }
 [data-tema="claro"] .conflito-sala > b { color: #B42318; }
 .conflito-item { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); }
+
+/* pós-produção: produções futuras (desabilitadas) */
+.pos-futuras { margin-top: 22px; padding-top: 16px; border-top: 1px dashed var(--line2, var(--line)); display: flex; flex-direction: column; gap: 8px; }
+.pos-futuras-cab { display: flex; flex-direction: column; gap: 2px; margin-bottom: 4px; }
+.pos-futura { position: relative; }
+.pos-futura > div[inert] { opacity: .38; filter: grayscale(.6); pointer-events: none; user-select: none; }
+.pos-libera { position: absolute; top: 10px; right: 12px; z-index: 2; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--soft); border: 1px solid var(--line); color: var(--ink); }
