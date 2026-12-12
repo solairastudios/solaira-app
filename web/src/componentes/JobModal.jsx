@@ -7,6 +7,7 @@ import { useSessao } from '../sessao'
 import Checklist from './Checklist'
 import { UltimasAlteracoes, CarimboAgendamento } from './Historico'
 import { gerarLinhas } from './linhas'
+import ConflitoSala, { useConflitos } from './ConflitoSala'
 
 export const APOIO = { camarim: 'Camarim pronto', cafe: 'Café', coffee_break: 'Coffee break', agua: 'Água', recepcao: 'Recepção do cliente' }
 const GRANDES = ['podcast', 'evento_externo', 'transmissao']
@@ -92,6 +93,8 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     if (alvo !== f.montagem_inicio) setF((x) => ({ ...x, montagem_inicio: alvo }))
   }, [f.inicio, minAntes, chegadaManual])
   const inteiro = espacos.find((e) => e.id === f.espaco_id)?.nome?.startsWith('Estúdio inteiro')
+  const conflitos = useConflitos({ inicio: f.inicio, fim: f.fim, montagem: f.montagem_inicio, espacoId: f.espaco_id, extras: f.salas_extras || [], ignorar: job?.id, espacos })
+  const pedidoTxt = (() => { try { return `${new Date(f.montagem_inicio || f.inicio).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} até ${hora(f.fim)}` } catch { return '' } })()
   const porNome = (n) => espacos.find((e) => e.nome === n)?.id
   const usaE3 = tipoEspaco === 'sala' && !!porNome('Estúdio 3') && (f.espaco_id === porNome('Estúdio 3') || (!inteiro && f.salas_extras.includes(porNome('Estúdio 3'))))
   // equipamentos reservados: avisa se estão em outro evento no mesmo horário ou fora do estúdio
@@ -185,6 +188,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     if (inteiro && !admin && !f.reuniao_em) { setErro('Evento com o estúdio inteiro precisa de uma reunião de alinhamento marcada.'); setSalvando(false); return }
     if (novo) dados.status = (inteiro && !admin) || (varias && !gestao) || (r22 === 'aprovacao' && !gestao) ? 'aguardando_aprovacao' : 'confirmado'
 
+    if (conflitos.length) { setErro(`Esse horário bate com "${conflitos[0].titulo}". Mude o horário ou a sala, ou peça para negociar no aviso vermelho lá em cima.`); setSalvando(false); return }
     // conflito de sala (estúdio inteiro conflita com qualquer sala)
     if (tipoEspaco === 'sala' && dados.espaco_id) {
       const idInteiro = espacos.find((e) => e.nome?.startsWith('Estúdio inteiro'))?.id
@@ -294,6 +298,42 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
           ? <div className="parc-produtora parceiro"><span className="sub">🤝 Agendamento de parceiro · parceria de utilização do espaço</span><b>Produção: {job.produtora}</b><span className="sub">{[job.produtora_cnpj && 'CNPJ ' + job.produtora_cnpj, job.cliente_parceiro && 'Cliente do parceiro: ' + job.cliente_parceiro].filter(Boolean).join(' · ') || 'Não faz parte da produção da Solaira Audiovisual.'}</span></div>
           : <div className="parc-produtora"><span className="sub">Produção</span><b>{job?.produtora || 'Solaira Produções Artísticas e Musicais Ltda'}</b></div>}
         <div className="form">
+          <div className="form-secao">1 · Quando e onde</div>
+          <label className="campo">Início<input type="datetime-local" required value={f.inicio} onChange={muda('inicio')} /></label>
+          <label className="campo">Fim<input type="datetime-local" required value={f.fim} onChange={muda('fim')} /></label>
+          {!pessoal && <label className="campo">Chegada / montagem<input type="datetime-local" value={f.montagem_inicio} onChange={(e) => { setChegadaManual(true); setF({ ...f, montagem_inicio: e.target.value }) }} />
+            <span className="sub">{chegadaManual ? <>ajustada à mão · <button type="button" className="link-btn" onClick={() => setChegadaManual(false)}>voltar ao padrão</button></> : minAntes ? `automático: ${minAntes >= 60 ? minAntes / 60 + 'h' : minAntes + ' min'} antes do início` : 'sem chegada antecipada'}</span></label>}
+          {novo && <label className="campo">Repetir
+            <select value={rep.tipo} onChange={(e) => setRep({ ...rep, tipo: e.target.value })}>
+              <option value="">Não repete</option><option value="semanal">Toda semana</option><option value="quinzenal">A cada 2 semanas</option><option value="mensal">Todo mês</option>
+            </select>
+          </label>}
+          {novo && (rep.tipo === 'semanal' || rep.tipo === 'quinzenal') && <div className="campo" style={{ gridColumn: '1 / -1' }}>Em quais dias
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((d, i) => {
+                const on = rep.dias.includes(i) || (!rep.dias.length && new Date(f.inicio).getDay() === i)
+                return <button type="button" key={d} className={'btn peq ' + (on ? '' : 'sec')} onClick={() => { const base = rep.dias.length ? rep.dias : [new Date(f.inicio).getDay()]; setRep({ ...rep, dias: base.includes(i) ? base.filter((x) => x !== i) : [...base, i] }) }}>{d}</button>
+              })}
+            </div>
+          </div>}
+          {novo && rep.tipo === 'mensal' && <div className="campo">Repete<span className="sub">todo dia {new Date(f.inicio).getDate()} de cada mês</span></div>}
+          {novo && rep.tipo && <label className="campo">Repetir até<input type="date" required value={rep.ate} onChange={(e) => setRep({ ...rep, ate: e.target.value })} /></label>}
+          {!novo && job?.repeticao && <div className="campo">Repetição<span className="pill p-blu" style={{ alignSelf: 'flex-start' }}>evento recorrente · {job.repeticao}</span></div>}
+          <div className="campo" style={{ gridColumn: '1 / -1' }}>Onde
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {[['sala', 'Estúdio'], ['externo', 'Externo'], ['pessoal', 'Pessoal']].map(([k, v]) => (
+                <button type="button" key={k} className={'btn peq ' + (tipoEspaco === k ? '' : 'sec')} onClick={() => escolherOnde(k)}>{v}</button>
+              ))}
+            </div>
+          </div>
+          {tipoEspaco === 'sala' && <label className="campo">Qual sala
+            <select value={f.espaco_id} onChange={muda('espaco_id')}>{salas.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select>
+            {!inteiro && <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6, alignItems: 'center' }}><span className="sub">Também usa:</span>
+              {salas.filter((s) => s.id !== f.espaco_id && !s.nome?.startsWith('Estúdio inteiro')).map((s) => { const on = f.salas_extras.includes(s.id); return <button type="button" key={s.id} className={'btn peq ' + (on ? '' : 'sec')} onClick={() => setF({ ...f, salas_extras: on ? f.salas_extras.filter((x) => x !== s.id) : [...f.salas_extras, s.id] })}>{on ? '✓ ' : '+ '}{s.nome}</button> })}
+            </span>}
+          </label>}
+          {conflitos.length > 0 && <div className="campo" style={{ gridColumn: '1 / -1' }}><ConflitoSala conflitos={conflitos} pedido={pedidoTxt} /></div>}
+          <div className="form-secao">2 · Sobre o evento</div>
           <label className="campo" style={{ gridColumn: '1 / -1' }}>Título
             <input required value={f.titulo} onChange={muda('titulo')} placeholder="Ex.: Podcast Carlitos ep. 13" />
           </label>
@@ -324,19 +364,6 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
           {contatos.length > 0 && <label className="campo">Contato (quem pediu)
             <select value={f.contato_id} onChange={muda('contato_id')}><option value="">—</option>{contatos.map((k) => <option key={k.id} value={k.id}>{k.nome}{k.cargo ? ` · ${k.cargo}` : ''}{k.demanda ? ` · ${k.demanda}` : ''}</option>)}</select>
           </label>}
-          <div className="campo" style={{ gridColumn: '1 / -1' }}>Onde
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {[['sala', 'Estúdio'], ['externo', 'Externo'], ['pessoal', 'Pessoal']].map(([k, v]) => (
-                <button type="button" key={k} className={'btn peq ' + (tipoEspaco === k ? '' : 'sec')} onClick={() => escolherOnde(k)}>{v}</button>
-              ))}
-            </div>
-          </div>
-          {tipoEspaco === 'sala' && <label className="campo">Qual sala
-            <select value={f.espaco_id} onChange={muda('espaco_id')}>{salas.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select>
-            {!inteiro && <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6, alignItems: 'center' }}><span className="sub">Também usa:</span>
-              {salas.filter((s) => s.id !== f.espaco_id && !s.nome?.startsWith('Estúdio inteiro')).map((s) => { const on = f.salas_extras.includes(s.id); return <button type="button" key={s.id} className={'btn peq ' + (on ? '' : 'sec')} onClick={() => setF({ ...f, salas_extras: on ? f.salas_extras.filter((x) => x !== s.id) : [...f.salas_extras, s.id] })}>{on ? '✓ ' : '+ '}{s.nome}</button> })}
-            </span>}
-          </label>}
           {usaE3 && <Estudio3 f={f} setF={setF} pessoas={pessoas} equips={equips} />}
           {inteiro && <div className="campo" style={{ gridColumn: '1 / -1' }}><div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 10 }}>Usa todas as salas: {admin ? 'como você é administrador, fica confirmado direto.' : 'precisa da autorização do Henrique. Marque a reunião de alinhamento; o pedido aparece para ele aprovar.'}</div></div>}
           {inteiro && <label className="campo">Reunião de alinhamento<input type="datetime-local" value={f.reuniao_em} onChange={muda('reuniao_em')} /></label>}
@@ -364,26 +391,6 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
               <span className="sub">Quem prepara também deixa a sala pronta na formação padrão quando terminar (vira uma tarefa com prazo).</span>
             </div>
           )}
-          {!pessoal && <label className="campo">Chegada / montagem<input type="datetime-local" value={f.montagem_inicio} onChange={(e) => { setChegadaManual(true); setF({ ...f, montagem_inicio: e.target.value }) }} />
-            <span className="sub">{chegadaManual ? <>ajustada à mão · <button type="button" className="link-btn" onClick={() => setChegadaManual(false)}>voltar ao padrão</button></> : minAntes ? `automático: ${minAntes >= 60 ? minAntes / 60 + 'h' : minAntes + ' min'} antes do início` : 'sem chegada antecipada'}</span></label>}
-          <label className="campo">Início<input type="datetime-local" required value={f.inicio} onChange={muda('inicio')} /></label>
-          <label className="campo">Fim<input type="datetime-local" required value={f.fim} onChange={muda('fim')} /></label>
-          {novo && <label className="campo">Repetir
-            <select value={rep.tipo} onChange={(e) => setRep({ ...rep, tipo: e.target.value })}>
-              <option value="">Não repete</option><option value="semanal">Toda semana</option><option value="quinzenal">A cada 2 semanas</option><option value="mensal">Todo mês</option>
-            </select>
-          </label>}
-          {novo && (rep.tipo === 'semanal' || rep.tipo === 'quinzenal') && <div className="campo" style={{ gridColumn: '1 / -1' }}>Em quais dias
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((d, i) => {
-                const on = rep.dias.includes(i) || (!rep.dias.length && new Date(f.inicio).getDay() === i)
-                return <button type="button" key={d} className={'btn peq ' + (on ? '' : 'sec')} onClick={() => { const base = rep.dias.length ? rep.dias : [new Date(f.inicio).getDay()]; setRep({ ...rep, dias: base.includes(i) ? base.filter((x) => x !== i) : [...base, i] }) }}>{d}</button>
-              })}
-            </div>
-          </div>}
-          {novo && rep.tipo === 'mensal' && <div className="campo">Repete<span className="sub">todo dia {new Date(f.inicio).getDate()} de cada mês</span></div>}
-          {novo && rep.tipo && <label className="campo">Repetir até<input type="date" required value={rep.ate} onChange={(e) => setRep({ ...rep, ate: e.target.value })} /></label>}
-          {!novo && job?.repeticao && <div className="campo">Repetição<span className="pill p-blu" style={{ alignSelf: 'flex-start' }}>evento recorrente · {job.repeticao}</span></div>}
           {!pessoal && <label className="campo">Responsável pelo backup
             <select value={f.responsavel_backup} onChange={muda('responsavel_backup')}><option value="">—</option>{pessoas.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select>
           </label>}
