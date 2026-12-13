@@ -666,3 +666,6 @@ html[data-tema="claro"] { --tr-col: #F1F2F4; --tr-col-sobre: #E2E6EC; --tr-card:
 .conversa-pedido input { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--card); color: var(--ink); min-height: 40px; }
 .confirmar-ev { background: #12B76A !important; color: #fff !important; border-color: #12B76A !important; }
 .cp-msg.alteracao { background: rgba(240,68,56,.12); border: 1px solid rgba(240,68,56,.35); align-self: stretch; max-width: 100%; }
+
+.ptt-solic { padding: 16px 18px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); display: flex; flex-direction: column; gap: 8px; }
+.ptt-solic.pendente { border: 2px solid #F04438; background: rgba(240,68,56,.1); }

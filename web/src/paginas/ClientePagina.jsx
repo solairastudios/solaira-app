@@ -6,6 +6,7 @@ import { useSessao } from '../sessao'
 import Campanhas, { FUNDOS } from '../componentes/Portal'
 import { ClienteModal } from './Clientes'
 import PortalTeatro from '../componentes/PortalTeatro'
+import { SolicitarTeatro } from '../componentes/SolicitacoesTeatro'
 
 const SITE = 'https://app.solairastudios.com'
 const CATS = { recorrente: 'Recorrente', esporadico: 'Esporádico', avulso: 'Avulso' }
@@ -28,7 +29,7 @@ export default function ClientePagina() {
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><Link className="btn" to={'/ver-cliente/' + c.id} style={{ textDecoration: 'none' }}>👁 Ver como o cliente vê</Link><button className="btn sec" onClick={() => setCadastro(true)}>Cadastro e contatos</button></div>
       </div>
       <div className="seg" style={{ alignSelf: 'flex-start' }}>
-        {[['campanhas', c.portal_local ? 'Campanhas' : 'Campanhas e quadro'], ['previa', c.portal_local ? 'Como o teatro vê' : 'Como o cliente vê'], ...(gestao ? [['acesso', 'Identidade e acesso']] : [])].map(([k, n]) => (
+        {[['campanhas', c.portal_local ? 'Campanhas' : 'Campanhas e quadro'], ...(c.portal_local && gestao ? [['solicitar', 'Pedir acesso ao teatro']] : []), ['previa', c.portal_local ? 'Como o teatro vê' : 'Como o cliente vê'], ...(gestao ? [['acesso', 'Identidade e acesso']] : [])].map(([k, n]) => (
           <button key={k} className={'btn peq ' + (aba === k ? '' : 'sec')} onClick={() => setAba(k)}>{n}</button>
         ))}
       </div>
@@ -37,6 +38,7 @@ export default function ClientePagina() {
         <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: '8px 12px', alignSelf: 'flex-start' }}>👁 Prévia: é assim que {c.nome} enxerga. Cartões e notas ocultos não aparecem, e nada aqui é editável.</div>
         <div className="pt-previa">{c.portal_local ? <PortalTeatro clienteId={id} previa /> : <Campanhas clienteId={id} modo="cliente" somenteLeitura />}</div>
       </>}
+      {aba === 'solicitar' && gestao && c.portal_local && <SolicitarTeatro clienteId={id} />}
       {aba === 'acesso' && gestao && <Acesso cliente={c} />}
       {cadastro && <ClienteModal c={c} onFechar={() => setCadastro(false)} />}
     </>

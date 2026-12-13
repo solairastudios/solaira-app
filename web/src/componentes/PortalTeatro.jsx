@@ -3,6 +3,7 @@ import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { useSessao } from '../sessao'
 import { FichaVer } from './FichaTeatro'
+import { SolicitacoesParaTeatro } from './SolicitacoesTeatro'
 
 export const SERVICOS_TEATRO = ['Iluminação', 'Sonorização', 'Projeção', 'Carregador', 'Representante técnico']
 export const PAGANTES = ['FEVRE', 'Outra secretaria', 'Empresa ou particular']
@@ -55,6 +56,8 @@ export default function PortalTeatro({ clienteId, previa }) {
         </div>
         <button className="btn ptt-pedir" onClick={() => setPedir(true)}>+ Contratar · Solaira Audiovisual</button>
       </section>
+
+      <SolicitacoesParaTeatro clienteId={clienteId} previa={previa} />
 
       {!!ocorrencias.length && <section className="ptt-ocorrencias">
         <div className="pt-rotulo" style={{ color: '#FDB022' }}>Para o teatro resolver · {ocorrencias.length}</div>
