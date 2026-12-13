@@ -49,7 +49,7 @@ export default function PortalTeatro({ clienteId, previa }) {
         <div style={{ flex: '1 1 340px', display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div className="pt-rotulo">{previa ? 'Prévia · como o teatro vê' : `Olá${primeiro ? ', ' + primeiro : ''}`}</div>
           <h1 style={{ margin: 0 }}>Teatro Municipal Maestro Franklin</h1>
-          <div className="ptt-cidade">Volta Redonda · Portal do Teatro com a Solaira</div>
+          <div className="ptt-cidade">Volta Redonda · Portal do Teatro com a Solaira Audiovisual</div>
           <p style={{ margin: 0, color: 'var(--muted2)', fontSize: 15, lineHeight: 1.5 }}>Os eventos em que a Solaira trabalha no Teatro Maestro Franklin: horários, equipe escalada e tudo o que aconteceu em cada um. Precisa da gente? Contrate a Solaira Audiovisual por aqui.</p>
         </div>
         <button className="btn ptt-pedir" onClick={() => setPedir(true)}>+ Contratar · Solaira Audiovisual</button>

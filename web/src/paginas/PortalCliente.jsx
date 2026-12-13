@@ -21,7 +21,7 @@ export default function PortalCliente({ verComoId, onSairVer }) {
     <div className="pt-pagina">
       {verComoId && <div className="faixa-simulacao"><span>👁 Vendo como {cli?.nome || 'o cliente'} vê o portal · nada aqui pode ser alterado</span><button className="btn peq" onClick={onSairVer}>Sair</button></div>}
       <header className="pt-topo">
-        <div className="pt-marca"><i>S</i><div><b>Solaira Studios</b><span>{cli?.portal_local ? 'Portal Teatro Municipal' : 'Portal do cliente'}</span></div></div>
+        <div className="pt-marca"><i>S</i><div><b>{cli?.portal_local ? 'Solaira Audiovisual' : 'Solaira Studios'}</b><span>{cli?.portal_local ? 'Portal do Teatro' : 'Portal do cliente'}</span></div></div>
         <div className="pt-usuario">
           <span className="pt-nome">{verComoId ? 'Visitante' : perfil?.nome}</span>
           <BotaoAvisos />
