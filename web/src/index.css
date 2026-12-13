@@ -642,3 +642,13 @@ html[data-tema="claro"] { --tr-col: #F1F2F4; --tr-col-sobre: #E2E6EC; --tr-card:
 .tag-pt { background: #F79009; color: #1a1205; font-weight: 800; font-size: 11px; letter-spacing: 1px; padding: 4px 10px; border-radius: 999px; }
 .pedido-teatro { display: flex; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); }
 .link-mini { all: unset; cursor: pointer; font-size: 12.5px; text-decoration: underline; color: var(--muted2); align-self: flex-start; }
+
+.ptt-cidade { font-size: 14px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: #F79009; }
+.ficha { display: flex; flex-direction: column; gap: 12px; }
+.ficha-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 16px; }
+.ficha-grade > div { display: flex; flex-direction: column; gap: 2px; } .ficha-grade small { font-size: 12px; color: var(--muted2); } .ficha-grade b { font-size: 14px; }
+.ficha-luz { display: flex; flex-direction: column; gap: 8px; }
+.ficha-tabela td, .ficha-tabela th { padding: 6px 10px; font-size: 13.5px; }
+.ficha-luz-edit { margin-top: 14px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--soft); display: flex; flex-direction: column; gap: 8px; }
+.ficha-luz-linha { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.ficha-luz-linha input, .ficha-luz-edit details input { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--card); color: var(--ink); min-height: 40px; box-sizing: border-box; }

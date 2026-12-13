@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { useSessao } from '../sessao'
+import { FichaVer } from './FichaTeatro'
 
 export const SERVICOS_TEATRO = ['Iluminação', 'Sonorização', 'Projeção', 'Consultoria de áudio', 'Operador de luz', 'Operador de som', 'Filmagem', 'Fotografia', 'Transmissão ao vivo', 'Carregador', 'Eletricista']
 export const REGISTRO = {
@@ -20,6 +21,7 @@ export default function PortalTeatro({ clienteId, previa }) {
   const eventos = useDados(() => supabase.rpc('portal_teatro_eventos', previa ? { p_cliente: clienteId } : {}), ['jobs', 'job_equipe', 'pedidos_teatro'], [clienteId]).dados || []
   const ids = eventos.map((e) => e.id)
   const registros = useDados(() => ids.length ? supabase.from('teatro_registros').select('*').in('job_id', ids).order('quando') : Promise.resolve({ data: [] }), ['teatro_registros'], [ids.join(',')]).dados || []
+  const fichas = useDados(() => ids.length ? supabase.from('teatro_fichas').select('*').in('job_id', ids) : Promise.resolve({ data: [] }), ['teatro_fichas'], [ids.join(',')]).dados || []
   const pedidos = useDados(() => supabase.from('pedidos_teatro').select('*').eq('cliente_id', clienteId).order('criado_em', { ascending: false }), ['pedidos_teatro'], [clienteId]).dados || []
   const [aberto, setAberto] = useState(null)
   const [pedir, setPedir] = useState(false)
@@ -45,7 +47,8 @@ export default function PortalTeatro({ clienteId, previa }) {
       <section className="ptt-hero">
         <div style={{ flex: '1 1 340px', display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div className="pt-rotulo">{previa ? 'Prévia · como o teatro vê' : `Olá${primeiro ? ', ' + primeiro : ''}`}</div>
-          <h1 style={{ margin: 0 }}>Portal Teatro Municipal</h1>
+          <h1 style={{ margin: 0 }}>Teatro Municipal Maestro Franklin</h1>
+          <div className="ptt-cidade">Volta Redonda · Portal do Teatro com a Solaira</div>
           <p style={{ margin: 0, color: 'var(--muted2)', fontSize: 15, lineHeight: 1.5 }}>Os eventos em que a Solaira trabalha no Teatro Maestro Franklin: horários, equipe escalada e tudo o que aconteceu em cada um. Precisa da gente? Faça o pedido por aqui.</p>
         </div>
         <button className="btn ptt-pedir" onClick={() => setPedir(true)}>+ Fazer um pedido</button>
@@ -66,6 +69,7 @@ export default function PortalTeatro({ clienteId, previa }) {
       {destaque ? <section className="ptt-destaque">
         <div className="pt-rotulo">Próximo evento com a Solaira</div>
         <h2>{destaque.titulo}</h2>
+        {(() => { const fd = fichas.find((f) => f.job_id === destaque.id); return fd && (fd.natureza || fd.contratante) ? <div className="ptt-rodape-ev">{fd.natureza && <span className="pill p-blu">{{ publico: 'Público', privado: 'Privado', particular: 'Particular' }[fd.natureza]}</span>}{fd.contratante && <span>Contratante: <b>{fd.contratante}</b></span>}{fd.pagante && <span>Quem paga: <b>{fd.pagante}</b></span>}</div> : null })()}
         <div className="ptt-quando">{diaLongo(destaque.inicio)}</div>
         <div className="ptt-horarios">
           {new Date(destaque.montagem) < new Date(destaque.inicio) && <div><b>{h(destaque.montagem)}</b><small>Solaira chega e monta</small></div>}
@@ -78,7 +82,7 @@ export default function PortalTeatro({ clienteId, previa }) {
 
       <section className="ptt-bloco">
         <div className="pt-rotulo">Próximos eventos · {proximos.length}</div>
-        {proximos.map((e) => <EventoLinha key={e.id} e={e} regs={doEvento(e.id)} aberto={aberto === e.id} onAbrir={() => setAberto(aberto === e.id ? null : e.id)} />)}
+        {proximos.map((e) => <EventoLinha key={e.id} e={e} ficha={fichas.find((f) => f.job_id === e.id)} regs={doEvento(e.id)} aberto={aberto === e.id} onAbrir={() => setAberto(aberto === e.id ? null : e.id)} />)}
         {!proximos.length && <div className="sub">Nada marcado daqui para frente.</div>}
       </section>
 
@@ -93,7 +97,7 @@ export default function PortalTeatro({ clienteId, previa }) {
 
       {!!passados.length && <section className="ptt-bloco">
         <div className="pt-rotulo">Eventos realizados</div>
-        {passados.map((e) => <EventoLinha key={e.id} e={e} regs={doEvento(e.id)} aberto={aberto === e.id} onAbrir={() => setAberto(aberto === e.id ? null : e.id)} passado />)}
+        {passados.map((e) => <EventoLinha key={e.id} e={e} ficha={fichas.find((f) => f.job_id === e.id)} regs={doEvento(e.id)} aberto={aberto === e.id} onAbrir={() => setAberto(aberto === e.id ? null : e.id)} passado />)}
       </section>}
 
       {pedir && <PedidoModal clienteId={clienteId} previa={previa} onFechar={() => setPedir(false)} />}
@@ -101,7 +105,7 @@ export default function PortalTeatro({ clienteId, previa }) {
   )
 }
 
-function EventoLinha({ e, regs, aberto, onAbrir, passado }) {
+function EventoLinha({ e, ficha, regs, aberto, onAbrir, passado }) {
   const fechou = regs.find((r) => r.tipo === 'fechamento')
   return <div className={'ptt-ev' + (passado ? ' passado' : '')}>
     <button type="button" className="ptt-linha" onClick={onAbrir} aria-expanded={aberto}>
@@ -112,6 +116,8 @@ function EventoLinha({ e, regs, aberto, onAbrir, passado }) {
     </button>
     {aberto && <div className="ptt-detalhe">
       <div className="ptt-rodape-ev"><span>Equipe Solaira: <b>{e.equipe.length ? e.equipe.join(', ') : 'a definir'}</b></span><span>Responsável: <b>{e.responsavel}</b></span></div>
+      <div className="pt-rotulo" style={{ marginTop: 6 }}>Ficha do evento</div>
+      <FichaVer ficha={ficha} />
       <div className="pt-rotulo" style={{ marginTop: 6 }}>Registro do dia</div>
       {!regs.length && <div className="sub">{passado ? 'Nenhum registro feito neste evento.' : 'Os registros aparecem aqui no dia: chegada da equipe, abertura, limpeza, ocorrências e fechamento.'}</div>}
       {regs.map((r) => <div key={r.id} className="ptt-reg">

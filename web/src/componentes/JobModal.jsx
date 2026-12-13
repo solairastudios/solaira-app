@@ -8,6 +8,7 @@ import Checklist from './Checklist'
 import { UltimasAlteracoes, CarimboAgendamento } from './Historico'
 import { gerarLinhas } from './linhas'
 import ConflitoSala, { useConflitos } from './ConflitoSala'
+import RegistroTeatro from './RegistroTeatro'
 
 export const APOIO = { camarim: 'Camarim pronto', cafe: 'Café', coffee_break: 'Coffee break', agua: 'Água', recepcao: 'Recepção do cliente' }
 const GRANDES = ['podcast', 'evento_externo', 'transmissao']
@@ -464,6 +465,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
         {novo && !pessoal && <div className="sub">Ao salvar, as rotinas automáticas deste tipo de job (backup, fundo infinito, checklist…) são criadas sozinhas.</div>}
         {!erro && regra22h(f, espacos, equips) === 'bloqueio' && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8 }}>🔇 {MSG_BARULHO_22H}</div>}
         {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8 }}>{erro}</div>}
+        {!novo && <div style={{ marginTop: 12 }}><RegistroTeatro job={{ ...job, local_externo: f.local_externo }} /></div>}
         <div className="acoes">
           {!novo && admin && <button type="button" className="btn sec" onClick={cancelar} style={{ marginRight: 'auto', color: '#B42318' }}>Cancelar job</button>}
           <button type="button" className="btn sec" onClick={() => onFechar(false)}>Fechar</button>
