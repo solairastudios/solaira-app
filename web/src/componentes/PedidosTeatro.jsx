@@ -14,12 +14,31 @@ export default function PedidosTeatro({ onCriar }) {
   const dias = [...new Set(lista.map((p) => p.dia))]
   const jobs = useDados(() => dias.length ? supabase.from('jobs').select('id,titulo,inicio,fim,montagem_inicio,status').neq('status', 'cancelado').gte('fim', dias[0] + 'T00:00:00-03:00').lte('inicio', dias[dias.length - 1] + 'T23:59:59-03:00') : Promise.resolve({ data: [] }), ['jobs'], [dias.join(',')]).dados || []
   const [aberto, setAberto] = useState(null)
+  const [confirmando, setConfirmando] = useState(null)
+  const espacos = useDados(() => supabase.from('espacos').select('id,nome'), ['espacos']).dados || []
+  const { perfil } = useSessao()
+  // confirma com um toque: cria um agendamento por dia (horário a confirmar) e avisa o teatro
+  async function confirmar(p) {
+    setConfirmando(p.id)
+    const externo = espacos.find((e) => e.nome === 'Externo')
+    const dias = (p.dias || []).length ? p.dias : [p.dia]
+    let primeiro = null
+    for (const d of dias) {
+      const base = jobDoPedido({ ...p, dia: d, inicio: p.inicio || '08:00', fim: p.fim || '22:00' }, espacos)
+      const r = await supabase.from('jobs').insert({ ...base, espaco_id: externo?.id, status: 'confirmado', criado_por: perfil?.id, montagem_inicio: null, equipamentos: [], produtos: [], apoio: [], salas_extras: [],
+        observacoes: base.observacoes + (p.inicio ? '' : ' · HORÁRIO A CONFIRMAR com o teatro.') }).select('id').single()
+      if (r.error) { alert('Não deu para confirmar: ' + r.error.message); setConfirmando(null); return }
+      primeiro = primeiro || r.data.id
+    }
+    await supabase.from('pedidos_teatro').update({ status: 'confirmado', job_id: primeiro, resposta: 'Evento confirmado pela equipe Solaira Audiovisual. Os detalhes vamos completando por aqui.' }).eq('id', p.id)
+    setConfirmando(null)
+  }
   if (!gestao || !lista.length) return null
   async function status(p, s, resposta) { await supabase.from('pedidos_teatro').update({ status: s, ...(resposta !== undefined ? { resposta } : {}) }).eq('id', p.id) }
   return <div className="pedidos-teatro">
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-      <span className="tag-pt">⭐ PRIORIDADE · PEDIDO DO TEATRO</span>
-      <b>{lista.length === 1 ? '1 pedido esperando resposta' : `${lista.length} pedidos esperando resposta`}</b>
+      <span className="tag-pt">⭐ PRIORIDADE · CONFIRMAR EVENTO DO TEATRO</span>
+      <b>{lista.length === 1 ? 'O teatro pediu a Solaira: confirme este evento' : `O teatro pediu a Solaira: ${lista.length} eventos para confirmar`}</b>
     </div>
     {lista.map((p) => {
       const ini = quando(p, 'inicio'), fim = quando(p, 'fim')
@@ -35,7 +54,8 @@ export default function PedidosTeatro({ onCriar }) {
           <ConversaPedido pedido={p} lado="solaira" />
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-          <button className="btn peq" onClick={() => onCriar(p)}>Criar agendamento</button>
+          <button className="btn peq confirmar-ev" disabled={confirmando === p.id} onClick={() => confirmar(p)}>{confirmando === p.id ? 'Confirmando…' : '✓ Confirmar evento'}</button>
+          <button className="btn sec peq" onClick={() => onCriar(p)}>Confirmar já com horários</button>
           {p.status === 'recebido' && <button className="btn sec peq" onClick={() => status(p, 'em_analise')}>Em análise</button>}
           <button className="btn sec peq" onClick={() => { const r = prompt('Motivo para o teatro (aparece para eles):', 'Infelizmente não temos equipe disponível nesse horário.'); if (r !== null) status(p, 'recusado', r) }}>Não podemos</button>
         </div>

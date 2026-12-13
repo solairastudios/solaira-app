@@ -10,7 +10,7 @@ export const REGISTRO = {
   chegada: ['🟢', 'Equipe Solaira chegou'], saida: ['⚪', 'Equipe Solaira saiu'], abertura: ['🔓', 'Teatro aberto'],
   fechamento: ['🔒', 'Teatro fechado e entregue'], limpeza: ['🧹', 'Limpeza conferida'], ocorrencia: ['⚠️', 'Ocorrência'], nota: ['📝', 'Anotação'],
 }
-const STATUS_PEDIDO = { recebido: ['Recebido', 'p-blu'], em_analise: ['Em análise', 'p-amb'], confirmado: ['Solaira confirmada', 'p-grn'], recusado: ['Não foi possível', 'p-red'] }
+const STATUS_PEDIDO = { recebido: ['Pedido enviado', 'p-amb'], em_analise: ['Pedido enviado · em análise', 'p-amb'], confirmado: ['✓ Evento confirmado pela equipe Solaira Audiovisual', 'p-grn'], recusado: ['Não foi possível atender', 'p-red'] }
 const diaLongo = (d) => { const s = new Date(d).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' }); return s[0].toUpperCase() + s.slice(1) }
 const diaCurto = (d) => new Date(d).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })
 const h = (d) => new Date(d).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
@@ -78,7 +78,7 @@ export default function PortalTeatro({ clienteId, previa }) {
           <div><b>{h(destaque.fim)}</b><small>Fim previsto</small></div>
         </div>
         <div className="ptt-chips">{destaque.servicos.map((s) => <span key={s}>{s}</span>)}</div>
-        <div className="ptt-rodape-ev"><span>Equipe: <b>{destaque.equipe.length ? destaque.equipe.join(', ') : 'a definir'}</b></span><span>Responsável: <b>{destaque.responsavel}</b></span><span className="pill p-grn">Solaira confirmada</span></div>
+        <div className="ptt-rodape-ev"><span>Equipe: <b>{destaque.equipe.length ? destaque.equipe.join(', ') : 'a definir'}</b></span><span>Responsável: <b>{destaque.responsavel}</b></span><span className="pill p-grn">✓ Confirmado pela equipe Solaira Audiovisual</span></div>
       </section> : <section className="card vazio">Nenhum evento da Solaira agendado no teatro por enquanto.</section>}
 
       <section className="ptt-bloco">
@@ -92,7 +92,7 @@ export default function PortalTeatro({ clienteId, previa }) {
         {pedidos.map((p) => <div key={p.id} className="ptt-linha" style={{ cursor: 'default' }}>
           <div className="ptt-data"><b>{dataBR(p.dia)}</b><small>{(p.dias || []).length > 1 ? `+${p.dias.length - 1} dia(s)` : ''}</small></div>
           <div style={{ flex: 1, minWidth: 200, display: 'flex', flexDirection: 'column', gap: 4 }}><b>{p.evento}</b><small>{[(p.dias || []).length > 1 ? p.dias.map(dataBR).join(', ') : '', (p.servicos || []).join(', '), p.pagante_nome ? 'pagamento: ' + p.pagante_nome : ''].filter(Boolean).join(' · ')}</small>{p.resposta && <small style={{ color: 'var(--ink)' }}>Solaira: {p.resposta}</small>}<ConversaPedido pedido={p} lado="teatro" previa={previa} /></div>
-          <span className={'pill ' + (STATUS_PEDIDO[p.status] || STATUS_PEDIDO.recebido)[1]}>{(STATUS_PEDIDO[p.status] || STATUS_PEDIDO.recebido)[0]}</span>
+          <span className={'pill ' + (STATUS_PEDIDO[p.status] || STATUS_PEDIDO.recebido)[1]} style={{ whiteSpace: 'normal', fontSize: 13, padding: '6px 10px' }}>{(STATUS_PEDIDO[p.status] || STATUS_PEDIDO.recebido)[0]}</span>
         </div>)}
       </section>}
 
@@ -154,7 +154,7 @@ function PedidoModal({ clienteId, previa, onFechar }) {
     <form className="modal pedido-simples" onClick={(e) => e.stopPropagation()} onSubmit={enviar} style={{ width: 'min(560px, 100%)' }}>
       {ok ? <>
         <h2>✓ Pedido enviado</h2>
-        <div className="sub" style={{ fontSize: 15 }}>A Solaira recebeu agora. Se precisarmos de mais alguma informação, perguntamos por aqui mesmo, em “Seus pedidos”.</div>
+        <div className="sub" style={{ fontSize: 15 }}>Seu pedido aparece como <b>“Pedido enviado”</b> em “Seus pedidos”. Quando a equipe confirmar, muda para <b style={{ color: '#12B76A' }}>“Evento confirmado pela equipe Solaira Audiovisual”</b>. Se precisarmos de alguma informação, perguntamos por ali mesmo.</div>
         <div className="acoes"><button type="button" className="btn" onClick={onFechar}>Fechar</button></div>
       </> : <>
         <h2>Chamar a Solaira</h2>

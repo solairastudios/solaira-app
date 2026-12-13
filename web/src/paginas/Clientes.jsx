@@ -56,7 +56,7 @@ export default function Clientes() {
                   <td>{(c.cliente_contatos || []).length ? (c.cliente_contatos || []).map((k) => <div key={k.id} style={{ fontSize: 13 }}><b>{k.nome}</b>{k.cargo ? ` · ${k.cargo}` : ''}{k.demanda ? <span className="sub"> · {k.demanda}</span> : ''}</div>) : <span className="sub">—</span>}</td>
                   <td>{portal(c.id)}</td>
                   <td>{c.telefone || '—'}</td>
-                  <td style={{ whiteSpace: 'nowrap' }}><button className="btn peq" onClick={() => ir('/clientes/' + c.id)}>Abrir portal</button> <button className="btn sec peq" onClick={() => setAberto(c)}>Cadastro</button></td>
+                  <td style={{ whiteSpace: 'nowrap' }}><button className="btn peq" onClick={() => ir('/clientes/' + c.id)}>Abrir portal</button> <button className="btn sec peq" onClick={() => ir('/ver-cliente/' + c.id)} title="Ver o portal como o cliente vê">👁 Ver como</button> <button className="btn sec peq" onClick={() => setAberto(c)}>Cadastro</button></td>
                 </tr>
               ))}
             </tbody>
