@@ -91,7 +91,7 @@ export default function PortalTeatro({ clienteId, previa }) {
         <div className="pt-rotulo">Seus pedidos</div>
         {pedidos.map((p) => <div key={p.id} className="ptt-linha" style={{ cursor: 'default' }}>
           <div className="ptt-data"><b>{dataBR(p.dia)}</b><small>{(p.dias || []).length > 1 ? `+${p.dias.length - 1} dia(s)` : ''}</small></div>
-          <div style={{ flex: 1, minWidth: 200, display: 'flex', flexDirection: 'column', gap: 4 }}><b>{p.evento}</b><small>{[(p.dias || []).length > 1 ? p.dias.map(dataBR).join(', ') : '', (p.servicos || []).join(', '), p.pagante_nome ? 'paga: ' + p.pagante_nome : ''].filter(Boolean).join(' · ')}</small>{p.resposta && <small style={{ color: 'var(--ink)' }}>Solaira: {p.resposta}</small>}<ConversaPedido pedido={p} lado="teatro" previa={previa} /></div>
+          <div style={{ flex: 1, minWidth: 200, display: 'flex', flexDirection: 'column', gap: 4 }}><b>{p.evento}</b><small>{[(p.dias || []).length > 1 ? p.dias.map(dataBR).join(', ') : '', (p.servicos || []).join(', '), p.pagante_nome ? 'pagamento: ' + p.pagante_nome : ''].filter(Boolean).join(' · ')}</small>{p.resposta && <small style={{ color: 'var(--ink)' }}>Solaira: {p.resposta}</small>}<ConversaPedido pedido={p} lado="teatro" previa={previa} /></div>
           <span className={'pill ' + (STATUS_PEDIDO[p.status] || STATUS_PEDIDO.recebido)[1]}>{(STATUS_PEDIDO[p.status] || STATUS_PEDIDO.recebido)[0]}</span>
         </div>)}
       </section>}
@@ -143,7 +143,7 @@ function PedidoModal({ clienteId, previa, onFechar }) {
     if (!dias.length) return setErro('Escolha o dia do evento.')
     if (!p.evento.trim()) return setErro('Escreva qual é o evento.')
     if (!p.servicos.length) return setErro('Marque do que o evento precisa.')
-    if (p.pagante !== 'FEVRE' && !p.pagante_nome.trim()) return setErro('Diga quem vai pagar.')
+    if (p.pagante !== 'FEVRE' && !p.pagante_nome.trim()) return setErro('Informe o responsável pelo pagamento.')
     setEnviando(true)
     const r = await supabase.from('pedidos_teatro').insert({ cliente_id: clienteId, evento: p.evento.trim(), dia: dias[0], dias, pagante: p.pagante, pagante_nome: p.pagante === 'FEVRE' ? 'FEVRE' : p.pagante_nome.trim(), servicos: p.servicos, detalhes: p.detalhes.trim() || null, local: 'Teatro Municipal Maestro Franklin' })
     setEnviando(false)
@@ -171,9 +171,9 @@ function PedidoModal({ clienteId, previa, onFechar }) {
         <div className="pedido-passo"><span>3</span><b>Do que vai precisar?</b></div>
         <div className="pedido-opcoes">{SERVICOS_TEATRO.map((s) => <button type="button" key={s} className={'btn ' + (p.servicos.includes(s) ? '' : 'sec')} onClick={() => alternar(s)}>{p.servicos.includes(s) ? '✓ ' : ''}{s}</button>)}</div>
 
-        <div className="pedido-passo"><span>4</span><b>Quem paga a Solaira?</b></div>
+        <div className="pedido-passo"><span>4</span><b>Quem será responsável pelo pagamento desta operação?</b></div>
         <div className="pedido-opcoes">{PAGANTES.map((x) => <button type="button" key={x} className={'btn ' + (p.pagante === x ? '' : 'sec')} onClick={() => setP({ ...p, pagante: x })}>{p.pagante === x ? '✓ ' : ''}{x}</button>)}</div>
-        {p.pagante !== 'FEVRE' && <input value={p.pagante_nome} onChange={(e) => setP({ ...p, pagante_nome: e.target.value })} placeholder={p.pagante === 'Outra secretaria' ? 'Qual secretaria? Ex.: SMEL' : 'Quem? Ex.: CSN, SESC'} aria-label="Quem paga" />}
+        {p.pagante !== 'FEVRE' && <input value={p.pagante_nome} onChange={(e) => setP({ ...p, pagante_nome: e.target.value })} placeholder={p.pagante === 'Outra secretaria' ? 'Qual secretaria? Ex.: SMEL' : 'Qual empresa ou pessoa? Ex.: CSN, SESC'} aria-label="Responsável pelo pagamento" />}
 
         <details className="pedido-mais"><summary>Quer deixar algum recado? (opcional)</summary>
           <textarea rows={3} value={p.detalhes} onChange={(e) => setP({ ...p, detalhes: e.target.value })} placeholder="Horário, contato do produtor… pode colar a mensagem que recebeu" aria-label="Recado" />

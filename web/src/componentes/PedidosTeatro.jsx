@@ -27,7 +27,7 @@ export default function PedidosTeatro({ onCriar }) {
       return <div key={p.id} className="pedido-teatro">
         <div style={{ flex: 1, minWidth: 240, display: 'flex', flexDirection: 'column', gap: 3 }}>
           <b style={{ fontSize: 15.5 }}>{p.evento}{p.cliente_final ? ` · ${p.cliente_final}` : ''}</b>
-          <span className="sub">{(p.dias || []).length > 1 ? p.dias.map(dia).join(', ') : dia(p.dia)}{p.pagante_nome ? ` · paga: ${p.pagante_nome}` : ''}{p.inicio ? ` · ${p.inicio.slice(0, 5)}${p.fim ? '–' + p.fim.slice(0, 5) : ''}` : ''}{p.local ? ` · ${p.local}` : ''} · pedido por {p.quem?.nome?.split(' ')[0] || p.cliente?.nome}</span>
+          <span className="sub">{(p.dias || []).length > 1 ? p.dias.map(dia).join(', ') : dia(p.dia)}{p.pagante_nome ? ` · pagamento: ${p.pagante_nome}` : ''}{p.inicio ? ` · ${p.inicio.slice(0, 5)}${p.fim ? '–' + p.fim.slice(0, 5) : ''}` : ''}{p.local ? ` · ${p.local}` : ''} · pedido por {p.quem?.nome?.split(' ')[0] || p.cliente?.nome}</span>
           {!!p.servicos?.length && <span style={{ fontSize: 13.5 }}>{p.servicos.join(' · ')}</span>}
           {p.detalhes && (aberto === p.id ? <span className="sub" style={{ whiteSpace: 'pre-wrap' }}>{p.detalhes}</span> : <button type="button" className="link-mini" onClick={() => setAberto(p.id)}>ver detalhes</button>)}
           {batem.length ? <span className="pill p-amb" style={{ whiteSpace: 'normal', alignSelf: 'flex-start' }}>Nesse horário já temos: {batem.map((j) => j.titulo).join(' · ')}</span> : <span className="pill p-grn" style={{ alignSelf: 'flex-start' }}>Agenda livre nesse horário</span>}
