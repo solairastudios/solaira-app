@@ -30,6 +30,13 @@ export default function PedidosTeatro({ onCriar, onAbrirJob }) {
       if (r.error) { alert('Não deu para confirmar: ' + r.error.message); setConfirmando(null); return }
       primeiro = primeiro || r.data.id
     }
+    if (p.dia_antes === 'sim') {
+      const v = new Date([...dias].sort()[0] + 'T12:00:00'); v.setDate(v.getDate() - 1)
+      const vd = v.toISOString().slice(0, 10)
+      await supabase.from('jobs').insert({ titulo: `Montagem da luz (véspera) · ${p.evento}`, tipo: 'evento_externo', status: 'confirmado', cliente_id: p.cliente_id, espaco_id: externo?.id,
+        local_externo: p.local || 'Teatro Municipal Maestro Franklin', inicio: new Date(vd + 'T14:00:00-03:00').toISOString(), fim: new Date(vd + 'T22:00:00-03:00').toISOString(), criado_por: perfil?.id,
+        sem_captacao: true, necessidades: 'MONTAGEM DA ILUMINAÇÃO na véspera · o teatro confirmou que estará liberado.', observacoes: 'Criado ao confirmar o pedido do teatro. Ajuste o horário se precisar.', equipamentos: [], produtos: [], apoio: [], salas_extras: [] })
+    }
     await supabase.from('pedidos_teatro').update({ status: 'confirmado', job_id: primeiro, resposta: 'Evento confirmado pela equipe Solaira Audiovisual. Os detalhes vamos completando por aqui.' }).eq('id', p.id)
     setConfirmando(null)
   }
@@ -49,7 +56,7 @@ export default function PedidosTeatro({ onCriar, onAbrirJob }) {
           <b style={{ fontSize: 15.5 }}>{p.evento}{p.cliente_final ? ` · ${p.cliente_final}` : ''}</b>
           <span className="sub">{(p.dias || []).length > 1 ? p.dias.map(dia).join(', ') : dia(p.dia)}{p.pagante_nome ? ` · pagamento: ${p.pagante_nome}` : ''}{p.inicio ? ` · ${p.inicio.slice(0, 5)}${p.fim ? '–' + p.fim.slice(0, 5) : ''}` : ''}{p.local ? ` · ${p.local}` : ''} · pedido por {p.quem?.nome?.split(' ')[0] || p.cliente?.nome}</span>
           {!!p.servicos?.length && <span style={{ fontSize: 13.5 }}>{p.servicos.join(' · ')}</span>}
-          {p.dia_antes && <span className={'pill ' + (p.dia_antes === 'sim' ? 'p-grn' : p.dia_antes === 'nao' ? 'p-red' : 'p-amb')} style={{ alignSelf: 'flex-start', whiteSpace: 'normal' }}>{DIA_ANTES_TXT[p.dia_antes]}</span>}
+          {p.dia_antes && <span className={'pill ' + (p.dia_antes === 'sim' ? 'p-grn' : p.dia_antes === 'nao' ? 'p-red' : 'p-amb')} style={{ alignSelf: 'flex-start', whiteSpace: 'normal' }}>{DIA_ANTES_TXT[p.dia_antes]}{p.dia_antes === 'sim' && p.status !== 'confirmado' ? ' · ao confirmar, a montagem da véspera entra na agenda' : ''}</span>}
           {p.detalhes && (aberto === p.id ? <span className="sub" style={{ whiteSpace: 'pre-wrap' }}>{p.detalhes}</span> : <button type="button" className="link-mini" onClick={() => setAberto(p.id)}>ver detalhes</button>)}
           {batem.length ? <span className="pill p-amb" style={{ whiteSpace: 'normal', alignSelf: 'flex-start' }}>Nesse horário já temos: {batem.map((j) => j.titulo).join(' · ')}</span> : <span className="pill p-grn" style={{ alignSelf: 'flex-start' }}>Agenda livre nesse horário</span>}
           {p.status === 'confirmado' && p.alteracao_pendente && <span className="pill p-red" style={{ whiteSpace: 'normal', alignSelf: 'flex-start' }}>✏️ Evento já confirmado e o teatro alterou o pedido · confira o agendamento</span>}
