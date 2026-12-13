@@ -70,7 +70,7 @@ function Acesso({ cliente }) {
     await supabase.from('portal_equipe').insert({ nome: pe.nome.trim(), funcao: pe.funcao.trim(), ordem: equipe.length + 1 })
     setPe({ nome: '', funcao: '' })
   }
-  const mensagem = (a) => `Olá${a.nome ? ', ' + a.nome.split(' ')[0] : ''}! Preparamos o seu portal na Solaira Studios, onde você acompanha as campanhas, as datas de gravação e entrega, acessa os materiais e fala direto com a gente.\n\nAcesse ${SITE}, toque em “Sou cliente” e entre com o Google usando o e-mail ${a.email} (ou peça o link de acesso nesse e-mail).`
+  const mensagem = (a) => cliente.portal_local ? `Olá${a.nome ? ', ' + a.nome.split(' ')[0] : ''}! Preparamos o Portal do Teatro na Solaira: ali vocês acompanham os eventos em que a Solaira trabalha no teatro, com horários, equipe e o registro de cada dia, e podem nos chamar para um novo evento em poucos toques.\n\nAcesse ${SITE}, toque em “Sou cliente” e entre com o Google usando o e-mail ${a.email} (ou peça o link de acesso nesse e-mail).` : `Olá${a.nome ? ', ' + a.nome.split(' ')[0] : ''}! Preparamos o seu portal na Solaira Studios, onde você acompanha as campanhas, as datas de gravação e entrega, acessa os materiais e fala direto com a gente.\n\nAcesse ${SITE}, toque em “Sou cliente” e entre com o Google usando o e-mail ${a.email} (ou peça o link de acesso nesse e-mail).`
   const copiar = async (a) => { try { await navigator.clipboard.writeText(mensagem(a)); setCopiado(a.id); setTimeout(() => setCopiado(''), 2000) } catch { window.prompt('Copie a mensagem:', mensagem(a)) } }
   const zap = (a) => 'https://wa.me/?text=' + encodeURIComponent(mensagem(a))
   const sugestoes = contatos.filter((k) => k.email && !acessos.some((a) => a.email.toLowerCase() === k.email.toLowerCase()))
@@ -78,6 +78,7 @@ function Acesso({ cliente }) {
   return (
     <div style={{ display: 'grid', gap: 14 }}>
       <Identidade cliente={cliente} />
+      <TipoPortal cliente={cliente} />
       <section className="card">
         <h2>Quem acessa o portal de {cliente.nome}</h2>
         <div className="sub" style={{ marginBottom: 10 }}>Cada pessoa toca em <b>Sou cliente</b> e entra com o <b>e-mail cadastrado aqui</b> (pelo Google ou por link no e-mail) e vê somente o portal desta empresa. Se o e-mail já tentou entrar antes, o acesso é liberado na hora.</div>
@@ -166,4 +167,22 @@ function Identidade({ cliente }) {
       {msg && <div className="sub" style={{ marginTop: 8 }}>{msg}</div>}
     </section>
   )
+}
+
+function TipoPortal({ cliente }) {
+  const [local, setLocal] = useState(cliente.portal_local || 'franklin')
+  const teatro = !!cliente.portal_local
+  const salvar = (v) => supabase.from('clientes').update({ portal_local: v }).eq('id', cliente.id)
+  return <section className="card">
+    <h2>Tipo de portal</h2>
+    <div className="sub" style={{ marginBottom: 10 }}>Define o que as pessoas autorizadas abaixo enxergam quando entram como cliente.</div>
+    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      <button className={'btn ' + (!teatro ? '' : 'sec')} onClick={() => salvar(null)}>{!teatro ? '✓ ' : ''}Cliente · campanhas e entregas</button>
+      <button className={'btn ' + (teatro ? '' : 'sec')} onClick={() => salvar(local || 'franklin')}>{teatro ? '✓ ' : ''}Teatro · eventos e pedidos</button>
+    </div>
+    {teatro && <label className="campo" style={{ marginTop: 10, maxWidth: 420 }}>Mostrar os eventos cujo local tem a palavra
+      <input value={local} onChange={(e) => setLocal(e.target.value)} onBlur={() => local.trim() && salvar(local.trim())} />
+      <span className="sub">Ex.: “franklin” mostra todos os eventos no Teatro Maestro Franklin.</span>
+    </label>}
+  </section>
 }
