@@ -175,12 +175,14 @@ function PedidoModal({ clienteId, previa, onFechar, editar }) {
         <div className="acoes"><button type="button" className="btn" onClick={onFechar}>Fechar</button></div>
       </> : <>
         <h2>{editar ? 'Alterar pedido' : 'Contratar · Solaira Audiovisual'}</h2>
-        <div className="pedido-passo"><span>1</span><b>Data do evento</b></div>
+        <div className="pedido-passo"><span>1</span><b>Data oficial do evento</b></div>
         {p.dias.map((d, i) => <div key={i} style={{ display: 'flex', gap: 6 }}>
           <input type="date" aria-label={'Dia ' + (i + 1)} value={d} onChange={(e) => mudaDia(i, e.target.value)} style={{ flex: 1 }} />
+          {d && <span className="sub" style={{ alignSelf: 'center', minWidth: 36 }}>{new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')}</span>}
           {p.dias.length > 1 && <button type="button" className="btn sec peq" aria-label="Tirar este dia" onClick={() => setP({ ...p, dias: p.dias.filter((_, j) => j !== i) })}>✕</button>}
         </div>)}
-        <button type="button" className="btn sec peq" style={{ alignSelf: 'flex-start' }} onClick={() => setP({ ...p, dias: [...p.dias, ''] })}>+ Adicionar outra data</button>
+        {p.dias.length < 7 && <button type="button" className="btn sec peq" style={{ alignSelf: 'flex-start' }} disabled={!p.dias[p.dias.length - 1]} onClick={() => { const ult = new Date(p.dias[p.dias.length - 1] + 'T12:00:00'); ult.setDate(ult.getDate() + 1); setP({ ...p, dias: [...p.dias, ult.toISOString().slice(0, 10)] }) }}>+1 dia (dia seguinte)</button>}
+        <span className="sub" style={{ fontSize: 12.5 }}>{p.dias.filter(Boolean).length > 1 ? `${p.dias.filter(Boolean).length} dias seguidos · ` : ''}Até 7 dias consecutivos{!p.dias[0] ? ' · escolha primeiro a data oficial' : ''}</span>
 
         <div className="pedido-passo"><span>2</span><b>Qual é o evento?</b></div>
         <input value={p.evento} onChange={(e) => setP({ ...p, evento: e.target.value })} placeholder="Ex.: Mostra de teatro do SESC" aria-label="Nome do evento" />
