@@ -669,3 +669,9 @@ html[data-tema="claro"] { --tr-col: #F1F2F4; --tr-col-sobre: #E2E6EC; --tr-card:
 
 .ptt-solic { padding: 16px 18px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); display: flex; flex-direction: column; gap: 8px; }
 .ptt-solic.pendente { border: 2px solid #F04438; background: rgba(240,68,56,.1); }
+
+.carga-box { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); }
+.carga-qtd { display: flex; align-items: center; gap: 10px; font-weight: 600; } .carga-qtd input { width: 90px !important; }
+.carga-dia { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 8px 10px; border-radius: 12px; background: var(--soft); }
+.carga-dia.off { opacity: .55; } .carga-dia small { color: var(--muted2); font-size: 12px; }
+.carga-dia input[type=time] { width: 112px !important; min-height: 42px !important; padding: 8px !important; }
