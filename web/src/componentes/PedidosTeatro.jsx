@@ -8,9 +8,9 @@ const dia = (s) => s.split('-').reverse().slice(0, 2).join('/')
 const quando = (p, campo) => new Date(`${p.dia}T${(p[campo] || (campo === 'inicio' ? '08:00' : '23:00')).slice(0, 5)}:00-03:00`)
 
 // Pedido do teatro chega com prioridade no dashboard da gestão
-export default function PedidosTeatro({ onCriar }) {
+export default function PedidosTeatro({ onCriar, onAbrirJob }) {
   const { gestao } = useSessao()
-  const lista = useDados(() => gestao ? supabase.from('pedidos_teatro').select('*, cliente:cliente_id(id,nome,portal_local), quem:criado_por(nome)').in('status', ['recebido', 'em_analise']).order('dia') : Promise.resolve({ data: [] }), ['pedidos_teatro'], [gestao]).dados || []
+  const lista = useDados(() => gestao ? supabase.from('pedidos_teatro').select('*, cliente:cliente_id(id,nome,portal_local), quem:criado_por(nome)').or('status.in.(recebido,em_analise),alteracao_pendente.eq.true').order('dia') : Promise.resolve({ data: [] }), ['pedidos_teatro'], [gestao]).dados || []
   const dias = [...new Set(lista.map((p) => p.dia))]
   const jobs = useDados(() => dias.length ? supabase.from('jobs').select('id,titulo,inicio,fim,montagem_inicio,status').neq('status', 'cancelado').gte('fim', dias[0] + 'T00:00:00-03:00').lte('inicio', dias[dias.length - 1] + 'T23:59:59-03:00') : Promise.resolve({ data: [] }), ['jobs'], [dias.join(',')]).dados || []
   const [aberto, setAberto] = useState(null)
@@ -34,11 +34,12 @@ export default function PedidosTeatro({ onCriar }) {
     setConfirmando(null)
   }
   if (!gestao || !lista.length) return null
+  const novos = lista.filter((p) => p.status !== 'confirmado'), alterados = lista.filter((p) => p.status === 'confirmado')
   async function status(p, s, resposta) { await supabase.from('pedidos_teatro').update({ status: s, ...(resposta !== undefined ? { resposta } : {}) }).eq('id', p.id) }
   return <div className="pedidos-teatro">
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-      <span className="tag-pt">⭐ PRIORIDADE · CONFIRMAR EVENTO DO TEATRO</span>
-      <b>{lista.length === 1 ? 'O teatro pediu a Solaira: confirme este evento' : `O teatro pediu a Solaira: ${lista.length} eventos para confirmar`}</b>
+      <span className="tag-pt">⭐ PRIORIDADE · TEATRO</span>
+      <b>{[novos.length ? (novos.length === 1 ? '1 evento para confirmar' : `${novos.length} eventos para confirmar`) : '', alterados.length ? (alterados.length === 1 ? '1 evento confirmado foi alterado pelo teatro' : `${alterados.length} eventos confirmados foram alterados pelo teatro`) : ''].filter(Boolean).join(' · ')}</b>
     </div>
     {lista.map((p) => {
       const ini = quando(p, 'inicio'), fim = quando(p, 'fim')
@@ -50,14 +51,20 @@ export default function PedidosTeatro({ onCriar }) {
           {!!p.servicos?.length && <span style={{ fontSize: 13.5 }}>{p.servicos.join(' · ')}</span>}
           {p.detalhes && (aberto === p.id ? <span className="sub" style={{ whiteSpace: 'pre-wrap' }}>{p.detalhes}</span> : <button type="button" className="link-mini" onClick={() => setAberto(p.id)}>ver detalhes</button>)}
           {batem.length ? <span className="pill p-amb" style={{ whiteSpace: 'normal', alignSelf: 'flex-start' }}>Nesse horário já temos: {batem.map((j) => j.titulo).join(' · ')}</span> : <span className="pill p-grn" style={{ alignSelf: 'flex-start' }}>Agenda livre nesse horário</span>}
+          {p.status === 'confirmado' && p.alteracao_pendente && <span className="pill p-red" style={{ whiteSpace: 'normal', alignSelf: 'flex-start' }}>✏️ Evento já confirmado e o teatro alterou o pedido · confira o agendamento</span>}
           {p.status === 'em_analise' && <span className="sub">Marcado como em análise · o teatro está vendo isso</span>}
           <ConversaPedido pedido={p} lado="solaira" />
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+          {p.status === 'confirmado' ? <>
+            {p.job_id && <button className="btn sec peq" onClick={() => onAbrirJob?.(p.job_id)}>Abrir o agendamento</button>}
+            <button className="btn peq confirmar-ev" onClick={() => supabase.from('pedidos_teatro').update({ alteracao_pendente: false }).eq('id', p.id)}>✓ Ciente, já ajustei</button>
+          </> : <>
           <button className="btn peq confirmar-ev" disabled={confirmando === p.id} onClick={() => confirmar(p)}>{confirmando === p.id ? 'Confirmando…' : '✓ Confirmar evento'}</button>
           <button className="btn sec peq" onClick={() => onCriar(p)}>Confirmar já com horários</button>
           {p.status === 'recebido' && <button className="btn sec peq" onClick={() => status(p, 'em_analise')}>Em análise</button>}
           <button className="btn sec peq" onClick={() => { const r = prompt('Motivo para o teatro (aparece para eles):', 'Infelizmente não temos equipe disponível nesse horário.'); if (r !== null) status(p, 'recusado', r) }}>Não podemos</button>
+          </>}
         </div>
       </div>
     })}

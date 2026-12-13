@@ -120,7 +120,7 @@ export default function Inicio() {
         </div>
       </div>
 
-      <PedidosTeatro onCriar={(p) => setPedidoJob(p)} />
+      <PedidosTeatro onCriar={(p) => setPedidoJob(p)} onAbrirJob={async (id) => { const { data } = await supabase.from('jobs').select('*').eq('id', id).maybeSingle(); if (data) setAberto(data) }} />
       {admin && <LiberarAcesso />}
       {gestao && <Aprovar onJob={setAberto} admin={admin} />}
       <BotaoCampo grande />

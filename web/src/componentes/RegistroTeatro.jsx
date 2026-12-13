@@ -4,6 +4,7 @@ import { useDados } from '../dados'
 import { useSessao } from '../sessao'
 import { REGISTRO } from './PortalTeatro'
 import { FichaEditar, FichaVer, useFicha } from './FichaTeatro'
+import { ConversaPedido } from './PortalTeatro'
 
 const paraInput = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 const PERGUNTA = { abertura: 'Quem do teatro abriu?', fechamento: 'Quem do teatro fechou?', limpeza: 'Como estava? (ex.: teatro limpo, camarim sujo)', ocorrencia: 'O que aconteceu? (ex.: lâmpada queimada na vara 3)', nota: 'Anotação', chegada: 'Quem chegou?', saida: 'Quem saiu?' }
@@ -17,6 +18,7 @@ export default function RegistroTeatro({ job }) {
   const [novo, setNovo] = useState(null)
   const [ficha, setFicha] = useState(false)
   const dadosFicha = useFicha(job.id)
+  const pedido = (useDados(() => supabase.from('pedidos_teatro').select('*').eq('job_id', job.id), ['pedidos_teatro'], [job.id]).dados || [])[0]
   const [arq, setArq] = useState(null)
   const ref = useRef()
   if (!noTeatro) return null
@@ -35,6 +37,7 @@ export default function RegistroTeatro({ job }) {
   return <div className="reg-teatro">
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}><div className="rotulo" style={{ fontSize: 11, flex: 1 }}>TEATRO · O TEATRO VÊ NO PORTAL</div><button type="button" className="btn peq" onClick={() => setFicha(true)}>📋 Ficha do evento e mapa de luz</button></div>
     {dadosFicha && <FichaVer ficha={dadosFicha} compacta />}
+    {pedido && <div><div className="rotulo" style={{ fontSize: 11, marginBottom: 4 }}>CONVERSA COM O TEATRO SOBRE ESTE PEDIDO</div>{pedido.alteracao_pendente && <div className="pill p-red" style={{ whiteSpace: 'normal', marginBottom: 6 }}>✏️ O teatro alterou o pedido. Confira data e horário deste agendamento.</div>}<ConversaPedido pedido={pedido} lado="solaira" /></div>}
     {ficha && <FichaEditar job={job} onFechar={() => setFicha(false)} />}
     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
       {['chegada', 'saida', 'abertura', 'fechamento', 'limpeza', 'ocorrencia'].map((t) => <button key={t} type="button" className={'btn peq ' + (t === 'ocorrencia' ? '' : 'sec')} onClick={() => abrir(t)}>{REGISTRO[t][0]} {({ chegada: 'Chegamos', saida: 'Saímos', abertura: 'Teatro aberto', fechamento: 'Teatro fechado', limpeza: 'Limpeza', ocorrencia: 'Ocorrência' })[t]}</button>)}

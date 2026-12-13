@@ -26,6 +26,7 @@ export default function PortalTeatro({ clienteId, previa }) {
   const pedidos = useDados(() => supabase.from('pedidos_teatro').select('*').eq('cliente_id', clienteId).order('criado_em', { ascending: false }), ['pedidos_teatro'], [clienteId]).dados || []
   const [aberto, setAberto] = useState(null)
   const [pedir, setPedir] = useState(false)
+  const [alterar, setAlterar] = useState(null)
   const agora = new Date()
   const proximos = eventos.filter((e) => new Date(e.fim) >= agora)
   const passados = eventos.filter((e) => new Date(e.fim) < agora).reverse()
@@ -91,7 +92,8 @@ export default function PortalTeatro({ clienteId, previa }) {
         <div className="pt-rotulo">Seus pedidos</div>
         {pedidos.map((p) => <div key={p.id} className="ptt-linha" style={{ cursor: 'default' }}>
           <div className="ptt-data"><b>{dataBR(p.dia)}</b><small>{(p.dias || []).length > 1 ? `+${p.dias.length - 1} dia(s)` : ''}</small></div>
-          <div style={{ flex: 1, minWidth: 200, display: 'flex', flexDirection: 'column', gap: 4 }}><b>{p.evento}</b><small>{[(p.dias || []).length > 1 ? p.dias.map(dataBR).join(', ') : '', (p.servicos || []).join(', '), p.pagante_nome ? 'pagamento: ' + p.pagante_nome : ''].filter(Boolean).join(' · ')}</small>{p.resposta && <small style={{ color: 'var(--ink)' }}>Solaira: {p.resposta}</small>}<ConversaPedido pedido={p} lado="teatro" previa={previa} /></div>
+          <div style={{ flex: 1, minWidth: 200, display: 'flex', flexDirection: 'column', gap: 4 }}><b>{p.evento}</b><small>{[(p.dias || []).length > 1 ? p.dias.map(dataBR).join(', ') : '', (p.servicos || []).join(', '), p.pagante_nome ? 'pagamento: ' + p.pagante_nome : ''].filter(Boolean).join(' · ')}</small>{p.resposta && <small style={{ color: 'var(--ink)' }}>Solaira: {p.resposta}</small>}{p.alterado_em && <small>✏️ alterado em {new Date(p.alterado_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}{p.alteracao_pendente ? ' · a Solaira foi avisada' : ''}</small>}<ConversaPedido pedido={p} lado="teatro" previa={previa} /></div>
+          {p.status !== 'recusado' && <button type="button" className="btn sec peq" onClick={() => setAlterar(p)}>✏️ Alterar</button>}
           <span className={'pill ' + (STATUS_PEDIDO[p.status] || STATUS_PEDIDO.recebido)[1]} style={{ whiteSpace: 'normal', fontSize: 13, padding: '6px 10px' }}>{(STATUS_PEDIDO[p.status] || STATUS_PEDIDO.recebido)[0]}</span>
         </div>)}
       </section>}
@@ -102,6 +104,7 @@ export default function PortalTeatro({ clienteId, previa }) {
       </section>}
 
       {pedir && <PedidoModal clienteId={clienteId} previa={previa} onFechar={() => setPedir(false)} />}
+      {alterar && <PedidoModal clienteId={clienteId} previa={previa} editar={alterar} onFechar={() => setAlterar(null)} />}
     </div>
   )
 }
@@ -129,8 +132,8 @@ function EventoLinha({ e, ficha, regs, aberto, onAbrir, passado }) {
   </div>
 }
 
-function PedidoModal({ clienteId, previa, onFechar }) {
-  const [p, setP] = useState({ evento: '', dias: [''], pagante: 'FEVRE', pagante_nome: '', servicos: [], detalhes: '' })
+function PedidoModal({ clienteId, previa, onFechar, editar }) {
+  const [p, setP] = useState(editar ? { evento: editar.evento, dias: (editar.dias || []).length ? editar.dias : [editar.dia], pagante: editar.pagante || 'FEVRE', pagante_nome: editar.pagante === 'FEVRE' ? '' : (editar.pagante_nome || ''), servicos: editar.servicos || [], detalhes: editar.detalhes || '' } : { evento: '', dias: [''], pagante: 'FEVRE', pagante_nome: '', servicos: [], detalhes: '' })
   const [erro, setErro] = useState('')
   const [ok, setOk] = useState(false)
   const [enviando, setEnviando] = useState(false)
@@ -145,6 +148,12 @@ function PedidoModal({ clienteId, previa, onFechar }) {
     if (!p.servicos.length) return setErro('Marque do que o evento precisa.')
     if (p.pagante !== 'FEVRE' && !p.pagante_nome.trim()) return setErro('Informe o responsável pelo pagamento.')
     setEnviando(true)
+    if (editar) {
+      const r2 = await supabase.rpc('portal_alterar_pedido', { p_id: editar.id, p_evento: p.evento.trim(), p_dias: dias, p_servicos: p.servicos, p_pagante: p.pagante, p_pagante_nome: p.pagante === 'FEVRE' ? 'FEVRE' : p.pagante_nome.trim(), p_detalhes: p.detalhes })
+      setEnviando(false)
+      if (r2.error) return setErro(r2.error.message)
+      return setOk(true)
+    }
     const r = await supabase.from('pedidos_teatro').insert({ cliente_id: clienteId, evento: p.evento.trim(), dia: dias[0], dias, pagante: p.pagante, pagante_nome: p.pagante === 'FEVRE' ? 'FEVRE' : p.pagante_nome.trim(), servicos: p.servicos, detalhes: p.detalhes.trim() || null, local: 'Teatro Municipal Maestro Franklin' })
     setEnviando(false)
     if (r.error) return setErro(r.error.message)
@@ -153,11 +162,11 @@ function PedidoModal({ clienteId, previa, onFechar }) {
   return <div className="modal-fundo" onClick={onFechar}>
     <form className="modal pedido-simples" onClick={(e) => e.stopPropagation()} onSubmit={enviar} style={{ width: 'min(560px, 100%)' }}>
       {ok ? <>
-        <h2>✓ Pedido enviado</h2>
-        <div className="sub" style={{ fontSize: 15 }}>Seu pedido aparece como <b>“Pedido enviado”</b> em “Seus pedidos”. Quando a equipe confirmar, muda para <b style={{ color: '#12B76A' }}>“Evento confirmado pela equipe Solaira Audiovisual”</b>. Se precisarmos de alguma informação, perguntamos por ali mesmo.</div>
+        <h2>{editar ? '✓ Alteração enviada' : '✓ Pedido enviado'}</h2>
+        {editar ? <div className="sub" style={{ fontSize: 15 }}>A Solaira Audiovisual foi avisada na hora do que mudou. Se surgir alguma dúvida, perguntamos por aqui, em “Seus pedidos”.</div> : <div className="sub" style={{ fontSize: 15 }}>Seu pedido aparece como <b>“Pedido enviado”</b> em “Seus pedidos”. Quando a equipe confirmar, muda para <b style={{ color: '#12B76A' }}>“Evento confirmado pela equipe Solaira Audiovisual”</b>. Se precisarmos de alguma informação, perguntamos por ali mesmo.</div>}
         <div className="acoes"><button type="button" className="btn" onClick={onFechar}>Fechar</button></div>
       </> : <>
-        <h2>Contratar · Solaira Audiovisual</h2>
+        <h2>{editar ? 'Alterar pedido' : 'Contratar · Solaira Audiovisual'}</h2>
         <div className="pedido-passo"><span>1</span><b>Data do evento</b></div>
         {p.dias.map((d, i) => <div key={i} style={{ display: 'flex', gap: 6 }}>
           <input type="date" aria-label={'Dia ' + (i + 1)} value={d} onChange={(e) => mudaDia(i, e.target.value)} style={{ flex: 1 }} />
@@ -179,7 +188,7 @@ function PedidoModal({ clienteId, previa, onFechar }) {
           <textarea rows={3} value={p.detalhes} onChange={(e) => setP({ ...p, detalhes: e.target.value })} placeholder="Horário, contato do produtor… pode colar a mensagem que recebeu" aria-label="Recado" />
         </details>
         {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8 }}>{erro}</div>}
-        <div className="acoes"><button type="button" className="btn sec" onClick={onFechar}>Cancelar</button><button className="btn" disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar pedido'}</button></div>
+        <div className="acoes"><button type="button" className="btn sec" onClick={onFechar}>Cancelar</button><button className="btn" disabled={enviando}>{enviando ? 'Enviando…' : editar ? 'Enviar alteração' : 'Enviar pedido'}</button></div>
       </>}
     </form>
   </div>
@@ -198,10 +207,10 @@ export function ConversaPedido({ pedido, lado, previa }) {
     await supabase.from('pedido_mensagens').insert({ pedido_id: pedido.id, texto: txt.trim(), da_solaira: lado === 'solaira', autor_nome: (perfil?.nome || '').split(' ')[0] })
     setTxt('')
   }
-  if (!msgs.length && !aberto) return lado === 'solaira' ? <button type="button" className="link-mini" onClick={() => setAberto(true)}>💬 Perguntar ao teatro</button> : null
+  if (!msgs.length && !aberto) return <button type="button" className="link-mini" onClick={() => setAberto(true)}>{lado === 'solaira' ? '💬 Perguntar ao teatro' : '💬 Falar com a Solaira sobre este pedido'}</button>
   return <div className={'conversa-pedido' + (esperando ? ' esperando' : '')}>
     {esperando && <b style={{ color: '#FDB022', fontSize: 13 }}>A Solaira tem uma pergunta para você</b>}
-    {msgs.map((m) => <div key={m.id} className={'cp-msg ' + (m.da_solaira ? 'solaira' : 'teatro')}><small>{m.da_solaira ? 'Solaira' : 'Teatro'}{m.autor_nome ? ' · ' + m.autor_nome : ''}</small>{m.texto}</div>)}
+    {msgs.map((m) => <div key={m.id} className={'cp-msg ' + (m.da_solaira ? 'solaira' : 'teatro') + (m.tipo === 'alteracao' ? ' alteracao' : '')}><small>{m.da_solaira ? 'Solaira' : 'Teatro'}{m.autor_nome ? ' · ' + m.autor_nome : ''}</small>{m.texto}</div>)}
     <div style={{ display: 'flex', gap: 6 }}>
       <input value={txt} onChange={(e) => setTxt(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); enviar() } }} placeholder={lado === 'solaira' ? 'Ex.: Qual o horário de montagem?' : 'Responder'} style={{ flex: 1 }} aria-label="Mensagem" />
       <button type="button" className="btn peq" onClick={enviar} disabled={previa}>Enviar</button>
