@@ -669,3 +669,30 @@ html[data-tema="claro"] { --tr-col: #F1F2F4; --tr-col-sobre: #E2E6EC; --tr-card:
 
 .ptt-solic { padding: 16px 18px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); display: flex; flex-direction: column; gap: 8px; }
 .ptt-solic.pendente { border: 2px solid #F04438; background: rgba(240,68,56,.1); }
+
+.carga-box { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); }
+.carga-qtd { display: flex; align-items: center; gap: 10px; font-weight: 600; } .carga-qtd input { width: 90px !important; }
+.carga-dia { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 8px 10px; border-radius: 12px; background: var(--soft); }
+.carga-dia.off { opacity: .55; } .carga-dia small { color: var(--muted2); font-size: 12px; }
+.carga-dia input[type=time] { width: 112px !important; min-height: 42px !important; padding: 8px !important; }
+
+/* Demandas de fornecedores: carregador, eletricista, brigadista, gerador… */
+.painel-demandas { border-color: #B42318; }
+.demanda-grupo { border-top: 1px solid var(--linha); padding-top: 8px; margin-top: 8px; }
+.demanda-grupo:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
+.demanda-cab { display: flex; flex-direction: column; gap: 1px; margin-bottom: 6px; }
+.demanda-cab .link-mini { align-self: flex-start; padding: 0; font-size: 14.5px; }
+.demandas-job { border: 1px solid var(--linha); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.demanda { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px dashed var(--linha); }
+.demanda:last-child { border-bottom: 0; }
+.demanda-quem { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 150px; }
+.demanda-quem .sub { font-size: 12.5px; }
+.demanda-acao { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.demanda-acao select { max-width: 200px; }
+.demanda-valor { width: 86px; }
+.demanda-novo { display: flex; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--linha); padding-top: 10px; }
+.demanda-novo .campo { flex: 1; min-width: 110px; margin: 0; }
+@media (max-width: 640px) {
+  .demanda-acao { width: 100%; }
+  .demanda-acao select { flex: 1; max-width: none; }
+}

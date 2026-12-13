@@ -14,13 +14,14 @@ export const TIPOS_AVISO = {
   cliente: 'Clientes comentando ou aprovando no portal',
   recado: 'Recados da direção',
   portal: 'Materiais para eu aprovar',
+  fornecedor: 'Fornecedores para escalar em um evento',
   acesso: 'Pessoa nova pedindo acesso ao app',
 }
 function tiposDoPapel(papel) {
   if (papel === 'parceiro') return ['recado']
   if (papel === 'cliente') return ['portal']
   const base = ['escalado', 'tarefa', 'urgente', 'prazo', 'vespera']
-  const gest = [...base, 'aprovacao', 'orcamento', 'cliente']
+  const gest = [...base, 'aprovacao', 'orcamento', 'cliente', 'fornecedor']
   return papel === 'admin' ? [...gest, 'acesso'] : papel === 'financeiro' ? gest : base
 }
 

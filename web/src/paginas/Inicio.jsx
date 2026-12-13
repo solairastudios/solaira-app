@@ -16,6 +16,7 @@ import TarefaModal from '../componentes/TarefaModal'
 import { ConviteAvisos } from '../componentes/Notificacoes'
 import LiberarAcesso from '../componentes/LiberarAcesso'
 import PedidosTeatro, { jobDoPedido } from '../componentes/PedidosTeatro'
+import PainelDemandas from '../componentes/Demandas'
 import { BotaoDespesa } from '../componentes/Despesa'
 import EventoModal from '../componentes/EventoModal'
 import { BotaoCampo } from '../componentes/Campo'
@@ -121,6 +122,7 @@ export default function Inicio() {
       </div>
 
       <PedidosTeatro onCriar={(p) => setPedidoJob(p)} onAbrirJob={async (id) => { const { data } = await supabase.from('jobs').select('*').eq('id', id).maybeSingle(); if (data) setAberto(data) }} />
+      <PainelDemandas onAbrirJob={async (id) => { const { data } = await supabase.from('jobs').select('*').eq('id', id).maybeSingle(); if (data) setAberto(data) }} />
       {admin && <LiberarAcesso />}
       {gestao && <Aprovar onJob={setAberto} admin={admin} />}
       <BotaoCampo grande />
@@ -259,7 +261,7 @@ export default function Inicio() {
       )}
       {evento && <EventoModal id={evento} onFechar={() => setEvento(null)} onEditar={(j) => { setEvento(null); setAberto(jobs.find((x) => x.id === j.id) || j) }} />}
       {aberto && <JobModal job={aberto} {...base} onFechar={() => setAberto(null)} />}
-      {pedidoJob && <JobModal job={jobDoPedido(pedidoJob, base.espacos || [])} {...base} aoSalvar={(salvo) => supabase.from('pedidos_teatro').update({ status: 'confirmado', job_id: salvo.id, resposta: 'Confirmado! A equipe será escalada e aparece aqui no portal.' }).eq('id', pedidoJob.id)} onFechar={() => setPedidoJob(null)} />}
+      {pedidoJob && <JobModal job={jobDoPedido(pedidoJob, base.espacos || [])} {...base} aoSalvar={async (salvo) => { await supabase.from('pedidos_teatro').update({ status: 'confirmado', job_id: salvo.id, resposta: 'Confirmado! A equipe será escalada e aparece aqui no portal.' }).eq('id', pedidoJob.id); await supabase.rpc('demandas_do_pedido', { p_pedido: pedidoJob.id }) }} onFechar={() => setPedidoJob(null)} />}
     </>
   )
 }
