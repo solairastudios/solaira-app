@@ -1,3 +1,4 @@
+import RegistroTeatro from './RegistroTeatro'
 import { useState } from 'react'
 import { supabase } from '../supabase'
 import { useDados } from '../dados'
@@ -106,6 +107,7 @@ export default function EventoModal({ id, onEditar, onFechar }) {
           </div>
         )}
 
+        <RegistroTeatro job={j} />
         <div className="acoes">
           <button className="btn sec" onClick={onFechar}>Fechar</button>
           <BotaoCampo jobId={j.id} titulo={j.titulo} />

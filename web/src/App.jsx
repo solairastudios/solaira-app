@@ -1,4 +1,4 @@
-import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useSessao } from './sessao'
 import { iniciais } from './util'
 import Login from './paginas/Login'
@@ -28,6 +28,7 @@ import { BotaoDespesa } from './componentes/Despesa'
 import Equipamentos from './paginas/Equipamentos'
 import PosProducao from './paginas/PosProducao'
 import ClientePagina from './paginas/ClientePagina'
+import VerCliente from './paginas/VerCliente'
 import PortalCliente from './paginas/PortalCliente'
 
 const PAPEL = { admin: 'Administrador', financeiro: 'Gestão', equipe: 'Equipe', telao: 'Telão', parceiro: 'Parceiro', cliente: 'Cliente' }
@@ -99,10 +100,12 @@ function Layout({ children }) {
 export default function App() {
   const { sessao, carregando, equipe, admin, gestao, parceiro, cliente, simulando, perfil, parceriaAte, sair } = useSessao()
   const verClientes = gestao
+  const local = useLocation()
 
   if (carregando) return <div className="centro"><div className="sub">Carregando…</div></div>
   if (!sessao) return <Login />
   if (cliente) return <><FaixaSimulacao /><PortalCliente /></>
+  if (gestao && !simulando && local.pathname.startsWith('/ver-cliente/')) return <Routes><Route path="/ver-cliente/:id" element={<VerCliente />} /></Routes>
   if (!equipe && !parceiro) return simulando ? <><FaixaSimulacao /><div className="centro"><div className="sub">{simulando.nome} ainda está como “Pendente” e não vê nada do sistema.</div></div></> : <Pendente />
 
   if (parceiro && !simulando && !(perfil?.empresa || '').trim()) return <EmpresaParceiro />

@@ -3,14 +3,15 @@ import { useDados } from '../dados'
 import { useSessao } from '../sessao'
 import { iniciais } from '../util'
 import Campanhas from '../componentes/Portal'
+import PortalTeatro from '../componentes/PortalTeatro'
 import BotaoTema from '../componentes/Tema'
 import { AvisosAoVivo, BotaoAvisos } from '../componentes/Notificacoes'
 
 // Tela inteira do cliente: só o que é dele, sem o menu interno do Hub
-export default function PortalCliente() {
+export default function PortalCliente({ verComoId, onSairVer }) {
   const { perfil, sair } = useSessao()
-  const cid = perfil?.cliente_id
-  const cli = (useDados(() => supabase.from('clientes').select('id,nome,logo_url,marcas').eq('id', cid || '00000000-0000-0000-0000-000000000000'), ['clientes'], [cid]).dados || [])[0]
+  const cid = verComoId || perfil?.cliente_id
+  const cli = (useDados(() => supabase.from('clientes').select('id,nome,logo_url,marcas,portal_local').eq('id', cid || '00000000-0000-0000-0000-000000000000'), ['clientes'], [cid]).dados || [])[0]
   const equipe = useDados(() => supabase.from('portal_equipe').select('*').eq('ativo', true).order('ordem').order('nome'), ['portal_equipe']).dados || []
   const primeiro = (perfil?.nome || '').split(' ')[0]
   const hora = new Date().getHours()
@@ -18,17 +19,19 @@ export default function PortalCliente() {
 
   return (
     <div className="pt-pagina">
+      {verComoId && <div className="faixa-simulacao"><span>👁 Vendo como {cli?.nome || 'o cliente'} vê o portal · nada aqui pode ser alterado</span><button className="btn peq" onClick={onSairVer}>Sair</button></div>}
       <header className="pt-topo">
-        <div className="pt-marca"><i>S</i><div><b>Solaira Studios</b><span>Portal do cliente</span></div></div>
+        <div className="pt-marca"><i>S</i><div><b>{cli?.portal_local ? 'Solaira Audiovisual' : 'Solaira Studios'}</b><span>{cli?.portal_local ? 'Portal do Teatro' : 'Portal do cliente'}</span></div></div>
         <div className="pt-usuario">
-          <span className="pt-nome">{perfil?.nome}</span>
+          <span className="pt-nome">{verComoId ? 'Visitante' : perfil?.nome}</span>
           <BotaoAvisos />
           <BotaoTema />
-          <button className="btn sec peq" onClick={sair}>Sair</button>
+          {verComoId ? <button className="btn sec peq" onClick={onSairVer}>Voltar ao app</button> : <button className="btn sec peq" onClick={sair}>Sair</button>}
         </div>
       </header>
 
       <main className="pt-conteudo">
+        {cli?.portal_local ? <PortalTeatro clienteId={cid} previa={!!verComoId} /> : <>
         <section className="pt-hero">
           <div className="pt-hero-texto">
             {cli?.logo_url && <img className="pt-hero-logo" src={cli.logo_url} alt={'Logo ' + cli.nome} />}
@@ -49,7 +52,8 @@ export default function PortalCliente() {
           )}
         </section>
 
-        {cid ? <Campanhas clienteId={cid} modo="cliente" /> : <div className="card vazio">Seu acesso ainda não está vinculado a uma empresa. Fale com a Solaira Studios.</div>}
+        {cid ? <Campanhas clienteId={cid} modo="cliente" somenteLeitura={!!verComoId} /> : <div className="card vazio">Seu acesso ainda não está vinculado a uma empresa. Fale com a Solaira Studios.</div>}
+        </>}
       </main>
       <AvisosAoVivo />
       <footer className="pt-rodape"><b>Solaira Studios</b> · Produção audiovisual · Volta Redonda, RJ</footer>

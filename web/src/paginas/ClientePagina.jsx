@@ -5,6 +5,8 @@ import { useDados } from '../dados'
 import { useSessao } from '../sessao'
 import Campanhas, { FUNDOS } from '../componentes/Portal'
 import { ClienteModal } from './Clientes'
+import PortalTeatro from '../componentes/PortalTeatro'
+import { SolicitarTeatro } from '../componentes/SolicitacoesTeatro'
 
 const SITE = 'https://app.solairastudios.com'
 const CATS = { recorrente: 'Recorrente', esporadico: 'Esporádico', avulso: 'Avulso' }
@@ -24,18 +26,19 @@ export default function ClientePagina() {
           <h1 style={{ display: 'flex', alignItems: 'center', gap: 12 }}>{c.logo_url && <img src={c.logo_url} alt="" style={{ height: 36, maxWidth: 120, objectFit: 'contain', background: '#fff', borderRadius: 8, padding: 4 }} />}{c.nome}</h1>
           {!!(c.marcas || []).length && <div className="sub">{c.marcas.join(' · ')}</div>}
         </div>
-        <button className="btn sec" onClick={() => setCadastro(true)}>Cadastro e contatos</button>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><Link className="btn" to={'/ver-cliente/' + c.id} style={{ textDecoration: 'none' }}>👁 Ver como o cliente vê</Link><button className="btn sec" onClick={() => setCadastro(true)}>Cadastro e contatos</button></div>
       </div>
       <div className="seg" style={{ alignSelf: 'flex-start' }}>
-        {[['campanhas', 'Campanhas e quadro'], ['previa', 'Como o cliente vê'], ...(gestao ? [['acesso', 'Identidade e acesso']] : [])].map(([k, n]) => (
+        {[['campanhas', c.portal_local ? 'Campanhas' : 'Campanhas e quadro'], ...(c.portal_local && gestao ? [['solicitar', 'Pedir acesso ao teatro']] : []), ['previa', c.portal_local ? 'Como o teatro vê' : 'Como o cliente vê'], ...(gestao ? [['acesso', 'Identidade e acesso']] : [])].map(([k, n]) => (
           <button key={k} className={'btn peq ' + (aba === k ? '' : 'sec')} onClick={() => setAba(k)}>{n}</button>
         ))}
       </div>
       {aba === 'campanhas' && <Campanhas clienteId={id} modo="equipe" />}
       {aba === 'previa' && <>
         <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: '8px 12px', alignSelf: 'flex-start' }}>👁 Prévia: é assim que {c.nome} enxerga. Cartões e notas ocultos não aparecem, e nada aqui é editável.</div>
-        <div className="pt-previa"><Campanhas clienteId={id} modo="cliente" somenteLeitura /></div>
+        <div className="pt-previa">{c.portal_local ? <PortalTeatro clienteId={id} previa /> : <Campanhas clienteId={id} modo="cliente" somenteLeitura />}</div>
       </>}
+      {aba === 'solicitar' && gestao && c.portal_local && <SolicitarTeatro clienteId={id} />}
       {aba === 'acesso' && gestao && <Acesso cliente={c} />}
       {cadastro && <ClienteModal c={c} onFechar={() => setCadastro(false)} />}
     </>
@@ -69,7 +72,7 @@ function Acesso({ cliente }) {
     await supabase.from('portal_equipe').insert({ nome: pe.nome.trim(), funcao: pe.funcao.trim(), ordem: equipe.length + 1 })
     setPe({ nome: '', funcao: '' })
   }
-  const mensagem = (a) => `Olá${a.nome ? ', ' + a.nome.split(' ')[0] : ''}! Preparamos o seu portal na Solaira Studios, onde você acompanha as campanhas, as datas de gravação e entrega, acessa os materiais e fala direto com a gente.\n\nAcesse ${SITE}, toque em “Sou cliente” e entre com o Google usando o e-mail ${a.email} (ou peça o link de acesso nesse e-mail).`
+  const mensagem = (a) => cliente.portal_local ? `Olá${a.nome ? ', ' + a.nome.split(' ')[0] : ''}! Preparamos o Portal do Teatro na Solaira: ali vocês acompanham os eventos em que a Solaira trabalha no teatro, com horários, equipe e o registro de cada dia, e podem nos chamar para um novo evento em poucos toques.\n\nAcesse ${SITE}, toque em “Sou cliente” e entre com o Google usando o e-mail ${a.email} (ou peça o link de acesso nesse e-mail).` : `Olá${a.nome ? ', ' + a.nome.split(' ')[0] : ''}! Preparamos o seu portal na Solaira Studios, onde você acompanha as campanhas, as datas de gravação e entrega, acessa os materiais e fala direto com a gente.\n\nAcesse ${SITE}, toque em “Sou cliente” e entre com o Google usando o e-mail ${a.email} (ou peça o link de acesso nesse e-mail).`
   const copiar = async (a) => { try { await navigator.clipboard.writeText(mensagem(a)); setCopiado(a.id); setTimeout(() => setCopiado(''), 2000) } catch { window.prompt('Copie a mensagem:', mensagem(a)) } }
   const zap = (a) => 'https://wa.me/?text=' + encodeURIComponent(mensagem(a))
   const sugestoes = contatos.filter((k) => k.email && !acessos.some((a) => a.email.toLowerCase() === k.email.toLowerCase()))
@@ -77,6 +80,7 @@ function Acesso({ cliente }) {
   return (
     <div style={{ display: 'grid', gap: 14 }}>
       <Identidade cliente={cliente} />
+      <TipoPortal cliente={cliente} />
       <section className="card">
         <h2>Quem acessa o portal de {cliente.nome}</h2>
         <div className="sub" style={{ marginBottom: 10 }}>Cada pessoa toca em <b>Sou cliente</b> e entra com o <b>e-mail cadastrado aqui</b> (pelo Google ou por link no e-mail) e vê somente o portal desta empresa. Se o e-mail já tentou entrar antes, o acesso é liberado na hora.</div>
@@ -165,4 +169,22 @@ function Identidade({ cliente }) {
       {msg && <div className="sub" style={{ marginTop: 8 }}>{msg}</div>}
     </section>
   )
+}
+
+function TipoPortal({ cliente }) {
+  const [local, setLocal] = useState(cliente.portal_local || 'franklin')
+  const teatro = !!cliente.portal_local
+  const salvar = (v) => supabase.from('clientes').update({ portal_local: v }).eq('id', cliente.id)
+  return <section className="card">
+    <h2>Tipo de portal</h2>
+    <div className="sub" style={{ marginBottom: 10 }}>Define o que as pessoas autorizadas abaixo enxergam quando entram como cliente.</div>
+    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      <button className={'btn ' + (!teatro ? '' : 'sec')} onClick={() => salvar(null)}>{!teatro ? '✓ ' : ''}Cliente · campanhas e entregas</button>
+      <button className={'btn ' + (teatro ? '' : 'sec')} onClick={() => salvar(local || 'franklin')}>{teatro ? '✓ ' : ''}Teatro · eventos e pedidos</button>
+    </div>
+    {teatro && <label className="campo" style={{ marginTop: 10, maxWidth: 420 }}>Mostrar os eventos cujo local tem a palavra
+      <input value={local} onChange={(e) => setLocal(e.target.value)} onBlur={() => local.trim() && salvar(local.trim())} />
+      <span className="sub">Ex.: “franklin” mostra todos os eventos no Teatro Maestro Franklin.</span>
+    </label>}
+  </section>
 }
