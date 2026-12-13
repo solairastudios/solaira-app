@@ -25,7 +25,7 @@ export const MUSICA = ['gravacao_audio', 'ensaio']
 export const PADRAO_ENSAIO = ['JBL 1', 'JBL 2', 'Bateria', 'Amplificador de guitarra', 'Amplificador de baixo', 'Caixa de retorno (antiga)']
 const fmtDia = (d) => new Date(d).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })
 
-export default function JobModal({ job, espacos = [], clientes = [], pessoas = [], onFechar }) {
+export default function JobModal({ job, espacos = [], clientes = [], pessoas = [], onFechar, aoSalvar }) {
   const { admin, perfil, gestao } = useSessao()
   const novo = !job?.id
   const agora = new Date(); agora.setMinutes(0, 0, 0); agora.setHours(agora.getHours() + 1)
@@ -212,6 +212,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
       : await supabase.from('jobs').update(dados).eq('id', job.id).select().single()
     if (r.error) { setErro(r.error.message); setSalvando(false); return }
     const salvo = r.data
+    if (novo && aoSalvar) await aoSalvar(salvo)
     await supabase.from('job_equipe').delete().eq('job_id', salvo.id)
     if (equipe.length) await supabase.from('job_equipe').insert(equipe.map((p) => ({ job_id: salvo.id, perfil_id: p })))
     // câmeras e cartões

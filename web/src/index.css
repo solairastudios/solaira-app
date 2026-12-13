@@ -606,3 +606,39 @@ html[data-tema="claro"] { --tr-col: #F1F2F4; --tr-col-sobre: #E2E6EC; --tr-card:
 
 .repasse { margin-top: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--soft); display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; }
 .repasse-conta { padding: 8px 10px; border-radius: 10px; background: var(--card); border: 1px dashed var(--line); }
+
+/* Portal Teatro Municipal */
+.ptt { display: flex; flex-direction: column; gap: 18px; }
+.ptt-hero { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-end; padding: 26px 28px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); }
+.ptt-hero h1 { font-size: clamp(28px, 4vw, 40px); letter-spacing: -.5px; }
+.ptt-pedir { min-height: 48px; padding: 0 22px; font-size: 15px; }
+.ptt-destaque { padding: 24px 26px; border-radius: 22px; border: 1px solid var(--line); background: var(--soft); display: flex; flex-direction: column; gap: 12px; }
+.ptt-destaque h2 { margin: 0; font-size: clamp(22px, 3vw, 30px); letter-spacing: -.3px; }
+.ptt-quando { font-size: 15px; color: var(--muted2); }
+.ptt-horarios { display: flex; gap: 10px; flex-wrap: wrap; }
+.ptt-horarios > div { padding: 10px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; min-width: 120px; }
+.ptt-horarios > div.forte { border-color: #F79009; }
+.ptt-horarios b { font-size: 22px; } .ptt-horarios small { font-size: 12.5px; color: var(--muted2); }
+.ptt-chips { display: flex; gap: 6px; flex-wrap: wrap; } .ptt-chips span { padding: 5px 12px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: 13px; font-weight: 600; }
+.ptt-rodape-ev { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; font-size: 13.5px; color: var(--muted2); } .ptt-rodape-ev b { color: var(--ink); }
+.ptt-bloco { display: flex; flex-direction: column; gap: 8px; }
+.ptt-ev { border-radius: 16px; border: 1px solid var(--line); background: var(--card); overflow: hidden; }
+.ptt-ev.passado { opacity: .8; }
+.ptt-linha { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; padding: 14px 16px; border-radius: 16px; background: var(--card); }
+.ptt-bloco > .ptt-linha { border: 1px solid var(--line); }
+.ptt-linha small { display: block; font-size: 13px; color: var(--muted2); margin-top: 2px; }
+.ptt-data { width: 56px; display: flex; flex-direction: column; align-items: center; } .ptt-data b { font-size: 22px; line-height: 1; } .ptt-data small { font-size: 11.5px; text-transform: uppercase; }
+.ptt-detalhe { padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); }
+.ptt-reg { display: flex; gap: 12px; align-items: flex-start; font-size: 14px; } .ptt-reg-h { font-weight: 700; min-width: 46px; color: var(--muted2); }
+.ptt-ocorrencias { padding: 16px 18px; border-radius: 18px; border: 1px solid #B54708; background: rgba(247,144,9,.1); display: flex; flex-direction: column; gap: 8px; }
+.ptt-ocor { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 12px; border-radius: 12px; background: var(--card); }
+.ptt-ocor small { display: block; font-size: 12.5px; color: var(--muted2); }
+
+.reg-teatro { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--soft); }
+.reg-form { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--card); border: 1px dashed var(--line); }
+.reg-item { display: flex; gap: 8px; align-items: center; font-size: 13.5px; }
+
+.pedidos-teatro { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; border-radius: 18px; border: 2px solid #F79009; background: rgba(247,144,9,.12); }
+.tag-pt { background: #F79009; color: #1a1205; font-weight: 800; font-size: 11px; letter-spacing: 1px; padding: 4px 10px; border-radius: 999px; }
+.pedido-teatro { display: flex; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); }
+.link-mini { all: unset; cursor: pointer; font-size: 12.5px; text-decoration: underline; color: var(--muted2); align-self: flex-start; }

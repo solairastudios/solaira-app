@@ -5,6 +5,7 @@ import { useDados } from '../dados'
 import { useSessao } from '../sessao'
 import Campanhas, { FUNDOS } from '../componentes/Portal'
 import { ClienteModal } from './Clientes'
+import PortalTeatro from '../componentes/PortalTeatro'
 
 const SITE = 'https://app.solairastudios.com'
 const CATS = { recorrente: 'Recorrente', esporadico: 'Esporádico', avulso: 'Avulso' }
@@ -27,14 +28,14 @@ export default function ClientePagina() {
         <button className="btn sec" onClick={() => setCadastro(true)}>Cadastro e contatos</button>
       </div>
       <div className="seg" style={{ alignSelf: 'flex-start' }}>
-        {[['campanhas', 'Campanhas e quadro'], ['previa', 'Como o cliente vê'], ...(gestao ? [['acesso', 'Identidade e acesso']] : [])].map(([k, n]) => (
+        {[['campanhas', c.portal_local ? 'Campanhas' : 'Campanhas e quadro'], ['previa', c.portal_local ? 'Como o teatro vê' : 'Como o cliente vê'], ...(gestao ? [['acesso', 'Identidade e acesso']] : [])].map(([k, n]) => (
           <button key={k} className={'btn peq ' + (aba === k ? '' : 'sec')} onClick={() => setAba(k)}>{n}</button>
         ))}
       </div>
       {aba === 'campanhas' && <Campanhas clienteId={id} modo="equipe" />}
       {aba === 'previa' && <>
         <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: '8px 12px', alignSelf: 'flex-start' }}>👁 Prévia: é assim que {c.nome} enxerga. Cartões e notas ocultos não aparecem, e nada aqui é editável.</div>
-        <div className="pt-previa"><Campanhas clienteId={id} modo="cliente" somenteLeitura /></div>
+        <div className="pt-previa">{c.portal_local ? <PortalTeatro clienteId={id} previa /> : <Campanhas clienteId={id} modo="cliente" somenteLeitura />}</div>
       </>}
       {aba === 'acesso' && gestao && <Acesso cliente={c} />}
       {cadastro && <ClienteModal c={c} onFechar={() => setCadastro(false)} />}

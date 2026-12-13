@@ -3,6 +3,7 @@ import { useDados } from '../dados'
 import { useSessao } from '../sessao'
 import { iniciais } from '../util'
 import Campanhas from '../componentes/Portal'
+import PortalTeatro from '../componentes/PortalTeatro'
 import BotaoTema from '../componentes/Tema'
 import { AvisosAoVivo, BotaoAvisos } from '../componentes/Notificacoes'
 
@@ -10,7 +11,7 @@ import { AvisosAoVivo, BotaoAvisos } from '../componentes/Notificacoes'
 export default function PortalCliente() {
   const { perfil, sair } = useSessao()
   const cid = perfil?.cliente_id
-  const cli = (useDados(() => supabase.from('clientes').select('id,nome,logo_url,marcas').eq('id', cid || '00000000-0000-0000-0000-000000000000'), ['clientes'], [cid]).dados || [])[0]
+  const cli = (useDados(() => supabase.from('clientes').select('id,nome,logo_url,marcas,portal_local').eq('id', cid || '00000000-0000-0000-0000-000000000000'), ['clientes'], [cid]).dados || [])[0]
   const equipe = useDados(() => supabase.from('portal_equipe').select('*').eq('ativo', true).order('ordem').order('nome'), ['portal_equipe']).dados || []
   const primeiro = (perfil?.nome || '').split(' ')[0]
   const hora = new Date().getHours()
@@ -19,7 +20,7 @@ export default function PortalCliente() {
   return (
     <div className="pt-pagina">
       <header className="pt-topo">
-        <div className="pt-marca"><i>S</i><div><b>Solaira Studios</b><span>Portal do cliente</span></div></div>
+        <div className="pt-marca"><i>S</i><div><b>Solaira Studios</b><span>{cli?.portal_local ? 'Portal Teatro Municipal' : 'Portal do cliente'}</span></div></div>
         <div className="pt-usuario">
           <span className="pt-nome">{perfil?.nome}</span>
           <BotaoAvisos />
@@ -29,6 +30,7 @@ export default function PortalCliente() {
       </header>
 
       <main className="pt-conteudo">
+        {cli?.portal_local ? <PortalTeatro clienteId={cid} /> : <>
         <section className="pt-hero">
           <div className="pt-hero-texto">
             {cli?.logo_url && <img className="pt-hero-logo" src={cli.logo_url} alt={'Logo ' + cli.nome} />}
@@ -50,6 +52,7 @@ export default function PortalCliente() {
         </section>
 
         {cid ? <Campanhas clienteId={cid} modo="cliente" /> : <div className="card vazio">Seu acesso ainda não está vinculado a uma empresa. Fale com a Solaira Studios.</div>}
+        </>}
       </main>
       <AvisosAoVivo />
       <footer className="pt-rodape"><b>Solaira Studios</b> · Produção audiovisual · Volta Redonda, RJ</footer>
