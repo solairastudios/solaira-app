@@ -4,7 +4,8 @@ import { useDados } from '../dados'
 import { useSessao } from '../sessao'
 import { FichaVer } from './FichaTeatro'
 
-export const SERVICOS_TEATRO = ['Iluminação', 'Sonorização', 'Projeção', 'Consultoria de áudio', 'Operador de luz', 'Operador de som', 'Filmagem', 'Fotografia', 'Transmissão ao vivo', 'Carregador', 'Eletricista']
+export const SERVICOS_TEATRO = ['Iluminação', 'Sonorização', 'Projeção', 'Carregador', 'Representante técnico']
+export const PAGANTES = ['FEVRE', 'Outra secretaria', 'Empresa ou particular']
 export const REGISTRO = {
   chegada: ['🟢', 'Equipe Solaira chegou'], saida: ['⚪', 'Equipe Solaira saiu'], abertura: ['🔓', 'Teatro aberto'],
   fechamento: ['🔒', 'Teatro fechado e entregue'], limpeza: ['🧹', 'Limpeza conferida'], ocorrencia: ['⚠️', 'Ocorrência'], nota: ['📝', 'Anotação'],
@@ -51,7 +52,7 @@ export default function PortalTeatro({ clienteId, previa }) {
           <div className="ptt-cidade">Volta Redonda · Portal do Teatro com a Solaira</div>
           <p style={{ margin: 0, color: 'var(--muted2)', fontSize: 15, lineHeight: 1.5 }}>Os eventos em que a Solaira trabalha no Teatro Maestro Franklin: horários, equipe escalada e tudo o que aconteceu em cada um. Precisa da gente? Faça o pedido por aqui.</p>
         </div>
-        <button className="btn ptt-pedir" onClick={() => setPedir(true)}>+ Fazer um pedido</button>
+        <button className="btn ptt-pedir" onClick={() => setPedir(true)}>+ Chamar a Solaira</button>
       </section>
 
       {!!ocorrencias.length && <section className="ptt-ocorrencias">
@@ -89,8 +90,8 @@ export default function PortalTeatro({ clienteId, previa }) {
       {!!pedidos.length && <section className="ptt-bloco">
         <div className="pt-rotulo">Seus pedidos</div>
         {pedidos.map((p) => <div key={p.id} className="ptt-linha" style={{ cursor: 'default' }}>
-          <div className="ptt-data"><b>{dataBR(p.dia)}</b><small>{p.inicio ? p.inicio.slice(0, 5) : ''}</small></div>
-          <div style={{ flex: 1, minWidth: 200 }}><b>{p.evento}</b><small>{[p.cliente_final, (p.servicos || []).join(', ')].filter(Boolean).join(' · ')}</small>{p.resposta && <small style={{ color: 'var(--ink)' }}>Solaira: {p.resposta}</small>}</div>
+          <div className="ptt-data"><b>{dataBR(p.dia)}</b><small>{(p.dias || []).length > 1 ? `+${p.dias.length - 1} dia(s)` : ''}</small></div>
+          <div style={{ flex: 1, minWidth: 200, display: 'flex', flexDirection: 'column', gap: 4 }}><b>{p.evento}</b><small>{[(p.dias || []).length > 1 ? p.dias.map(dataBR).join(', ') : '', (p.servicos || []).join(', '), p.pagante_nome ? 'paga: ' + p.pagante_nome : ''].filter(Boolean).join(' · ')}</small>{p.resposta && <small style={{ color: 'var(--ink)' }}>Solaira: {p.resposta}</small>}<ConversaPedido pedido={p} lado="teatro" previa={previa} /></div>
           <span className={'pill ' + (STATUS_PEDIDO[p.status] || STATUS_PEDIDO.recebido)[1]}>{(STATUS_PEDIDO[p.status] || STATUS_PEDIDO.recebido)[0]}</span>
         </div>)}
       </section>}
@@ -129,46 +130,81 @@ function EventoLinha({ e, ficha, regs, aberto, onAbrir, passado }) {
 }
 
 function PedidoModal({ clienteId, previa, onFechar }) {
-  const [p, setP] = useState({ evento: '', cliente_final: '', dia: '', inicio: '', fim: '', local: 'Teatro Municipal Maestro Franklin', servicos: [], detalhes: '' })
+  const [p, setP] = useState({ evento: '', dias: [''], pagante: 'FEVRE', pagante_nome: '', servicos: [], detalhes: '' })
   const [erro, setErro] = useState('')
   const [ok, setOk] = useState(false)
   const [enviando, setEnviando] = useState(false)
-  const m = (k) => (e) => setP({ ...p, [k]: e.target.value })
   const alternar = (s) => setP({ ...p, servicos: p.servicos.includes(s) ? p.servicos.filter((x) => x !== s) : [...p.servicos, s] })
+  const mudaDia = (i, v) => setP({ ...p, dias: p.dias.map((d, j) => (j === i ? v : d)) })
   async function enviar(e) {
     e.preventDefault()
     if (previa) return setErro('Esta é a prévia. Quem envia de verdade é o teatro, pelo acesso dele.')
-    if (!p.evento.trim() || !p.dia) return setErro('Coloque o nome do evento e o dia.')
-    if (!p.servicos.length && !p.detalhes.trim()) return setErro('Marque do que precisam ou escreva nos detalhes.')
+    const dias = [...new Set(p.dias.filter(Boolean))].sort()
+    if (!dias.length) return setErro('Escolha o dia do evento.')
+    if (!p.evento.trim()) return setErro('Escreva qual é o evento.')
+    if (!p.servicos.length) return setErro('Marque do que o evento precisa.')
+    if (p.pagante !== 'FEVRE' && !p.pagante_nome.trim()) return setErro('Diga quem vai pagar.')
     setEnviando(true)
-    const r = await supabase.from('pedidos_teatro').insert({ cliente_id: clienteId, evento: p.evento.trim(), cliente_final: p.cliente_final || null, dia: p.dia, inicio: p.inicio || null, fim: p.fim || null, local: p.local || null, servicos: p.servicos, detalhes: p.detalhes || null })
+    const r = await supabase.from('pedidos_teatro').insert({ cliente_id: clienteId, evento: p.evento.trim(), dia: dias[0], dias, pagante: p.pagante, pagante_nome: p.pagante === 'FEVRE' ? 'FEVRE' : p.pagante_nome.trim(), servicos: p.servicos, detalhes: p.detalhes.trim() || null, local: 'Teatro Municipal Maestro Franklin' })
     setEnviando(false)
     if (r.error) return setErro(r.error.message)
     setOk(true)
   }
   return <div className="modal-fundo" onClick={onFechar}>
-    <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={enviar} style={{ width: 'min(620px, 100%)' }}>
+    <form className="modal pedido-simples" onClick={(e) => e.stopPropagation()} onSubmit={enviar} style={{ width: 'min(560px, 100%)' }}>
       {ok ? <>
         <h2>✓ Pedido enviado</h2>
-        <div className="sub" style={{ fontSize: 15 }}>A Solaira recebeu agora, com prioridade. Você acompanha a resposta em “Seus pedidos” e recebe um aviso quando confirmarmos.</div>
+        <div className="sub" style={{ fontSize: 15 }}>A Solaira recebeu agora. Se precisarmos de mais alguma informação, perguntamos por aqui mesmo, em “Seus pedidos”.</div>
         <div className="acoes"><button type="button" className="btn" onClick={onFechar}>Fechar</button></div>
       </> : <>
-        <h2>Fazer um pedido à Solaira</h2>
-        <div className="form">
-          <label className="campo" style={{ gridColumn: '1 / -1' }}>Nome do evento<input autoFocus value={p.evento} onChange={m('evento')} placeholder="Ex.: Recital de fim de ano" /></label>
-          <label className="campo">Cliente / produtor<input value={p.cliente_final} onChange={m('cliente_final')} placeholder="Ex.: SESC" /></label>
-          <label className="campo">Dia<input type="date" value={p.dia} onChange={m('dia')} /></label>
-          <label className="campo">Começa às<input type="time" value={p.inicio} onChange={m('inicio')} /></label>
-          <label className="campo">Termina às<input type="time" value={p.fim} onChange={m('fim')} /></label>
-          <label className="campo" style={{ gridColumn: '1 / -1' }}>Local<input value={p.local} onChange={m('local')} /></label>
-          <div className="campo" style={{ gridColumn: '1 / -1' }}>Do que o evento precisa
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{SERVICOS_TEATRO.map((s) => <button type="button" key={s} className={'btn peq ' + (p.servicos.includes(s) ? '' : 'sec')} onClick={() => alternar(s)}>{p.servicos.includes(s) ? '✓ ' : ''}{s}</button>)}</div>
-          </div>
-          <label className="campo" style={{ gridColumn: '1 / -1' }}>Detalhes (pode colar a mensagem que vocês receberam)<textarea rows={4} value={p.detalhes} onChange={m('detalhes')} placeholder="Horário de montagem, contato do produtor, rider técnico, músicas…" /></label>
-        </div>
-        {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 10 }}>{erro}</div>}
+        <h2>Chamar a Solaira</h2>
+        <div className="pedido-passo"><span>1</span><b>Quando é?</b></div>
+        {p.dias.map((d, i) => <div key={i} style={{ display: 'flex', gap: 6 }}>
+          <input type="date" aria-label={'Dia ' + (i + 1)} value={d} onChange={(e) => mudaDia(i, e.target.value)} style={{ flex: 1 }} />
+          {p.dias.length > 1 && <button type="button" className="btn sec peq" aria-label="Tirar este dia" onClick={() => setP({ ...p, dias: p.dias.filter((_, j) => j !== i) })}>✕</button>}
+        </div>)}
+        <button type="button" className="btn sec peq" style={{ alignSelf: 'flex-start' }} onClick={() => setP({ ...p, dias: [...p.dias, ''] })}>+ Mais um dia</button>
+
+        <div className="pedido-passo"><span>2</span><b>Qual é o evento?</b></div>
+        <input value={p.evento} onChange={(e) => setP({ ...p, evento: e.target.value })} placeholder="Ex.: Mostra de teatro do SESC" aria-label="Nome do evento" />
+
+        <div className="pedido-passo"><span>3</span><b>Do que vai precisar?</b></div>
+        <div className="pedido-opcoes">{SERVICOS_TEATRO.map((s) => <button type="button" key={s} className={'btn ' + (p.servicos.includes(s) ? '' : 'sec')} onClick={() => alternar(s)}>{p.servicos.includes(s) ? '✓ ' : ''}{s}</button>)}</div>
+
+        <div className="pedido-passo"><span>4</span><b>Quem paga a Solaira?</b></div>
+        <div className="pedido-opcoes">{PAGANTES.map((x) => <button type="button" key={x} className={'btn ' + (p.pagante === x ? '' : 'sec')} onClick={() => setP({ ...p, pagante: x })}>{p.pagante === x ? '✓ ' : ''}{x}</button>)}</div>
+        {p.pagante !== 'FEVRE' && <input value={p.pagante_nome} onChange={(e) => setP({ ...p, pagante_nome: e.target.value })} placeholder={p.pagante === 'Outra secretaria' ? 'Qual secretaria? Ex.: SMEL' : 'Quem? Ex.: CSN, SESC'} aria-label="Quem paga" />}
+
+        <details className="pedido-mais"><summary>Quer deixar algum recado? (opcional)</summary>
+          <textarea rows={3} value={p.detalhes} onChange={(e) => setP({ ...p, detalhes: e.target.value })} placeholder="Horário, contato do produtor… pode colar a mensagem que recebeu" aria-label="Recado" />
+        </details>
+        {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8 }}>{erro}</div>}
         <div className="acoes"><button type="button" className="btn sec" onClick={onFechar}>Cancelar</button><button className="btn" disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar pedido'}</button></div>
       </>}
     </form>
+  </div>
+}
+
+// Perguntas da Solaira e respostas do teatro sobre um pedido
+export function ConversaPedido({ pedido, lado, previa }) {
+  const { perfil } = useSessao()
+  const msgs = useDados(() => supabase.from('pedido_mensagens').select('*').eq('pedido_id', pedido.id).order('criado_em'), ['pedido_mensagens'], [pedido.id]).dados || []
+  const [txt, setTxt] = useState('')
+  const [aberto, setAberto] = useState(false)
+  const ultima = msgs[msgs.length - 1]
+  const esperando = lado === 'teatro' && ultima?.da_solaira
+  async function enviar() {
+    if (!txt.trim() || previa) return
+    await supabase.from('pedido_mensagens').insert({ pedido_id: pedido.id, texto: txt.trim(), da_solaira: lado === 'solaira', autor_nome: (perfil?.nome || '').split(' ')[0] })
+    setTxt('')
+  }
+  if (!msgs.length && !aberto) return lado === 'solaira' ? <button type="button" className="link-mini" onClick={() => setAberto(true)}>💬 Perguntar ao teatro</button> : null
+  return <div className={'conversa-pedido' + (esperando ? ' esperando' : '')}>
+    {esperando && <b style={{ color: '#FDB022', fontSize: 13 }}>A Solaira tem uma pergunta para você</b>}
+    {msgs.map((m) => <div key={m.id} className={'cp-msg ' + (m.da_solaira ? 'solaira' : 'teatro')}><small>{m.da_solaira ? 'Solaira' : 'Teatro'}{m.autor_nome ? ' · ' + m.autor_nome : ''}</small>{m.texto}</div>)}
+    <div style={{ display: 'flex', gap: 6 }}>
+      <input value={txt} onChange={(e) => setTxt(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); enviar() } }} placeholder={lado === 'solaira' ? 'Ex.: Qual o horário de montagem?' : 'Responder'} style={{ flex: 1 }} aria-label="Mensagem" />
+      <button type="button" className="btn peq" onClick={enviar} disabled={previa}>Enviar</button>
+    </div>
   </div>
 }
