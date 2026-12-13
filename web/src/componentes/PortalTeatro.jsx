@@ -158,12 +158,12 @@ function PedidoModal({ clienteId, previa, onFechar }) {
         <div className="acoes"><button type="button" className="btn" onClick={onFechar}>Fechar</button></div>
       </> : <>
         <h2>Contratar · Solaira Audiovisual</h2>
-        <div className="pedido-passo"><span>1</span><b>Quando é?</b></div>
+        <div className="pedido-passo"><span>1</span><b>Data do evento</b></div>
         {p.dias.map((d, i) => <div key={i} style={{ display: 'flex', gap: 6 }}>
           <input type="date" aria-label={'Dia ' + (i + 1)} value={d} onChange={(e) => mudaDia(i, e.target.value)} style={{ flex: 1 }} />
           {p.dias.length > 1 && <button type="button" className="btn sec peq" aria-label="Tirar este dia" onClick={() => setP({ ...p, dias: p.dias.filter((_, j) => j !== i) })}>✕</button>}
         </div>)}
-        <button type="button" className="btn sec peq" style={{ alignSelf: 'flex-start' }} onClick={() => setP({ ...p, dias: [...p.dias, ''] })}>+ Mais um dia</button>
+        <button type="button" className="btn sec peq" style={{ alignSelf: 'flex-start' }} onClick={() => setP({ ...p, dias: [...p.dias, ''] })}>+ Adicionar outra data</button>
 
         <div className="pedido-passo"><span>2</span><b>Qual é o evento?</b></div>
         <input value={p.evento} onChange={(e) => setP({ ...p, evento: e.target.value })} placeholder="Ex.: Mostra de teatro do SESC" aria-label="Nome do evento" />
