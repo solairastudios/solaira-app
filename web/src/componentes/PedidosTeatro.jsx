@@ -38,6 +38,7 @@ export default function PedidosTeatro({ onCriar, onAbrirJob }) {
         sem_captacao: true, necessidades: 'MONTAGEM DA ILUMINAÇÃO na véspera · o teatro confirmou que estará liberado.', observacoes: 'Criado ao confirmar o pedido do teatro. Ajuste o horário se precisar.', equipamentos: [], produtos: [], apoio: [], salas_extras: [] })
     }
     await supabase.from('pedidos_teatro').update({ status: 'confirmado', job_id: primeiro, resposta: 'Evento confirmado pela equipe Solaira Audiovisual. Os detalhes vamos completando por aqui.' }).eq('id', p.id)
+    await supabase.rpc('demandas_do_pedido', { p_pedido: p.id })
     setConfirmando(null)
   }
   if (!gestao || !lista.length) return null
@@ -67,7 +68,11 @@ export default function PedidosTeatro({ onCriar, onAbrirJob }) {
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'flex-start' }}>
           {p.status === 'confirmado' ? <>
             {p.job_id && <button className="btn sec peq" onClick={() => onAbrirJob?.(p.job_id)}>Abrir o agendamento</button>}
-            <button className="btn peq confirmar-ev" onClick={() => supabase.from('pedidos_teatro').update({ alteracao_pendente: false }).eq('id', p.id)}>✓ Ciente, já ajustei</button>
+            <button className="btn peq confirmar-ev" onClick={async () => {
+              await supabase.from('demandas').delete().eq('pedido_id', p.id).eq('status', 'a_escalar')
+              await supabase.rpc('demandas_do_pedido', { p_pedido: p.id })
+              await supabase.from('pedidos_teatro').update({ alteracao_pendente: false }).eq('id', p.id)
+            }}>✓ Ciente, já ajustei</button>
           </> : <>
           <button className="btn peq confirmar-ev" disabled={confirmando === p.id} onClick={() => confirmar(p)}>{confirmando === p.id ? 'Confirmando…' : '✓ Confirmar evento'}</button>
           <button className="btn sec peq" onClick={() => onCriar(p)}>Confirmar já com horários</button>
