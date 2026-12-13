@@ -50,9 +50,9 @@ export default function PortalTeatro({ clienteId, previa }) {
           <div className="pt-rotulo">{previa ? 'Prévia · como o teatro vê' : `Olá${primeiro ? ', ' + primeiro : ''}`}</div>
           <h1 style={{ margin: 0 }}>Teatro Municipal Maestro Franklin</h1>
           <div className="ptt-cidade">Volta Redonda · Portal do Teatro com a Solaira</div>
-          <p style={{ margin: 0, color: 'var(--muted2)', fontSize: 15, lineHeight: 1.5 }}>Os eventos em que a Solaira trabalha no Teatro Maestro Franklin: horários, equipe escalada e tudo o que aconteceu em cada um. Precisa da gente? Contrate a Solaira por aqui.</p>
+          <p style={{ margin: 0, color: 'var(--muted2)', fontSize: 15, lineHeight: 1.5 }}>Os eventos em que a Solaira trabalha no Teatro Maestro Franklin: horários, equipe escalada e tudo o que aconteceu em cada um. Precisa da gente? Contrate a Solaira Audiovisual por aqui.</p>
         </div>
-        <button className="btn ptt-pedir" onClick={() => setPedir(true)}>+ Contratar a Solaira</button>
+        <button className="btn ptt-pedir" onClick={() => setPedir(true)}>+ Contratar · Solaira Audiovisual</button>
       </section>
 
       {!!ocorrencias.length && <section className="ptt-ocorrencias">
@@ -157,7 +157,7 @@ function PedidoModal({ clienteId, previa, onFechar }) {
         <div className="sub" style={{ fontSize: 15 }}>Seu pedido aparece como <b>“Pedido enviado”</b> em “Seus pedidos”. Quando a equipe confirmar, muda para <b style={{ color: '#12B76A' }}>“Evento confirmado pela equipe Solaira Audiovisual”</b>. Se precisarmos de alguma informação, perguntamos por ali mesmo.</div>
         <div className="acoes"><button type="button" className="btn" onClick={onFechar}>Fechar</button></div>
       </> : <>
-        <h2>Contratar a Solaira</h2>
+        <h2>Contratar · Solaira Audiovisual</h2>
         <div className="pedido-passo"><span>1</span><b>Quando é?</b></div>
         {p.dias.map((d, i) => <div key={i} style={{ display: 'flex', gap: 6 }}>
           <input type="date" aria-label={'Dia ' + (i + 1)} value={d} onChange={(e) => mudaDia(i, e.target.value)} style={{ flex: 1 }} />
