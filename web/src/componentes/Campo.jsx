@@ -166,7 +166,7 @@ function JanelaCampo({ jobPadrao, hoje, onFechar }) {
       if (a.tipo === 'cartao' && a.numero === '000') continue
       if (a.tipo === 'cartao') {
         const { data: c } = await supabase.from('cartoes').select('*').eq('numero', a.numero).maybeSingle()
-        if (c && c.status === 'sem_backup' && c.job_id !== jobId) feitos.push(`⚠ Cartão ${a.numero} tem material sem backup de outro trabalho (${c.conteudo || ''}). Avise a gestão antes de gravar por cima!`)
+        if (c && c.status === 'sem_backup' && c.job_id !== jobId) feitos.push(`Cartão ${a.numero} tem material sem backup de outro trabalho (${c.conteudo || ''}). Avise a gestão antes de gravar por cima!`)
         const dados = { status: 'em_uso', job_id: jobId, camera: a.camera, conteudo: nome, responsavel_id: perfil.id, atualizado_em: new Date().toISOString() }
         if (c) await supabase.from('cartoes').update(dados).eq('id', c.id)
         else await supabase.from('cartoes').insert({ numero: a.numero, capacidade: 'cadastrado em campo', ...dados })
@@ -203,7 +203,7 @@ function JanelaCampo({ jobPadrao, hoje, onFechar }) {
     setFeito([`Registrado em ${carimbo}.`, ...feitos]); setTexto(''); setConferir(null); setEnviando(false)
   }
 
-  const ROT = { demanda: (a) => `📌 Demanda: "${a.texto}" para ${a.pessoa === 'eu' ? 'você' : a.pessoa === 'todos' ? 'TODO MUNDO (urgente)' : pessoas.find((p) => p.id === a.pessoa)?.nome?.split(' ')[0] || 'ninguém ainda'} · até ${dataCurta(a.prazo)}`, pergunta: () => '🔎 Pergunta: vou procurar no sistema', cartao: (a) => `💾 Cartão ${a.numero} · ${a.camera} · fica com você + backup amanhã`, problema: (a) => `🛠 Problema: "${a.texto}"${a.equipamentoNome ? ` · ${a.equipamentoNome} vai para manutenção` : ''}`, repor: (a) => `📦 Repor: "${a.texto}"` }
+  const ROT = { demanda: (a) => `Demanda: "${a.texto}" para ${a.pessoa === 'eu' ? 'você' : a.pessoa === 'todos' ? 'TODO MUNDO (urgente)' : pessoas.find((p) => p.id === a.pessoa)?.nome?.split(' ')[0] || 'ninguém ainda'} · até ${dataCurta(a.prazo)}`, pergunta: () => 'Pergunta: vou procurar no sistema', cartao: (a) => `Cartão ${a.numero} · ${a.camera} · fica com você + backup amanhã`, problema: (a) => `Problema: "${a.texto}"${a.equipamentoNome ? ` · ${a.equipamentoNome} vai para manutenção` : ''}`, repor: (a) => `Repor: "${a.texto}"` }
 
   return (
     <div className="modal-fundo" onClick={onFechar}>
@@ -219,7 +219,7 @@ function JanelaCampo({ jobPadrao, hoje, onFechar }) {
           </select>
         </label>
         {!conferir && <>
-        {Reconhecimento && <button type="button" className={'campo-falar' + (ouvindo ? ' on' : '')} onClick={falar}>{ouvindo ? '■ Parar' : '🎙 Toque e fale'}</button>}
+        {Reconhecimento && <button type="button" className={'campo-falar' + (ouvindo ? ' on' : '')} onClick={falar}>{ouvindo ? 'Parar' : 'Toque e fale'}</button>}
         <textarea rows={3} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Ex.: Estou na câmera A6400 nº 3, cartão 9 · Quais são minhas pendências? · Preciso que a Débora mande as fotos até sexta" />
         {!texto && !pergunta && !feito && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{['Quais são minhas pendências?', 'Quantos backups estão faltando?', 'Como ficou o orçamento da Liciana?', 'Me lembra de ligar para o cliente amanhã', 'Urgente, gente: acabou a fita gaffer'].map((x) => <button key={x} type="button" className="btn sec peq" onClick={() => setTexto(x)}>{x}</button>)}</div>}
         {!!previa.length && <div className="conclui" style={{ borderColor: '#2E90FA', background: 'rgba(46,144,250,.07)' }}><b style={{ fontSize: 13 }}>O que eu entendi</b>{previa.map((a, k) => <div key={k} style={{ fontSize: 13.5 }}>{ROT[a.tipo](a)}</div>)}</div>}
@@ -229,13 +229,13 @@ function JanelaCampo({ jobPadrao, hoje, onFechar }) {
           <div className="sub" style={{ fontSize: 13 }}>Vou cadastrar {jobId ? <>para <b style={{ color: 'var(--ink)' }}>{(hoje.find((j) => j.id === jobId) || jobPadrao)?.titulo}</b>, </> : null}em nome de <b style={{ color: 'var(--ink)' }}>{perfil?.nome?.split(' ')[0]}</b>, com dia e hora de agora. Corrija o que estiver errado:</div>
           <div className="sub" style={{ fontSize: 12.5, fontStyle: 'italic' }}>"{texto.trim()}"</div>
           {conferir.map((a, k) => <div key={k} className="campo-item">
-            {a.tipo === 'cartao' && <><span>💾 Cartão</span><input value={a.numero} onChange={(e) => mudar(k, 'numero', e.target.value)} style={{ width: 70 }} inputMode="numeric" /><span>na câmera</span><input value={a.camera} onChange={(e) => mudar(k, 'camera', e.target.value)} style={{ flex: 1, minWidth: 140 }} /><small className="sub" style={{ width: '100%' }}>fica com você + tarefa de backup amanhã às 12h</small></>}
-            {a.tipo === 'problema' && <><span>🛠 Problema</span><input value={a.texto} onChange={(e) => mudar(k, 'texto', e.target.value)} style={{ flex: 1, minWidth: 160 }} /><select className="delegar" value={a.equipamento || ''} onChange={(e) => { const eq = equips.find((x) => x.id === e.target.value); mudar(k, 'equipamento', eq?.id || null); mudar(k, 'equipamentoNome', eq?.nome || null) }}><option value="">equipamento: nenhum</option>{equips.map((e) => <option key={e.id} value={e.id}>{e.nome} → manutenção</option>)}</select></>}
-            {a.tipo === 'demanda' && <><span>📌 Demanda</span><input value={a.texto} onChange={(e) => mudar(k, 'texto', e.target.value)} style={{ flex: 1, minWidth: 180 }} placeholder="o que precisa ser feito" /><span>para</span><select className="delegar" value={a.pessoa} onChange={(e) => mudar(k, 'pessoa', e.target.value)}><option value="todos">🚨 todo mundo (urgente)</option><option value="eu">mim mesmo</option><option value="">ninguém ainda</option>{pessoas.filter((p) => p.id !== perfil?.id).map((p) => <option key={p.id} value={p.id}>{p.nome.split(' ')[0]}</option>)}</select><span>até</span><input type="datetime-local" value={a.prazo} onChange={(e) => mudar(k, 'prazo', e.target.value)} /></>}
-            {a.tipo === 'repor' && <><span>📦 Repor</span><input value={a.texto} onChange={(e) => mudar(k, 'texto', e.target.value)} style={{ flex: 1, minWidth: 160 }} /></>}
+            {a.tipo === 'cartao' && <><span>Cartão</span><input value={a.numero} onChange={(e) => mudar(k, 'numero', e.target.value)} style={{ width: 70 }} inputMode="numeric" /><span>na câmera</span><input value={a.camera} onChange={(e) => mudar(k, 'camera', e.target.value)} style={{ flex: 1, minWidth: 140 }} /><small className="sub" style={{ width: '100%' }}>fica com você + tarefa de backup amanhã às 12h</small></>}
+            {a.tipo === 'problema' && <><span>Problema</span><input value={a.texto} onChange={(e) => mudar(k, 'texto', e.target.value)} style={{ flex: 1, minWidth: 160 }} /><select className="delegar" value={a.equipamento || ''} onChange={(e) => { const eq = equips.find((x) => x.id === e.target.value); mudar(k, 'equipamento', eq?.id || null); mudar(k, 'equipamentoNome', eq?.nome || null) }}><option value="">equipamento: nenhum</option>{equips.map((e) => <option key={e.id} value={e.id}>{e.nome} → manutenção</option>)}</select></>}
+            {a.tipo === 'demanda' && <><span>Demanda</span><input value={a.texto} onChange={(e) => mudar(k, 'texto', e.target.value)} style={{ flex: 1, minWidth: 180 }} placeholder="o que precisa ser feito" /><span>para</span><select className="delegar" value={a.pessoa} onChange={(e) => mudar(k, 'pessoa', e.target.value)}><option value="todos">todo mundo (urgente)</option><option value="eu">mim mesmo</option><option value="">ninguém ainda</option>{pessoas.filter((p) => p.id !== perfil?.id).map((p) => <option key={p.id} value={p.id}>{p.nome.split(' ')[0]}</option>)}</select><span>até</span><input type="datetime-local" value={a.prazo} onChange={(e) => mudar(k, 'prazo', e.target.value)} /></>}
+            {a.tipo === 'repor' && <><span>Repor</span><input value={a.texto} onChange={(e) => mudar(k, 'texto', e.target.value)} style={{ flex: 1, minWidth: 160 }} /></>}
             <button type="button" className="btn sec peq" onClick={() => tirar(k)} aria-label="Tirar">✕</button>
           </div>)}
-          {!conferir.length && <div style={{ fontSize: 13.5 }}>📝 Não entendi câmera, cartão, problema nem demanda. Vai ficar só como anotação no evento.</div>}
+          {!conferir.length && <div style={{ fontSize: 13.5 }}>Não entendi câmera, cartão, problema nem demanda. Vai ficar só como anotação no evento.</div>}
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             <button type="button" className="btn sec peq" onClick={() => setConferir((l) => [...l, { tipo: 'cartao', numero: '', camera: 'Câmera' }])}>+ cartão</button>
             <button type="button" className="btn sec peq" onClick={() => setConferir((l) => [...l, { tipo: 'problema', texto: '' }])}>+ problema</button>
@@ -267,7 +267,6 @@ export function RegistrosCampo({ jobId }) {
   )
 }
 
-const ICONE = { evento: '📅', arquivo: '💾', 'cartão': '🗂', tarefa: '✅', equipamento: '🎛', cliente: '👤', 'orçamento': '💰', 'atualização': '💬' }
 const ROTA = { evento: '/agendamentos', arquivo: '/backups', 'cartão': '/backups', equipamento: '/equipamentos', cliente: '/clientes' }
 
 // A Torre responde: pendências, backups ou busca geral no sistema
@@ -283,7 +282,7 @@ function RespostaTorre({ pergunta, onFechar, onLimpar }) {
       if (/pendencia|minhas tarefas|o que (eu )?tenho|tenho que fazer|me lembra|lembra/.test(t) && !/backup|cartao/.test(t)) {
         const { data } = await supabase.from('tarefas').select('id,titulo,prazo,status,job_id').eq('responsavel_id', perfil.id).neq('status', 'feita').order('prazo', { ascending: true, nullsFirst: false }).limit(40)
         const l = data || []; const atr = l.filter((x) => x.prazo && new Date(x.prazo) < new Date()).length
-        vivo && setR({ titulo: `Você tem ${l.length} pendência${l.length === 1 ? '' : 's'}${atr ? `, ${atr} atrasada${atr === 1 ? '' : 's'}` : ''}.`, itens: l.map((x) => ({ tipo: 'tarefa', id: x.id, titulo: x.titulo, detalhe: x.prazo ? (new Date(x.prazo) < new Date() ? '⚠ atrasada · ' : '') + dataCurta(x.prazo) + ' ' + hora(x.prazo) : 'sem prazo' })) })
+        vivo && setR({ titulo: `Você tem ${l.length} pendência${l.length === 1 ? '' : 's'}${atr ? `, ${atr} atrasada${atr === 1 ? '' : 's'}` : ''}.`, itens: l.map((x) => ({ tipo: 'tarefa', id: x.id, titulo: x.titulo, detalhe: x.prazo ? (new Date(x.prazo) < new Date() ? 'atrasada · ' : '') + dataCurta(x.prazo) + ' ' + hora(x.prazo) : 'sem prazo' })) })
       } else if (/backup/.test(t)) {
         const [{ data: cs }, { data: ts }] = await Promise.all([
           supabase.from('cartoes').select('id,numero,conteudo,camera,status').eq('status', 'sem_backup'),
@@ -311,9 +310,9 @@ function RespostaTorre({ pergunta, onFechar, onLimpar }) {
         <button type="button" className="btn sec peq" onClick={onLimpar} aria-label="Limpar resposta">✕</button>
       </div>
       <div style={{ maxHeight: 300, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
-        {(r?.itens || []).slice(0, 25).map((it, k) => <button key={it.tipo + it.id + k} type="button" className="busca-item" onClick={() => abrir(it)}><b>{ICONE[it.tipo] || '•'} {it.titulo}</b>{it.detalhe && <span className="sub">{it.detalhe}</span>}</button>)}
+        {(r?.itens || []).slice(0, 25).map((it, k) => <button key={it.tipo + it.id + k} type="button" className="busca-item" onClick={() => abrir(it)}><b>{it.titulo}</b>{it.detalhe && <span className="sub">{it.detalhe}</span>}</button>)}
       </div>
-      {r && <div className="sub" style={{ fontSize: 12.5 }}>Lembrou de algo? Toque em 🎙 e fale, por exemplo: "preciso que a Débora mande isso até sexta".</div>}
+      {r && <div className="sub" style={{ fontSize: 12.5 }}>Lembrou de algo? Toque em e fale, por exemplo: "preciso que a Débora mande isso até sexta".</div>}
       {tarefa && createPortal(<TarefaModal id={tarefa} onFechar={() => setTarefa(null)} />, document.body)}
     </div>
   )

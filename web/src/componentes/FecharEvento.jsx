@@ -26,7 +26,7 @@ export function AvisoFechamento({ onAbrir }) {
   if (!gestao || !pend.length) return null
   return <div className="card fechar-aviso">
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
-      <span className="tag-pt" style={{ background: '#0E7A5F' }}>💰 FECHAR O EVENTO</span>
+      <span className="tag-pt" style={{ background: '#0E7A5F' }}>FECHAR O EVENTO</span>
       <b>{pend.length === 1 ? '1 evento terminou e ainda não foi fechado' : `${pend.length} eventos terminaram e ainda não foram fechados`}</b>
     </div>
     <div className="sub" style={{ marginBottom: 8 }}>Dois minutos por evento: quanto entrou, quanto saiu. É o que faz o resultado por evento existir.</div>

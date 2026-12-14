@@ -86,6 +86,9 @@ button, input, select, textarea { font: inherit; }
 .dia.hoje { background-color: rgba(255,255,255,.025); }
 .ev { position: absolute; left: 3px; right: 3px; border-radius: 8px; padding: 4px 7px; font-size: 11.5px; line-height: 1.3; overflow: hidden; cursor: pointer; border: 1px solid; }
 .ev b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ev .pill { font-size: 9.5px; padding: 2px 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.ev-estreito { padding: 3px 4px; font-size: 10px; }
+.ev-estreito b { font-size: 10.5px; line-height: 1.2; white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }
 .agora { position: absolute; left: 0; right: 0; height: 2px; background: var(--red); z-index: 2; }
 
 .cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
@@ -310,18 +313,26 @@ button.porta { font: inherit; color: inherit; text-align: left; cursor: pointer;
 .mes { display: flex; flex-direction: column; gap: 6px; }
 .mes-cab { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; font-size: 11.5px; font-weight: 700; letter-spacing: 1px; color: var(--muted2); text-align: center; }
 .mes-grade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-.mes-dia { min-height: 108px; border: 1px solid var(--line); border-radius: 10px; padding: 4px; display: flex; flex-direction: column; gap: 3px; cursor: copy; background: rgba(255,255,255,.015); min-width: 0; }
+.mes-dia { min-height: 112px; border: 1px solid var(--line); border-radius: 10px; padding: 4px; display: flex; flex-direction: column; gap: 3px; cursor: copy; background: rgba(255,255,255,.015); min-width: 0; }
 .mes-dia.fora { opacity: .4; }
 .mes-dia.hoje { border-color: #F4F2EE; }
 .mes-num { all: unset; cursor: pointer; align-self: flex-start; font-size: 12.5px; font-weight: 700; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--ink); }
 .mes-dia.hoje .mes-num { background: #F4F2EE; color: #0B0C0E; }
 .mes-num:hover { background: rgba(255,255,255,.1); }
-.mes-ev { all: unset; cursor: pointer; font-size: 11.5px; line-height: 1.25; padding: 3px 5px; border-radius: 6px; border-left: 3px solid #D9488A; background: rgba(255,255,255,.05); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mes-linha { display: flex; gap: 3px; min-width: 0; }
+.mes-ev { all: unset; box-sizing: border-box; flex: 1; min-width: 0; cursor: pointer; font-size: 11.5px; line-height: 1.25; padding: 3px 5px; border-radius: 6px; border-left: 3px solid #D9488A; background: rgba(255,255,255,.05); color: var(--ink); overflow: hidden; display: flex; flex-direction: column; gap: 1px; }
+.mes-t { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 600; }
+.mes-ev.duplo .mes-t { -webkit-line-clamp: 2; }
+.mes-ev.trio .mes-t { -webkit-line-clamp: 2; font-size: 11px; }
+.mes-ev.trio .mes-h { font-size: 10px; }
+.mes-ev.duplo .mes-t, .mes-ev.trio .mes-t { overflow-wrap: anywhere; }
+.mes-ev.duplo .mes-h { font-size: 10.5px; }
+.mes-onde { color: var(--muted2); font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mes-ev.pes { border-left: 1px dotted var(--line); color: var(--muted); background: transparent; }
 .mes-ev:hover { background: rgba(255,255,255,.1); }
 .mes-h { color: var(--muted2); font-variant-numeric: tabular-nums; }
 .mes-mais { all: unset; cursor: pointer; font-size: 11px; color: var(--muted2); padding: 0 5px; }
-@media (max-width: 700px) { .mes-dia { min-height: 64px; padding: 2px; } .mes-ev { font-size: 0; padding: 0; height: 6px; border-left-width: 0; } .mes-ev:not(.pes) { background: var(--c, #D9488A); } .mes-ev .mes-h { display: none; } }
+@media (max-width: 700px) { .mes-dia { min-height: 68px; padding: 2px; } .mes-ev { font-size: 0; padding: 0; height: 7px; border-left-width: 0; border-radius: 3px; } .mes-ev:not(.pes) { background: var(--c, #D9488A); } .mes-ev .mes-h, .mes-ev .mes-onde, .mes-ev .mes-t { display: none; } }
 .bk-abas { display: grid; grid-template-columns: 1.4fr 1fr .8fr; gap: 8px; margin-bottom: 10px; }
 .bk-aba { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); color: var(--muted2); font-weight: 700; font-size: 14px; }
 .bk-aba b { font-size: 18px; color: var(--ink); }

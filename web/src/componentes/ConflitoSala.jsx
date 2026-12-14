@@ -54,7 +54,7 @@ export default function ConflitoSala({ conflitos, pedido }) {
   }
   return (
     <div className="conflito-sala">
-      <b>⛔ Esse horário já está ocupado</b>
+      <b>Esse horário já está ocupado</b>
       {conflitos.map((j) => {
         const ehDirecao = !j.autor || j.autor.papel === 'admin'
         const mont = j.montagem_inicio && new Date(j.montagem_inicio) < new Date(j.inicio)

@@ -109,7 +109,7 @@ export default function DespesaModal({ inicial = {}, onFechar }) {
       <Repasse ligado={!!d.repasse} onMudar={(x) => setD({ ...d, repasse: x })} valor={Number(String(d.valor).replace(/\./g, '').replace(',', '.')) || 0} aliquota={aliq} />
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 10 }}>
         <input ref={ref} type="file" accept="image/*,application/pdf" capture="environment" hidden onChange={(e) => setArq(e.target.files?.[0] || null)} />
-        <button type="button" className="btn sec peq" onClick={() => ref.current?.click()}>📷 {arq ? arq.name : 'Foto do comprovante / nota'}</button>
+        <button type="button" className="btn sec peq" onClick={() => ref.current?.click()}>{arq ? arq.name : 'Foto do comprovante / nota'}</button>
       </div>
       {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 10 }}>{erro}</div>}
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 14 }}>

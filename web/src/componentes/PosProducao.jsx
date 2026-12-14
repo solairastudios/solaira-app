@@ -142,7 +142,7 @@ export function PosCard({ g, compacto, recolhivel, expandido: expInicial = false
         </div>
       )}
       {!agora.tarefas.length && agora.texto && <div className="sub" style={{ marginTop: 8 }}>{agora.texto === 'Tudo entregue' ? '✓ Tudo entregue' : `Aguardando etapa anterior`}</div>}
-      {!!links.length && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>{links.map((t) => <a key={t.id} className="pill p-grn" href={t.link} target="_blank" rel="noreferrer">{t.titulo.replace(/^Enviar ao cliente: /, '').replace(/ · .*$/, '')} ↗</a>)}</div>}
+      {!!links.length && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>{links.map((t) => <a key={t.id} className="pill p-grn" href={t.link} target="_blank" rel="noreferrer">{t.titulo.replace(/^Enviar ao cliente: /, '').replace(/ · .*$/, '')} </a>)}</div>}
       {aberto && <Detalhe g={g} />}
     </div>
   )

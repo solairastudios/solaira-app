@@ -298,7 +298,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
         {aguardando && <div className="alerta" style={{ background: '#B54708' }}><span className="tag" style={{ color: '#B54708' }}>AGUARDANDO APROVAÇÃO</span><b style={{ flex: 1 }}>{(job.salas_extras || []).length ? 'Pré-reserva usando mais de uma sala' : 'Uso do estúdio inteiro'}{job.reuniao_em ? ` · reunião ${new Date(job.reuniao_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}</b>
           {(job.espaco_id && espacos.find((e) => e.id === job.espaco_id)?.nome?.startsWith('Estúdio inteiro') ? admin : gestao) && <><button type="button" className="btn peq" onClick={() => decidir(true)}>Aprovar</button><button type="button" className="btn sec peq" onClick={() => decidir(false)}>Recusar</button></>}</div>}
         {job?.de_parceiro
-          ? <div className="parc-produtora parceiro"><span className="sub">🤝 Agendamento de parceiro · parceria de utilização do espaço</span><b>Produção: {job.produtora}</b><span className="sub">{[job.produtora_cnpj && 'CNPJ ' + job.produtora_cnpj, job.cliente_parceiro && 'Cliente do parceiro: ' + job.cliente_parceiro].filter(Boolean).join(' · ') || 'Não faz parte da produção da Solaira Audiovisual.'}</span></div>
+          ? <div className="parc-produtora parceiro"><span className="sub">Agendamento de parceiro · parceria de utilização do espaço</span><b>Produção: {job.produtora}</b><span className="sub">{[job.produtora_cnpj && 'CNPJ ' + job.produtora_cnpj, job.cliente_parceiro && 'Cliente do parceiro: ' + job.cliente_parceiro].filter(Boolean).join(' · ') || 'Não faz parte da produção da Solaira Audiovisual.'}</span></div>
           : <div className="parc-produtora"><span className="sub">Produção</span><b>{job?.produtora || 'Solaira Produções Artísticas e Musicais Ltda'}</b></div>}
         <div className="form">
           <div className="form-secao">1 · Quando e onde</div>
@@ -372,8 +372,8 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
           {inteiro && <label className="campo">Reunião de alinhamento<input type="datetime-local" value={f.reuniao_em} onChange={muda('reuniao_em')} /></label>}
           {externo && <label className="campo">Endereço / local externo<input value={f.local_externo} onChange={muda('local_externo')} placeholder="Ex.: Teatro Maestro Franklin" /></label>}
           {pessoal && <label className="campo">Onde (opcional)<input value={f.local_externo} onChange={muda('local_externo')} placeholder="Ex.: médico, escola do filho" /></label>}
-          {tipoEspaco === 'sala' && !inteiro && f.salas_extras.filter((x) => x !== f.espaco_id).length > 0 && <div className="campo" style={{ gridColumn: '1 / -1' }}><div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 10, display: 'block' }}>⚠️ Este agendamento ocupa <b>{1 + f.salas_extras.filter((x) => x !== f.espaco_id).length} salas</b>: {[f.espaco_id, ...f.salas_extras.filter((x) => x !== f.espaco_id)].map((id) => espacos.find((e) => e.id === id)?.nome).filter(Boolean).join(', ')}. Confira se todas são mesmo necessárias, porque elas ficam bloqueadas para os outros nesse horário.</div></div>}
-          {tipoEspaco === 'sala' && !gestao && <div className="campo" style={{ gridColumn: '1 / -1' }}><div className="aviso-controle">🔒 Durante as operações, a Sala de controle é reservada exclusivamente para a direção.</div></div>}
+          {tipoEspaco === 'sala' && !inteiro && f.salas_extras.filter((x) => x !== f.espaco_id).length > 0 && <div className="campo" style={{ gridColumn: '1 / -1' }}><div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 10, display: 'block' }}>Este agendamento ocupa <b>{1 + f.salas_extras.filter((x) => x !== f.espaco_id).length} salas</b>: {[f.espaco_id, ...f.salas_extras.filter((x) => x !== f.espaco_id)].map((id) => espacos.find((e) => e.id === id)?.nome).filter(Boolean).join(', ')}. Confira se todas são mesmo necessárias, porque elas ficam bloqueadas para os outros nesse horário.</div></div>}
+          {tipoEspaco === 'sala' && !gestao && <div className="campo" style={{ gridColumn: '1 / -1' }}><div className="aviso-controle">Durante as operações, a Sala de controle é reservada exclusivamente para a direção.</div></div>}
           {varias && !gestao && <div className="campo" style={{ gridColumn: '1 / -1' }}><div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 10 }}>Usa mais de uma sala: vai como <b>pré-reserva</b> e precisa da aprovação da gestão (Henrique, Débora ou Rafaela).</div></div>}
           {(f.tipo === 'edicao' || f.tipo === 'mixagem') && tipoEspaco === 'sala' && porNome('Estúdio 1') && f.espaco_id !== porNome('Estúdio 1') && (
             <div className="campo" style={{ gridColumn: '1 / -1' }}>Essa edição vai ter gravação ou precisa de silêncio no Estúdio 1?
@@ -410,7 +410,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {equips.filter((e) => (MUSICA.includes(f.tipo) || !e.de_banda || f.equipamentos.includes(e.id)) && !(usaE3 && ILUMINACAO.includes(e.nome))).map((e) => { const on = f.equipamentos.includes(e.id); return <button type="button" key={e.id} className={'btn peq ' + (on ? '' : 'sec')} onClick={() => setF({ ...f, equipamentos: on ? f.equipamentos.filter((x) => x !== e.id) : [...f.equipamentos, e.id] })}>{on ? '✓ ' : '+ '}{e.nome}</button> })}
             </div>
-            {avisoEquip.map((a) => <div key={a} className="pill p-red" style={{ whiteSpace: 'normal', padding: '8px 10px', marginTop: 4 }}>⚠ {a}. Esse equipamento não vai estar disponível.</div>)}
+            {avisoEquip.map((a) => <div key={a} className="pill p-red" style={{ whiteSpace: 'normal', padding: '8px 10px', marginTop: 4 }}>{a}. Esse equipamento não vai estar disponível.</div>)}
           </div>}
           {!pessoal && <div className="campo" style={{ gridColumn: '1 / -1' }}>Entregas deste evento
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -464,7 +464,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
         {!pessoal && !job?.de_parceiro && <label className="campo">Nota para os parceiros (opcional)<textarea value={f.obs_parceiros} onChange={muda('obs_parceiros')} placeholder="Opcional" style={{ minHeight: 60 }} /><span className="sub">Os parceiros veem o nome do agendamento, o cliente, o horário, as salas, os equipamentos e esta nota. As observações internas ficam escondidas.</span></label>}
         {!novo && <UltimasAlteracoes jobId={job.id} limite={5} />}
         {novo && !pessoal && <div className="sub">Ao salvar, as rotinas automáticas deste tipo de job (backup, fundo infinito, checklist…) são criadas sozinhas.</div>}
-        {!erro && regra22h(f, espacos, equips) === 'bloqueio' && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8 }}>🔇 {MSG_BARULHO_22H}</div>}
+        {!erro && regra22h(f, espacos, equips) === 'bloqueio' && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8 }}>{MSG_BARULHO_22H}</div>}
         {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8 }}>{erro}</div>}
         {!novo && <div style={{ marginTop: 12 }}><DemandasDoJob job={job} /></div>}
         {!novo && <div style={{ marginTop: 12 }}><RegistroTeatro job={{ ...job, local_externo: f.local_externo }} /></div>}

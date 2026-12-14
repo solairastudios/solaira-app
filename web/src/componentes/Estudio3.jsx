@@ -7,7 +7,7 @@ export default function Estudio3({ f, setF, pessoas, equips = [], parceiro, ocup
   const marcar = (id) => setF({ ...f, equipamentos: f.equipamentos.includes(id) ? f.equipamentos.filter((x) => x !== id) : [...f.equipamentos, id] })
   return (
     <div className="estudio3" style={{ gridColumn: '1 / -1' }}>
-      <b>🎞 Estúdio 3</b>
+      <b>Estúdio 3</b>
       <div className="campo">Vai usar o fundo infinito? Qual?
         <div className="seg-linha">{FUNDOS_INFINITOS.map(([k, n]) => (
           <button type="button" key={k || 'nao'} className={'btn peq ' + ((f.fundo_infinito || '') === k ? '' : 'sec')} onClick={() => setF({ ...f, fundo_infinito: k, fundo_pintado: k ? f.fundo_pintado : null, fundo_pintor: k ? f.fundo_pintor : '' })}>{n}</button>

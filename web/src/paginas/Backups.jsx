@@ -13,7 +13,7 @@ const ST_CARTAO = {
   backup_conferido: { txt: 'liberar', bg: 'rgba(76,125,240,.18)', cor: '#9DB8FF' },
 }
 const ST_MAT = { nao_definido: ['Não sabemos onde está', 'p-red'], pendente: ['Pendente', 'p-red'], hd: ['No HD', 'p-blu'], drive: ['No Drive', 'p-grn'], entregue: ['Entregue', 'p-gry'], apagado: ['Removido', 'p-gry'] }
-const LOCAL = { nao_definido: ['❓', 'Não sabemos onde está'], cartao: ['🗂', 'No cartão'], hd: ['💽', 'No HD'], drive: ['☁️', 'No Drive'], link: ['🔗', 'Link de entrega'], entregue: ['📦', 'Entregue'], aviso: ['📣', 'Cliente avisado'], apagado: ['🗑', 'Removido'] }
+const LOCAL = { nao_definido: ['', 'Não sabemos onde está'], cartao: ['', 'No cartão'], hd: ['', 'No HD'], drive: ['', 'No Drive'], link: ['', 'Link de entrega'], entregue: ['', 'Entregue'], aviso: ['', 'Cliente avisado'], apagado: ['', 'Removido'] }
 const quando = (d) => (d ? `${dataCurta(d)} ${hora(d)}` : '—')
 const diaBR = (d) => (d ? dataCurta(d + 'T12:00') : '—')
 export function usePolitica() {
@@ -57,9 +57,9 @@ export default function Backups() {
   grupos.pend.sort((x, y) => (y.status === 'nao_definido') - (x.status === 'nao_definido') || new Date(x.gravado_em || 0) - new Date(y.gravado_em || 0))
   grupos.ent.sort((x, y) => new Date(y.entregue_em || y.atualizado_em || 0) - new Date(x.entregue_em || x.atualizado_em || 0))
   const porProjeto = (lista) => { const g = {}; for (const m of lista) (g[m.job_id || 'sem'] ||= []).push(m); return Object.entries(g).sort((a, b) => new Date(b[1][0].jobs?.inicio || 0) - new Date(a[1][0].jobs?.inicio || 0)) }
-  const ondeEsta = (m) => m.status === 'nao_definido' ? <span className="pill p-red" style={{ background: '#D92D20', color: '#fff' }}>❓ Não sabemos onde está</span>
-    : pendente(m) ? (m.tipo === 'audio' ? <span className="pill p-amb" title="Áudio ainda sendo mixado">🎚 Pendente / mixando</span> : m.cartoes?.numero ? <span className="pill p-amb" title="Ainda só no cartão: falta o backup">🗂 No cartão {m.cartoes.numero}</span> : <span className="pill p-amb" title="Informe em qual cartão está">🗂 Qual cartão?</span>)
-    : <span style={{ display: 'inline-flex', gap: 4, flexWrap: 'wrap' }}><span className={'pill ' + (ST_MAT[m.status]?.[1] || 'p-gry')}>{m.hd ? '💽 ' + m.hd : ST_MAT[m.status]?.[0] || m.status}</span>{m.link_drive && <a className="pill p-grn" href={m.link_drive} target="_blank" rel="noreferrer">☁️ Drive ↗</a>}</span>
+  const ondeEsta = (m) => m.status === 'nao_definido' ? <span className="pill p-red" style={{ background: '#D92D20', color: '#fff' }}>Não sabemos onde está</span>
+    : pendente(m) ? (m.tipo === 'audio' ? <span className="pill p-amb" title="Áudio ainda sendo mixado">Pendente / mixando</span> : m.cartoes?.numero ? <span className="pill p-amb" title="Ainda só no cartão: falta o backup">No cartão {m.cartoes.numero}</span> : <span className="pill p-amb" title="Informe em qual cartão está">Qual cartão?</span>)
+    : <span style={{ display: 'inline-flex', gap: 4, flexWrap: 'wrap' }}><span className={'pill ' + (ST_MAT[m.status]?.[1] || 'p-gry')}>{m.hd ? '' + m.hd : ST_MAT[m.status]?.[0] || m.status}</span>{m.link_drive && <a className="pill p-grn" href={m.link_drive} target="_blank" rel="noreferrer">Drive </a>}</span>
   function Tabela({ lista, comGuardar }) {
     if (!lista.length) return <div className="vazio">Nada aqui.</div>
     const sel = lista.filter((m) => !m.apagado_em)
@@ -129,9 +129,9 @@ export default function Backups() {
 
       <div className="card" style={{ overflowX: 'auto' }}>
         <div className="bk-abas" role="tablist">
-          <button role="tab" aria-selected={aba === 'pend'} className={'bk-aba principal' + (aba === 'pend' ? ' on' : '')} onClick={() => trocarAba('pend')}><span>🗂 No cartão e pendentes</span><b>{grupos.pend.length}</b></button>
-          <button role="tab" aria-selected={aba === 'hd'} className={'bk-aba' + (aba === 'hd' ? ' on' : '')} onClick={() => trocarAba('hd')}><span>💽 No HD / HD + Drive</span><b>{grupos.hd.length}</b></button>
-          <button role="tab" aria-selected={aba === 'ent'} className={'bk-aba discreta' + (aba === 'ent' ? ' on' : '')} onClick={() => trocarAba('ent')}><span>📦 Entregues</span><b>{grupos.ent.length}</b></button>
+          <button role="tab" aria-selected={aba === 'pend'} className={'bk-aba principal' + (aba === 'pend' ? ' on' : '')} onClick={() => trocarAba('pend')}><span>No cartão e pendentes</span><b>{grupos.pend.length}</b></button>
+          <button role="tab" aria-selected={aba === 'hd'} className={'bk-aba' + (aba === 'hd' ? ' on' : '')} onClick={() => trocarAba('hd')}><span>No HD / HD + Drive</span><b>{grupos.hd.length}</b></button>
+          <button role="tab" aria-selected={aba === 'ent'} className={'bk-aba discreta' + (aba === 'ent' ? ' on' : '')} onClick={() => trocarAba('ent')}><span>Entregues</span><b>{grupos.ent.length}</b></button>
         </div>
         {!!marcados.length && <div className="lote-barra"><b>{marcados.length} selecionado{marcados.length > 1 ? 's' : ''}</b><span className="sub" style={{ flex: 1 }}>Foram para o mesmo HD ou o mesmo link? Responda tudo de uma vez.</span><button className="btn sec peq" onClick={() => setMarcados([])}>Limpar</button><button className="btn peq" onClick={() => setEmLote(true)}>Responder selecionados</button></div>}
         {aba === 'pend' && <>
@@ -263,7 +263,7 @@ function MaterialModal({ m, jobs, cartoes, pessoas, eu, pol, gestao, onFechar })
           <label className="campo">Gravado em<input type="datetime-local" value={f.gravado_em} onChange={muda('gravado_em')} /></label>
           <label className="campo">Cartão<select value={f.cartao_id} onChange={muda('cartao_id')}><option value="">—</option>{cartoes.map((c) => <option key={c.id} value={c.id}>{c.numero}</option>)}</select></label>
           <label className="campo">Tamanho<input value={f.tamanho} onChange={muda('tamanho')} placeholder="Ex.: 212 GB" /></label>
-          <label className="campo">Onde está<select value={f.status} onChange={muda('status')}><option value="pendente">{f.tipo === 'audio' ? 'Pendente / mixando' : 'Pendente (só no cartão)'}</option><option value="nao_definido">❓ Não sabemos onde está</option><option value="hd">No HD</option><option value="drive">No HD + Drive</option><option value="entregue">Entregue / postado</option>{m.status === 'apagado' && <option value="apagado">Removido</option>}</select></label>
+          <label className="campo">Onde está<select value={f.status} onChange={muda('status')}><option value="pendente">{f.tipo === 'audio' ? 'Pendente / mixando' : 'Pendente (só no cartão)'}</option><option value="nao_definido">Não sabemos onde está</option><option value="hd">No HD</option><option value="drive">No HD + Drive</option><option value="entregue">Entregue / postado</option>{m.status === 'apagado' && <option value="apagado">Removido</option>}</select></label>
           <label className="campo">Qual HD<input value={f.hd} onChange={muda('hd')} placeholder="HD 1, HD 2, HD 3…" /></label>
           <label className="campo" style={{ gridColumn: '1 / -1' }}>Link do Drive<input value={f.link_drive} onChange={muda('link_drive')} placeholder="https://drive.google.com/…" /></label>
           {f.status === 'entregue' && <label className="campo" style={{ gridColumn: '1 / -1' }}>Link enviado ao cliente<input value={f.link_entrega} onChange={muda('link_entrega')} placeholder="https://…" /></label>}

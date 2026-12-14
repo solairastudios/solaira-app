@@ -173,7 +173,7 @@ export default function TarefaModal({ id: idInicial, onFechar }) {
         </div>
         {gestao && ed ? <input className="tarefa-titulo" value={ed.titulo} onChange={(e) => setEd({ ...ed, titulo: e.target.value })} aria-label="Título" /> : <h2 style={{ margin: '4px 0 0', fontSize: 22, lineHeight: 1.25 }}>{t.titulo}</h2>}
 
-        {original && <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: '8px 12px' }}>↩ Refazer · veio da tarefa <button type="button" className="link-btn" onClick={() => setId(original.id)}>{original.titulo}</button>. O motivo está abaixo.</div>}
+        {original && <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: '8px 12px' }}>Refazer · veio da tarefa <button type="button" className="link-btn" onClick={() => setId(original.id)}>{original.titulo}</button>. O motivo está abaixo.</div>}
         {!!refacoes.length && <div className="pill p-gry" style={{ whiteSpace: 'normal', padding: '8px 12px' }}>Devolvida para refazer: {refacoes.map((r) => <button key={r.id} type="button" className="link-btn" style={{ marginLeft: 6 }} onClick={() => setId(r.id)}>{r.status === 'feita' ? '✓ ' : ''}{r.titulo}</button>)}</div>}
         <div className="tarefa-info">
           {t.jobs && <div><span className="sub">Evento</span><b>{t.jobs.titulo}</b><span className="sub">{dataCurta(t.jobs.inicio)} {hora(t.jobs.inicio)} · {t.jobs.local_externo || t.jobs.espacos?.nome || ''}</span></div>}
@@ -206,13 +206,13 @@ export default function TarefaModal({ id: idInicial, onFechar }) {
             <div key={n.id} className="nota" style={{ marginBottom: 6 }}>
               <div className="sub"><b style={{ color: 'var(--ink)' }}>{n.quem?.nome?.split(' ')[0] || '—'}</b> · {quando(n.criado_em)}</div>
               {n.texto && <div style={{ whiteSpace: 'pre-wrap', fontSize: 14 }}>{n.texto}</div>}
-              {n.anexo_path && <button type="button" className="link-btn" onClick={() => abrirAnexo(n.anexo_path)}>📎 {n.anexo_nome}</button>}
+              {n.anexo_path && <button type="button" className="link-btn" onClick={() => abrirAnexo(n.anexo_path)}>{n.anexo_nome}</button>}
             </div>
           ))}
           {!feita && !concluindo && <>
             <textarea rows={2} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Escreva como está, uma dúvida, onde salvou, um link…" />
             <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', marginTop: 6 }}>
-              <label className="btn sec peq" style={{ cursor: 'pointer' }}>📎 {arquivo ? arquivo.name.slice(0, 28) : 'Anexar arquivo'}<input type="file" hidden onChange={(e) => setArquivo(e.target.files?.[0] || null)} /></label>
+              <label className="btn sec peq" style={{ cursor: 'pointer' }}>{arquivo ? arquivo.name.slice(0, 28) : 'Anexar arquivo'}<input type="file" hidden onChange={(e) => setArquivo(e.target.files?.[0] || null)} /></label>
               {arquivo && <button type="button" className="link-btn sub" onClick={() => setArquivo(null)}>tirar</button>}
               <button type="button" className="btn sec peq" style={{ marginLeft: 'auto' }} disabled={enviando || (!texto.trim() && !arquivo)} onClick={enviar}>{enviando ? 'Enviando…' : 'Enviar atualização'}</button>
             </div>
@@ -222,7 +222,7 @@ export default function TarefaModal({ id: idInicial, onFechar }) {
         {feita ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div className="pill p-grn" style={{ whiteSpace: 'normal', padding: '10px 12px' }}>
-              ✓ Feita{t.feitoPor ? ' por ' + t.feitoPor.nome.split(' ')[0] : ''} em {quando(t.concluida_em)}{t.nota ? ` · ${t.nota}` : ''}{t.link && <> · <a href={t.link} target="_blank" rel="noreferrer">link ↗</a></>}
+              ✓ Feita{t.feitoPor ? ' por ' + t.feitoPor.nome.split(' ')[0] : ''} em {quando(t.concluida_em)}{t.nota ? ` · ${t.nota}` : ''}{t.link && <> · <a href={t.link} target="_blank" rel="noreferrer">link </a></>}
             </div>
             {devolver ? (
               <div className="conclui" style={{ borderColor: '#F04438', background: 'rgba(240,68,56,.07)' }}>
@@ -237,7 +237,7 @@ export default function TarefaModal({ id: idInicial, onFechar }) {
               </div>
             ) : (
               <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-                {gestao && <button className="btn sec" style={{ color: 'var(--red-ink)' }} onClick={() => setDevolver({ motivo: '', quem: t.responsavel_id || '', prazo: paraInput(new Date(Date.now() + 86400000)) })}>↩ Devolver para refazer</button>}
+                {gestao && <button className="btn sec" style={{ color: 'var(--red-ink)' }} onClick={() => setDevolver({ motivo: '', quem: t.responsavel_id || '', prazo: paraInput(new Date(Date.now() + 86400000)) })}>Devolver para refazer</button>}
                 <button className="btn sec" onClick={reabrir}>Reabrir</button>
               </div>
             )}
@@ -246,7 +246,7 @@ export default function TarefaModal({ id: idInicial, onFechar }) {
           <div className="conclui">
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'baseline' }}>
               <b>Registrar o que foi feito</b>
-              <span className="sub">🕒 {agora.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })} · {agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · registrado automaticamente</span>
+              <span className="sub">{agora.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })} · {agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · registrado automaticamente</span>
             </div>
             {!!materiais.length && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -282,7 +282,7 @@ export default function TarefaModal({ id: idInicial, onFechar }) {
               </>}
             </div>}
             <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-              <label className="btn sec peq" style={{ cursor: 'pointer' }}>📎 {conc.arquivo ? conc.arquivo.name.slice(0, 28) : 'Anexar arquivo'}<input type="file" hidden onChange={(e) => setConc({ ...conc, arquivo: e.target.files?.[0] || null })} /></label>
+              <label className="btn sec peq" style={{ cursor: 'pointer' }}>{conc.arquivo ? conc.arquivo.name.slice(0, 28) : 'Anexar arquivo'}<input type="file" hidden onChange={(e) => setConc({ ...conc, arquivo: e.target.files?.[0] || null })} /></label>
               <span style={{ flex: 1 }} />
               <button className="btn sec" onClick={() => setConcluindo(false)}>Voltar</button>
               <button className="btn" disabled={faltaObs || faltaEntrega || enviando} title={faltaEntrega ? 'Responda quem vai entregar' : ''} style={{ background: '#12B76A', color: '#04210F' }} onClick={concluir}>{enviando ? 'Registrando…' : '✓ Concluir tarefa'}</button>

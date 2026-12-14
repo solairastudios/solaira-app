@@ -4,6 +4,7 @@ import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { useSessao } from '../sessao'
 import { dataCurta, hora, paraInput } from '../util'
+import Icone from './Icone'
 
 export const COLUNAS = [
   { k: 'ideia', nome: 'Ideias', dica: 'Sugestões para conversarmos', cor: '#A78BFA' },
@@ -41,7 +42,7 @@ export default function Campanhas({ clienteId, modo, somenteLeitura }) {
         {visiveis.map((c) => (
           <button key={c.id} className={'pt-aba ' + (atual?.id === c.id ? 'on' : '')} onClick={() => setSel(c.id)}>
             <span>{c.titulo}</span>
-            {equipe && !c.visivel_cliente && <i title="Oculta para o cliente">🙈</i>}
+            {equipe && !c.visivel_cliente && <Icone nome="olhoOff" tam={14} />}
             <small>{c.status === 'ativa' ? 'em andamento' : c.status === 'planejando' ? 'planejando' : 'encerrada'}</small>
           </button>
         ))}
@@ -84,7 +85,7 @@ function Estrategia({ campanha, modo, somenteLeitura, onEditar }) {
           <h2>{campanha.titulo}</h2>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          {equipe && !somenteLeitura && <button className="btn sec peq" onClick={onEditar}>✏️ Editar campanha</button>}
+          {equipe && !somenteLeitura && <button className="btn sec peq" onClick={onEditar}>Editar campanha</button>}
           <button className="btn sec peq" onClick={() => setAberto(!aberto)}>{aberto ? 'Recolher' : 'Ver estratégia'}</button>
         </div>
       </div>
@@ -100,7 +101,7 @@ function Estrategia({ campanha, modo, somenteLeitura, onEditar }) {
             <div className="pt-texto">{campanha.metas || <span className="sub">—</span>}</div>
           </div>
         </div>
-        <button className="btn sec peq" style={{ marginTop: 14 }} onClick={() => setConversa(!conversa)}>{conversa ? 'Esconder conversa' : (equipe ? '💬 Conversa sobre a estratégia' : '💬 Opinar sobre a estratégia')}</button>
+        <button className="btn sec peq" style={{ marginTop: 14 }} onClick={() => setConversa(!conversa)}>{conversa ? 'Esconder conversa' : (equipe ? 'Conversa sobre a estratégia' : 'Opinar sobre a estratégia')}</button>
         {conversa && <div style={{ marginTop: 10 }}><Conversa tabela="campanha_notas" fk="campanha_id" id={campanha.id} modo={modo} somenteLeitura={somenteLeitura}
           dica={equipe ? 'Responda ou escreva uma nota para o cliente…' : 'Gostou? Prefere outro caminho? Escreva aqui, a equipe recebe um aviso.'} /></div>}
       </>}
@@ -115,8 +116,8 @@ function Resumo({ cards }) {
   const hoje = hojeISO()
   const datas = []
   cards.filter((c) => c.coluna !== 'ideia').forEach((c) => {
-    if (c.gravacao_em && new Date(c.gravacao_em) >= new Date(Date.now() - 3600000)) datas.push({ q: new Date(c.gravacao_em), tipo: '🎬 Gravação', t: c.titulo })
-    if (c.entrega_prevista && c.coluna !== 'entregue' && c.entrega_prevista >= hoje) datas.push({ q: new Date(c.entrega_prevista + 'T12:00'), tipo: '📦 Entrega prevista', t: c.titulo, dia: true })
+    if (c.gravacao_em && new Date(c.gravacao_em) >= new Date(Date.now() - 3600000)) datas.push({ q: new Date(c.gravacao_em), tipo: 'Gravação', t: c.titulo })
+    if (c.entrega_prevista && c.coluna !== 'entregue' && c.entrega_prevista >= hoje) datas.push({ q: new Date(c.entrega_prevista + 'T12:00'), tipo: 'Entrega prevista', t: c.titulo, dia: true })
   })
   datas.sort((a, b) => a.q - b.q)
   const esperando = cards.filter((c) => c.coluna === 'aprovacao').length
@@ -183,7 +184,7 @@ function Quadro({ cards, campanha, clienteId, modo, somenteLeitura, marcas = [],
       <div className="tr-quadro" style={{ background: (FUNDOS[fundo] || FUNDOS.azul)[1] }}>
         <div className="tr-barra">
           <b className="tr-titulo">{campanha.titulo}</b>
-          <span className="tr-chip">{modo === 'cliente' ? '🔒 Só você e a Solaira' : campanha.visivel_cliente ? '👁 Visível ao cliente' : '🙈 Oculta do cliente'}</span>
+          <span className="tr-chip">{modo === 'cliente' ? 'Só você e a Solaira' : campanha.visivel_cliente ? 'Visível ao cliente' : 'Oculta do cliente'}</span>
           <span style={{ flex: 1 }} />
           {!!envolvidos.length && <div className="tr-avs">{envolvidos.slice(0, 6).map((p) => <Avatar key={p.id} p={p} t={30} />)}{envolvidos.length > 6 && <span className="tr-av mais">+{envolvidos.length - 6}</span>}</div>}
         </div>
@@ -232,14 +233,14 @@ function Cartao({ c, equipe, modo, pessoas, onAbrir, onDragStart, onDragEnd }) {
       <div className="tr-rodape">
         <div className="tr-badges">
           {c.origem === 'cliente' && <span className="tr-badge azul">{modo === 'cliente' ? 'Sua ideia' : 'Ideia do cliente'}</span>}
-          {equipe && !c.visivel_cliente && <span className="tr-badge" title="Oculto do cliente">🙈</span>}
-          {c.coluna === 'entregue' && c.entregue_em && <span className="tr-badge verde">🕒 {dataCurta(c.entregue_em)}</span>}
-          {c.entrega_prevista && c.coluna !== 'entregue' && <span className={'tr-badge ' + (atrasado ? 'verm' : logo ? 'amar' : '')} title="Entrega prevista">🕒 {dataCurta(c.entrega_prevista + 'T12:00')}</span>}
-          {c.gravacao_em && c.coluna !== 'entregue' && <span className="tr-badge" title="Gravação">🎬 {dataCurta(c.gravacao_em)}</span>}
+          {equipe && !c.visivel_cliente && <span className="tr-badge" title="Oculto do cliente"><Icone nome="olhoOff" tam={13} /></span>}
+          {c.coluna === 'entregue' && c.entregue_em && <span className="tr-badge verde">{dataCurta(c.entregue_em)}</span>}
+          {c.entrega_prevista && c.coluna !== 'entregue' && <span className={'tr-badge ' + (atrasado ? 'verm' : logo ? 'amar' : '')} title="Entrega prevista">{dataCurta(c.entrega_prevista + 'T12:00')}</span>}
+          {c.gravacao_em && c.coluna !== 'entregue' && <span className="tr-badge" title="Gravação">{dataCurta(c.gravacao_em)}</span>}
           {c.descricao && <span className="tr-badge" title="Tem descrição">≡</span>}
-          {notas > 0 && <span className="tr-badge">💬 {notas}</span>}
-          {!!ck.length && <span className={'tr-badge ' + (feitos === ck.length ? 'verde' : '')}>☑ {feitos}/{ck.length}</span>}
-          {c.link && <span className="tr-badge" title="Tem link do material">🔗</span>}
+          {notas > 0 && <span className="tr-badge">{notas}</span>}
+          {!!ck.length && <span className={'tr-badge ' + (feitos === ck.length ? 'verde' : '')}>{feitos}/{ck.length}</span>}
+          {c.link && <span className="tr-badge" title="Tem link do material"><Icone nome="elo" tam={13} /></span>}
         </div>
         {!!resp.length && <div className="tr-avs peq">{resp.map((p) => <Avatar key={p.id} p={p} t={26} />)}</div>}
       </div>
@@ -324,22 +325,22 @@ function CartaoModal({ card, modo, somenteLeitura, marcas = [], pessoas = [], on
           {Array.isArray(card.checklist) && !!card.checklist.length && <div className="tr-check">
             <div className="pt-rotulo">Checklist · {card.checklist.filter((i) => i.feito).length}/{card.checklist.length}</div>
             <div className="tr-check-barra"><i style={{ width: (card.checklist.filter((i) => i.feito).length / card.checklist.length * 100) + '%' }} /></div>
-            {card.checklist.map((i, n) => <div key={n} className={'tr-check-item ' + (i.feito ? 'ok' : '')}>{i.feito ? '☑' : '☐'} {i.texto}</div>)}
+            {card.checklist.map((i, n) => <div key={n} className={'tr-check-item ' + (i.feito ? 'ok' : '')}>{i.feito ? '✓' : '·'} {i.texto}</div>)}
           </div>}
           <div className="qd-chips">
-            {card.gravacao_em && <span className="pill p-gry">🎬 Gravação · {quando(card.gravacao_em)}</span>}
-            {card.entrega_prevista && card.coluna !== 'entregue' && <span className="pill p-gry">📦 Entrega prevista · {dataCurta(card.entrega_prevista + 'T12:00')}</span>}
+            {card.gravacao_em && <span className="pill p-gry">Gravação · {quando(card.gravacao_em)}</span>}
+            {card.entrega_prevista && card.coluna !== 'entregue' && <span className="pill p-gry">Entrega prevista · {dataCurta(card.entrega_prevista + 'T12:00')}</span>}
             {card.entregue_em && card.coluna === 'entregue' && <span className="pill p-grn">✓ Entregue em {dataCurta(card.entregue_em)}</span>}
           </div>
           {card.link && <a className="btn" style={{ textAlign: 'center', textDecoration: 'none' }} href={card.link} target="_blank" rel="noreferrer">▶ Abrir material</a>}
           {card.coluna === 'aprovacao' && !somenteLeitura && !decisao && (
             <div className="qd-decide">
               <div><b>Este material precisa do seu retorno.</b><div className="sub">Aprove ou diga exatamente o que ajustar.</div></div>
-              <div className="acoes"><button type="button" className="btn sec" onClick={() => setDecisao('ajuste')}>✏️ Pedir ajuste</button><button type="button" className="btn" onClick={() => setDecisao('aprovar')}>✅ Aprovar</button></div>
+              <div className="acoes"><button type="button" className="btn sec" onClick={() => setDecisao('ajuste')}>Pedir ajuste</button><button type="button" className="btn" onClick={() => setDecisao('aprovar')}>Aprovar</button></div>
             </div>
           )}
           {card.coluna === 'entregue' && podeAjustar && !decisao && (
-            <button type="button" className="btn sec" onClick={() => setDecisao('ajuste')}>✏️ Pedir correção neste material</button>
+            <button type="button" className="btn sec" onClick={() => setDecisao('ajuste')}>Pedir correção neste material</button>
           )}
           {decisao && (
             <div className="qd-decide col">
@@ -388,7 +389,7 @@ function CartaoModal({ card, modo, somenteLeitura, marcas = [], pessoas = [], on
               <label className="campo" style={{ gridColumn: '1 / -1' }}>Link do material (Drive, YouTube…)<input type="url" value={f.link} onChange={muda('link')} placeholder="https://" /></label>
               <label style={{ gridColumn: '1 / -1', display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}><input type="checkbox" checked={f.visivel_cliente} onChange={(e) => setF({ ...f, visivel_cliente: e.target.checked })} /> Mostrar este cartão ao cliente</label>
               <div className="sub" style={{ gridColumn: '1 / -1' }}>
-                {card.job_id ? <>📅 Já está na <Link to="/agendamentos">agenda</Link>. Mudar a data aqui atualiza o agendamento.</> : 'Ao salvar com data de gravação, o cartão cria o agendamento na agenda sozinho.'}
+                {card.job_id ? <>Já está na <Link to="/agendamentos">agenda</Link>. Mudar a data aqui atualiza o agendamento.</> : 'Ao salvar com data de gravação, o cartão cria o agendamento na agenda sozinho.'}
                 {' '}Com entrega prevista, uma tarefa “Enviar ao cliente” entra na pós-produção; quando ela for concluída, o cartão vai para Entregue com o link.
               </div>
             </>}

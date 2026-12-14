@@ -67,7 +67,7 @@ export function SolicitacoesParaTeatro({ clienteId, previa }) {
   return <section className={'ptt-solic' + (pend.length ? ' pendente' : '')}>
     <div className="pt-rotulo" style={{ color: pend.length ? '#F97066' : undefined }}>{pend.length ? `A Solaira Audiovisual pede acesso ao teatro · ${pend.length}` : 'Pedidos de acesso da Solaira'}</div>
     {pend.map((x) => <div key={x.id} className="ptt-ocor">
-      <span style={{ flex: 1, minWidth: 220 }}><b>🔧 {x.tipo} · {quando(x)}</b><small>{[x.descricao, x.quem && 'Vai: ' + x.quem].filter(Boolean).join(' · ')}</small></span>
+      <span style={{ flex: 1, minWidth: 220 }}><b>{x.tipo} · {quando(x)}</b><small>{[x.descricao, x.quem && 'Vai: ' + x.quem].filter(Boolean).join(' · ')}</small></span>
       <button className="btn peq confirmar-ev" disabled={previa} onClick={() => responder(x, true)}>✓ Liberar</button>
       <button className="btn sec peq" disabled={previa} onClick={() => responder(x, false)}>Não é possível</button>
     </div>)}

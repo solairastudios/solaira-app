@@ -3,6 +3,7 @@ import { supabase } from '../supabase'
 import { useSessao } from '../sessao'
 import { useDados } from '../dados'
 import { iniciais } from '../util'
+import Icone from './Icone'
 
 // Quem está com o site aberto agora (presença em tempo real).
 // Um único canal compartilhado: abrir o mesmo canal duas vezes derruba o site.
@@ -47,7 +48,7 @@ export default function Online() {
         {lista.map((p) => (
           <div key={p.id} className="online-pessoa" title={online[p.id] ? `${p.nome} · online ${ondeOnline(online[p.id])}` : `${p.nome} · offline`}>
             <span className="av" style={{ width: 28, height: 28, fontSize: 11, background: p.cor || '#9AA3AF', opacity: online[p.id] ? 1 : .45 }}>{iniciais(p.nome)}</span>
-            <span className="online-nome" style={{ color: online[p.id] ? undefined : '#8A919C' }}>{p.nome.split(' ')[0]}{online[p.id] && <small className="sub" style={{ marginLeft: 4 }}>{aparelhos(online[p.id]).map((a) => (a === 'celular' ? '📱' : '💻')).join('')}</small>}</span>
+            <span className="online-nome" style={{ color: online[p.id] ? undefined : '#8A919C' }}>{p.nome.split(' ')[0]}{online[p.id] && <small className="sub" style={{ marginLeft: 4 }}>{aparelhos(online[p.id]).map((a) => <Icone key={a} nome={a === 'celular' ? 'celular' : 'computador'} tam={12} />)}</small>}</span>
             <i className={'ponto ' + (online[p.id] ? 'on' : '')} />
           </div>
         ))}
