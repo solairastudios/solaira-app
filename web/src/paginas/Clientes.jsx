@@ -13,7 +13,7 @@ export default function Clientes() {
   const cards = useDados(() => supabase.from('cliente_cards').select('cliente_id, coluna'), ['cliente_cards']).dados || []
   const acessos = useDados(() => supabase.from('cliente_acessos').select('cliente_id'), ['cliente_acessos']).dados || []
   const clientes = useDados(() => supabase.from('clientes').select('*, cliente_contatos(id, nome, cargo, demanda, principal)').order('nome'), ['clientes', 'cliente_contatos']).dados || []
-  const lista = clientes.filter((c) => (!cat || c.categoria === cat) && [c.nome, c.razao_social, ...(c.cliente_contatos || []).map((k) => k.nome)].join(' ').toLowerCase().includes(busca.toLowerCase()))
+  const lista = clientes.filter((c) => (!cat || (cat === 'teatro' ? !!c.portal_local : c.categoria === cat)) && [c.nome, c.razao_social, ...(c.cliente_contatos || []).map((k) => k.nome)].join(' ').toLowerCase().includes(busca.toLowerCase()))
 
   const portal = (id) => {
     const meus = cards.filter((x) => x.cliente_id === id)
@@ -42,6 +42,7 @@ export default function Clientes() {
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <button className={'btn peq ' + (cat === '' ? '' : 'sec')} onClick={() => setCat('')}>Todos</button>
         {Object.entries(CATS).map(([k, v]) => <button key={k} className={'btn peq ' + (cat === k ? '' : 'sec')} onClick={() => setCat(k)}>{v[0]} · {clientes.filter((c) => c.categoria === k).length}</button>)}
+        {clientes.some((c) => c.portal_local) && <button className={'btn peq ' + (cat === 'teatro' ? '' : 'sec')} onClick={() => setCat('teatro')}>🎭 Teatro · {clientes.filter((c) => c.portal_local).length}</button>}
       </div>
       <div className="card" style={{ overflowX: 'auto' }}>
         {!lista.length && <div className="vazio">Nenhum cliente aqui.</div>}
@@ -52,7 +53,7 @@ export default function Clientes() {
               {lista.map((c) => (
                 <tr key={c.id}>
                   <td><b>{c.nome}</b>{c.documento && <div className="sub">CNPJ/CPF {c.documento}</div>}</td>
-                  <td><span className={'pill ' + (CATS[c.categoria] || CATS.avulso)[1]}>{(CATS[c.categoria] || CATS.avulso)[0]}</span></td>
+                  <td><span className={'pill ' + (CATS[c.categoria] || CATS.avulso)[1]}>{(CATS[c.categoria] || CATS.avulso)[0]}</span>{c.portal_local && <div style={{ marginTop: 4 }}><span className="pill p-blu">🎭 Teatro</span></div>}</td>
                   <td>{(c.cliente_contatos || []).length ? (c.cliente_contatos || []).map((k) => <div key={k.id} style={{ fontSize: 13 }}><b>{k.nome}</b>{k.cargo ? ` · ${k.cargo}` : ''}{k.demanda ? <span className="sub"> · {k.demanda}</span> : ''}</div>) : <span className="sub">—</span>}</td>
                   <td>{portal(c.id)}</td>
                   <td>{c.telefone || '—'}</td>
@@ -69,7 +70,8 @@ export default function Clientes() {
 }
 
 export function ClienteModal({ c, onFechar }) {
-  const [f, setF] = useState({ nome: c.nome || '', razao_social: c.razao_social || '', documento: c.documento || '', endereco: c.endereco || '', telefone: c.telefone || '', email: c.email || '', categoria: c.categoria || 'recorrente', observacoes: c.observacoes || '' })
+  const [f, setF] = useState({ nome: c.nome || '', razao_social: c.razao_social || '', documento: c.documento || '', endereco: c.endereco || '', telefone: c.telefone || '', email: c.email || '', categoria: c.categoria || 'recorrente', observacoes: c.observacoes || '', portal_local: c.portal_local || '' })
+  const [teatro, setTeatro] = useState(!!c.portal_local)
   const [contatos, setContatos] = useState([])
   const [removidos, setRemovidos] = useState([])
   const [erro, setErro] = useState('')
@@ -82,7 +84,8 @@ export function ClienteModal({ c, onFechar }) {
   async function salvar(e) {
     e.preventDefault()
     setErro('')
-    const dados = { ...f, recorrente: f.categoria === 'recorrente' }
+    const dados = { ...f, recorrente: f.categoria === 'recorrente', portal_local: teatro ? f.portal_local.trim() : null }
+    if (teatro && !dados.portal_local) { setErro('Escreva a palavra que identifica o teatro no local do evento (ex.: franklin).'); return }
     const r = c.id ? await supabase.from('clientes').update(dados).eq('id', c.id).select().single() : await supabase.from('clientes').insert(dados).select().single()
     if (r.error) { setErro(r.error.message); return }
     for (const id of removidos) await supabase.from('cliente_contatos').delete().eq('id', id)
@@ -108,6 +111,16 @@ export function ClienteModal({ c, onFechar }) {
           <label className="campo" style={{ gridColumn: '1 / -1' }}>Endereço<input value={f.endereco} onChange={muda('endereco')} /></label>
           <label className="campo">Telefone da empresa<input value={f.telefone} onChange={muda('telefone')} /></label>
           <label className="campo">E-mail da empresa / financeiro<input type="email" value={f.email} onChange={muda('email')} /></label>
+          <label className="campo">Tipo de portal
+            <select value={teatro ? 'teatro' : 'cliente'} onChange={(e) => setTeatro(e.target.value === 'teatro')}>
+              <option value="cliente">Cliente · campanhas e entregas</option>
+              <option value="teatro">Teatro · eventos e pedidos</option>
+            </select>
+          </label>
+          {teatro && <label className="campo">Palavra que identifica o teatro no local do evento
+            <input value={f.portal_local} onChange={muda('portal_local')} placeholder="franklin" />
+            <span className="sub">O portal mostra todo evento cujo local tenha essa palavra. Ex.: “franklin” pega o Teatro Maestro Franklin.</span>
+          </label>}
         </div>
 
         <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1, color: 'var(--muted)', marginTop: 6 }}>CONTATOS · QUEM PEDE CADA DEMANDA</div>
