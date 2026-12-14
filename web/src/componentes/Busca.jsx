@@ -4,8 +4,8 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../supabase'
 import TarefaModal from './TarefaModal'
 import { Lupa } from './Icones'
+import Icone from './Icone'
 
-const ICONE = { evento: '📅', arquivo: '💾', 'cartão': '🗂', tarefa: '✅', equipamento: '🎛', cliente: '👤', 'orçamento': '💰', 'atualização': '💬' }
 const ROTA = { evento: '/agendamentos', arquivo: '/backups', 'cartão': '/backups', equipamento: '/equipamentos', cliente: '/clientes' }
 const EXEMPLOS = ['onde está o backup das fotos', 'que horas é a montagem', 'cartão 004', 'JBL', 'Carlitos', 'Rosana']
 
@@ -75,16 +75,16 @@ function JanelaBusca({ onFechar }) {
     <div className="modal-fundo" onClick={onFechar}>
       <div className="modal busca-janela" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Buscar no sistema">
         <div className="busca-campo">
-          <span aria-hidden="true">🔍</span>
+          <Icone nome="lupa" tam={18} />
           <input autoFocus value={termo} onChange={(e) => setTermo(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && onFechar()} placeholder="Pergunte ou digite: onde está o backup das fotos?" aria-label="O que você procura" />
-          {Reconhecimento && <button type="button" className={'busca-mic' + (ouvindo ? ' on' : '')} onClick={falar} aria-label={ouvindo ? 'Parar de ouvir' : 'Falar a busca'}>{ouvindo ? '■' : '🎤'}</button>}
+          {Reconhecimento && <button type="button" className={'busca-mic' + (ouvindo ? ' on' : '')} onClick={falar} aria-label={ouvindo ? 'Parar de ouvir' : 'Falar a busca'}><Icone nome="microfone" /></button>}
           <button type="button" className="btn sec peq" onClick={onFechar} aria-label="Fechar">✕</button>
         </div>
         {ouvindo && <div className="sub" style={{ textAlign: 'center' }}>Ouvindo… pode falar.</div>}
 
         {!res && !carregando && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <span className="sub">Busca em eventos, arquivos e backups, cartões, tarefas, equipamentos, clientes e orçamentos.{Reconhecimento ? ' Toque no 🎤 para falar.' : ''}</span>
+            <span className="sub">Busca em eventos, arquivos e backups, cartões, tarefas, equipamentos, clientes e orçamentos.{Reconhecimento ? ' Toque no microfone para falar.' : ''}</span>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{EXEMPLOS.map((x) => <button key={x} className="btn sec peq" onClick={() => setTermo(x)}>{x}</button>)}</div>
           </div>
         )}
@@ -93,14 +93,14 @@ function JanelaBusca({ onFechar }) {
 
         {melhor && !carregando && (
           <button type="button" className="busca-destaque" onClick={() => abrir(melhor)}>
-            <span className="sub">{ICONE[melhor.tipo]} Melhor resultado · {melhor.tipo}</span>
+            <span className="sub">Melhor resultado · {melhor.tipo}</span>
             <b>{melhor.titulo}</b>
             {melhor.detalhe && <span>{melhor.detalhe}</span>}
           </button>
         )}
         {!carregando && Object.entries(grupos).map(([tp, itens]) => (
           <div key={tp}>
-            <div className="rotulo" style={{ fontSize: 11, margin: '6px 0 2px' }}>{ICONE[tp]} {tp.toUpperCase()}{itens.length > 1 ? 'S' : ''}</div>
+            <div className="rotulo" style={{ fontSize: 11, margin: '6px 0 2px' }}>{tp.toUpperCase()}{itens.length > 1 ? 'S' : ''}</div>
             {itens.slice(0, 6).map((r, k) => (
               <button type="button" key={tp + r.id + k} className="busca-item" onClick={() => abrir(r)}>
                 <b>{r.titulo}</b>{r.detalhe && <span className="sub">{r.detalhe}</span>}

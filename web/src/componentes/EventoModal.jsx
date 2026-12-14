@@ -37,7 +37,7 @@ export default function EventoModal({ id, onEditar, onFechar }) {
           <span className="pill" style={{ background: j.espacos?.cor || '#D9488A', color: '#fff' }}>{externo ? 'EXTERNO' : (j.espacos?.nome || '').toUpperCase()}</span>
           <span className="pill p-gry">{TIPOS_JOB[j.tipo] || j.tipo}</span>
           {j.equipe_toda && <span className="pill" style={{ background: '#D9488A', color: '#fff' }}>EQUIPE TODA</span>}
-          {j.de_parceiro && <span className="pill p-blu">🤝 PARCEIRO · PARCERIA DE UTILIZAÇÃO</span>}
+          {j.de_parceiro && <span className="pill p-blu">PARCEIRO · PARCERIA DE UTILIZAÇÃO</span>}
           {j.status === 'aguardando_aprovacao' && <span className="pill p-amb">PRÉ-RESERVA · AGUARDANDO APROVAÇÃO</span>}
           <button className="btn sec peq" style={{ marginLeft: 'auto' }} onClick={onFechar} aria-label="Fechar">✕</button>
         </div>
@@ -57,7 +57,7 @@ export default function EventoModal({ id, onEditar, onFechar }) {
 
         <div className="tarefa-info">
           <div><span className="sub">Onde</span>
-            {j.local_externo ? <a href={mapa(j.local_externo)} target="_blank" rel="noreferrer" style={{ color: 'var(--ink)', fontWeight: 700 }}>📍 {j.local_externo}</a> : <b>{j.espacos?.nome}</b>}
+            {j.local_externo ? <a href={mapa(j.local_externo)} target="_blank" rel="noreferrer" style={{ color: 'var(--ink)', fontWeight: 700 }}>{j.local_externo}</a> : <b>{j.espacos?.nome}</b>}
             {!!extras.length && <span className="sub">também usa {extras.join(' e ')}</span>}
           </div>
           {(j.contato || j.clientes) && <div><span className="sub">Contato do cliente</span><b>{j.contato?.nome || j.clientes?.nome}</b>{j.contato?.cargo && <span className="sub">{j.contato.cargo}</span>}

@@ -36,10 +36,10 @@ export default function PosProducao() {
         </div>}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{feitos.map((g) => <PosCard key={g.job.id} g={g} recolhivel expandido={todas} />)}</div>
         {!!futuros.length && <div className="pos-futuras">
-          <div className="pos-futuras-cab"><b>🗓 Futuras · em breve</b><span className="sub">A gravação ainda não aconteceu. As etapas ficam visíveis, mas só liberam quando o evento terminar.</span></div>
+          <div className="pos-futuras-cab"><b>Futuras · em breve</b><span className="sub">A gravação ainda não aconteceu. As etapas ficam visíveis, mas só liberam quando o evento terminar.</span></div>
           {futuros.map((g) => (
             <div key={g.job.id} className="pos-futura">
-              <span className="pos-libera">🔒 Libera {libera(g)}</span>
+              <span className="pos-libera">Libera {libera(g)}</span>
               <div inert aria-disabled="true"><PosCard g={g} recolhivel expandido /></div>
             </div>
           ))}
@@ -92,7 +92,7 @@ function Entregas() {
                 <td>{oque(t)}</td>
                 <td>{(t.entregador || t.responsavel)?.nome?.split(' ')[0] || '—'}</td>
                 <td>{t.entregue_via || '—'}</td>
-                <td>{t.link ? <a href={t.link} target="_blank" rel="noreferrer">abrir ↗</a> : '—'}</td>
+                <td>{t.link ? <a href={t.link} target="_blank" rel="noreferrer">abrir </a> : '—'}</td>
               </tr>))}</tbody>
           </table>
         )}

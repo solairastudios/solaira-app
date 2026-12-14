@@ -98,7 +98,7 @@ export default function Orcamentos() {
           <b>{sel.length} selecionado(s)</b>
           <button className="btn peq" onClick={() => mudarStatus('concluido')}>✓ Marcar como concluído</button>
           <button className="btn sec peq" onClick={() => mudarStatus('enviado')}>Marcar como enviado</button>
-          <button className="btn sec peq" disabled={selecionados.some((o) => !total(o))} title={selecionados.some((o) => !total(o)) ? 'Algum selecionado está sem valor' : ''} onClick={() => setLote(selecionados)}>📄 Baixar PDF dos selecionados</button>
+          <button className="btn sec peq" disabled={selecionados.some((o) => !total(o))} title={selecionados.some((o) => !total(o)) ? 'Algum selecionado está sem valor' : ''} onClick={() => setLote(selecionados)}>Baixar PDF dos selecionados</button>
           <button className="btn sec peq" onClick={() => setSel([])}>Limpar seleção</button>
         </div>
       )}
@@ -119,8 +119,8 @@ export default function Orcamentos() {
                   <td className="sub">{o.evento_dia ? dataBR(o.evento_dia) : o.data_a_definir ? 'a definir' : '—'}{o.evento_cidade ? ' · ' + o.evento_cidade : ''}</td>
                   <td style={{ textAlign: 'right', fontWeight: 700 }}>{brl(total(o))}</td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                    <button className="btn peq" disabled={!total(o)} title={total(o) ? 'Gerar o PDF e enviar ao cliente' : 'Adicione um serviço com valor para gerar o PDF'} onClick={(e) => { e.stopPropagation(); setAberto({ ...o, _previa: true }) }}>📄 PDF / Enviar</button>{' '}
-                    <button className="btn sec peq" onClick={(e) => { e.stopPropagation(); setAberto(o) }}>✏️ Editar</button></td>
+                    <button className="btn peq" disabled={!total(o)} title={total(o) ? 'Gerar o PDF e enviar ao cliente' : 'Adicione um serviço com valor para gerar o PDF'} onClick={(e) => { e.stopPropagation(); setAberto({ ...o, _previa: true }) }}>PDF / Enviar</button>{' '}
+                    <button className="btn sec peq" onClick={(e) => { e.stopPropagation(); setAberto(o) }}>Editar</button></td>
                 </tr>
               ))}
             </tbody>
@@ -444,7 +444,7 @@ function Editor({ orc, onFechar }) {
         <div className="acoes">
           <button className="btn sec" onClick={onFechar}>Fechar</button>
           <button className="btn sec" onClick={async () => { if (await salvar()) { if (!vaiAprovar) onFechar() } }}>Salvar</button>
-          <button className="btn" onClick={async () => { if (await salvar()) setVer(true) }}>📄 Gerar PDF e enviar</button>
+          <button className="btn" onClick={async () => { if (await salvar()) setVer(true) }}>Gerar PDF e enviar</button>
         </div>
       </div>
     </div>
@@ -520,7 +520,7 @@ function Visualizar({ numero, f, cliente, contato, responsavel, itens, subtotal,
           <button className="btn sec" onClick={onVoltar}>← Editar</button>
           <span className="sub" style={{ flex: 1, minWidth: 120 }}>Prévia do PDF · {arquivo}</span>
           <button className="btn sec" disabled={!!gerando} onClick={() => acao('baixar')}>Baixar PDF</button>
-          <button className="btn sec" disabled={!!gerando} onClick={() => acao('email')}>✉️ Enviar por e-mail</button>
+          <button className="btn sec" disabled={!!gerando} onClick={() => acao('email')}>Enviar por e-mail</button>
           <button className="btn" disabled={!!gerando} onClick={() => acao('whats')} style={{ background: '#25D366', color: '#05230F' }}>Enviar no WhatsApp</button>
         </div>
         {gerando && <div className="pill p-amb">{gerando}</div>}

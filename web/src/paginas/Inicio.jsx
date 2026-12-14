@@ -17,6 +17,7 @@ import { ConviteAvisos } from '../componentes/Notificacoes'
 import LiberarAcesso from '../componentes/LiberarAcesso'
 import PedidosTeatro, { jobDoPedido } from '../componentes/PedidosTeatro'
 import PainelDemandas from '../componentes/Demandas'
+import FecharEvento, { AvisoFechamento } from '../componentes/FecharEvento'
 import { BotaoDespesa } from '../componentes/Despesa'
 import EventoModal from '../componentes/EventoModal'
 import { BotaoCampo } from '../componentes/Campo'
@@ -42,7 +43,7 @@ export function useAlertas() {
   const guardaAlertas = guardaLista.map((m) => ({ m, g: guarda(m, polG) })).filter((x) => x.g?.avisar || x.g?.liberar)
     const semLocal = materiais.filter((m) => !m.hd && !m.link_drive && (!m.jobs?.fim || new Date(m.jobs.fim) < new Date(Date.now() - 86400000)))
   const alertas = [
-    ...campo.map((t) => ({ tarefa: t.id, tag: /^Urgente: /.test(t.titulo) ? '🚨 URGENTE · TODOS' : 'EM CAMPO', titulo: t.titulo.replace(/^(Resolver em campo|Urgente): /, ''), sub: `${t.descricao || ''} · ${hora(t.criado_em)}` })),
+    ...campo.map((t) => ({ tarefa: t.id, tag: /^Urgente: /.test(t.titulo) ? 'URGENTE · TODOS' : 'EM CAMPO', titulo: t.titulo.replace(/^(Resolver em campo|Urgente): /, ''), sub: `${t.descricao || ''} · ${hora(t.criado_em)}` })),
     ...choquesEquip,
     ...cartoes.map((c) => ({ link: '/backups', tag: 'NÃO FORMATAR', titulo: `Cartão ${c.numero} com material sem backup${c.conteudo ? ' · ' + c.conteudo : ''}`, sub: 'Bloqueado até o material ir para o HD · informe em Backups e cartões' })),
     ...guardaAlertas.map(({ m, g }) => ({ tag: g.avisar ? 'AVISAR CLIENTE' : 'PODE LIBERAR', titulo: `${m.titulo}${m.jobs?.titulo && !m.titulo.includes(m.jobs.titulo) ? ' · ' + m.jobs.titulo : ''}`, sub: g.avisar ? `${g.txt.replace(' · avisar o cliente', '')} · avise antes de remover do HD/Drive` : 'Cliente já foi avisado e o prazo acabou · registre a remoção em Backups', link: '/backups' })),
@@ -76,6 +77,7 @@ export default function Inicio() {
   const [demanda, setDemanda] = useState(false)
   const [tarefa, setTarefa] = useState(null)
   const [pedidoJob, setPedidoJob] = useState(null)
+  const [fechando, setFechando] = useState(null)
   const navegar = useNavigate()
   const [evento, setEvento] = useState(null)
   const semDono = useDados(() => gestao ? supabase.from('tarefas').select('*, jobs!tarefas_job_id_fkey(titulo), bloqueio:depende_de(status)').is('responsavel_id', null).neq('status', 'feita').order('prazo', { nullsFirst: false }).limit(20) : Promise.resolve({ data: [] }), ['tarefas'], [gestao]).dados || []
@@ -123,6 +125,7 @@ export default function Inicio() {
 
       <PedidosTeatro onCriar={(p) => setPedidoJob(p)} onAbrirJob={async (id) => { const { data } = await supabase.from('jobs').select('*').eq('id', id).maybeSingle(); if (data) setAberto(data) }} />
       <PainelDemandas onAbrirJob={async (id) => { const { data } = await supabase.from('jobs').select('*').eq('id', id).maybeSingle(); if (data) setAberto(data) }} />
+      <AvisoFechamento onAbrir={setFechando} />
       {admin && <LiberarAcesso />}
       {gestao && <Aprovar onJob={setAberto} admin={admin} />}
       <BotaoCampo grande />
@@ -155,7 +158,7 @@ export default function Inicio() {
               {destaque.status === 'aguardando_aprovacao' && <span className="pill p-amb">AGUARDANDO APROVAÇÃO</span>}
             </div>
             <button onClick={() => setEvento(destaque.id)} style={{ all: 'unset', cursor: 'pointer', display: 'block', fontSize: 'clamp(22px, 2.2vw, 30px)', fontWeight: 700, letterSpacing: -.6, marginTop: 8 }}>{destaque.titulo}</button>
-            <div style={{ fontSize: 15, color: 'var(--muted2)', marginTop: 4 }}>{destaque.local_externo ? <a href={mapa(destaque.local_externo)} target="_blank" rel="noreferrer" style={{ color: 'var(--ink)' }}>📍 {destaque.local_externo}</a> : destaque.espacos?.nome}{destaque.clientes?.nome ? ' · ' + destaque.clientes.nome : ''}</div>
+            <div style={{ fontSize: 15, color: 'var(--muted2)', marginTop: 4 }}>{destaque.local_externo ? <a href={mapa(destaque.local_externo)} target="_blank" rel="noreferrer" style={{ color: 'var(--ink)' }}>{destaque.local_externo}</a> : destaque.espacos?.nome}{destaque.clientes?.nome ? ' · ' + destaque.clientes.nome : ''}</div>
             <button type="button" className="btn peq" style={{ marginTop: 10, background: 'rgba(255,255,255,.12)', color: '#fff' }} onClick={() => setEvento(destaque.id)}>Ver tudo sobre o evento →</button>
             <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
               {separar && <Hora rot="SEPARAR" h={hora(separar.prazo)} />}
@@ -262,6 +265,7 @@ export default function Inicio() {
       {evento && <EventoModal id={evento} onFechar={() => setEvento(null)} onEditar={(j) => { setEvento(null); setAberto(jobs.find((x) => x.id === j.id) || j) }} />}
       {aberto && <JobModal job={aberto} {...base} onFechar={() => setAberto(null)} />}
       {pedidoJob && <JobModal job={jobDoPedido(pedidoJob, base.espacos || [])} {...base} aoSalvar={async (salvo) => { await supabase.from('pedidos_teatro').update({ status: 'confirmado', job_id: salvo.id, resposta: 'Confirmado! A equipe será escalada e aparece aqui no portal.' }).eq('id', pedidoJob.id); await supabase.rpc('demandas_do_pedido', { p_pedido: pedidoJob.id }) }} onFechar={() => setPedidoJob(null)} />}
+      {fechando && <FecharEvento job={fechando} onFechar={() => setFechando(null)} />}
     </>
   )
 }

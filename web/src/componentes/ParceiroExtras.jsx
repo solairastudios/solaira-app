@@ -21,7 +21,7 @@ export function CompromissoSolaira({ j, espacos, onFechar }) {
           <div><span className="sub">{salas.length > 1 ? 'Salas' : 'Sala'}</span><b>{salas.join(', ') || '—'}</b></div>
         </div>
         {j.titulo !== 'Ocupado' && <div className="campo">Equipamentos em uso<span className="sub" style={{ fontWeight: 500 }}>{equips.length ? equips.map((e) => e.nome).join(' · ') : 'Nenhum equipamento reservado.'}</span></div>}
-        {j.obs_parceiros && <div className="aviso-taxa" style={{ marginTop: 0 }}>📝 Nota: {j.obs_parceiros}</div>}
+        {j.obs_parceiros && <div className="aviso-taxa" style={{ marginTop: 0 }}>Nota: {j.obs_parceiros}</div>}
         <div className="acoes"><button className="btn sec" onClick={onFechar}>Fechar</button></div>
       </div>
     </div>
@@ -64,7 +64,7 @@ export function RecadosGestao({ parceiros }) {
   const nome = (id) => { const p = parceiros.find((x) => x.id === id); return p?.empresa || p?.nome || '—' }
   return (
     <section className="card">
-      <h2>📣 Recados para parceiros</h2>
+      <h2>Recados para parceiros</h2>
       <div className="sub" style={{ marginBottom: 10 }}>Aparece em destaque no topo da agenda do parceiro até ele tocar em "Ok, li".</div>
       <form className="qd-add" onSubmit={enviar} style={{ marginTop: 0 }}>
         <select value={para} onChange={(e) => setPara(e.target.value)} style={{ border: '1px solid var(--line)', borderRadius: 10, padding: '9px 12px', background: 'var(--soft)', color: 'var(--ink)' }} aria-label="Para quem">

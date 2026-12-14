@@ -81,8 +81,8 @@ export function CarimboAgendamento({ job }) {
         ⓘ agendado {criadoEm ? `${q(criadoEm)}` : ''}{criadoPor ? ` · ${criadoPor}` : ''}{ult ? ' · alterado' : ''}
       </button>
       {ver && <div className="carimbo-det">
-        <div>📅 Agendado {criadoPor ? `por ${criadoPor} ` : ''}{criadoEm ? `em ${q(criadoEm)}` : ''}</div>
-        <div>{ult ? <>✏️ Última alteração {nome(ult.quem) ? `por ${nome(ult.quem)} ` : ''}em {q(ult.quando)}{alts.length > 1 ? ` · ${alts.length} alterações` : ''}</> : 'Sem alterações desde o agendamento'}</div>
+        <div>Agendado {criadoPor ? `por ${criadoPor} ` : ''}{criadoEm ? `em ${q(criadoEm)}` : ''}</div>
+        <div>{ult ? <>Última alteração {nome(ult.quem) ? `por ${nome(ult.quem)} ` : ''}em {q(ult.quando)}{alts.length > 1 ? ` · ${alts.length} alterações` : ''}</> : 'Sem alterações desde o agendamento'}</div>
         {!!alts.length && <UltimasAlteracoes tabela="jobs" id={job.id} limite={20} />}
       </div>}
     </div>

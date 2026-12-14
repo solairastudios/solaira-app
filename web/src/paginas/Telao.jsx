@@ -44,7 +44,7 @@ export default function Telao() {
           <div><div style={{ fontSize: '1.7em', fontWeight: 900 }}>Solaira Studios</div><div style={{ color: '#6A7280', fontWeight: 600 }}>Planner do estúdio · todo mundo por dentro</div></div>
         </Link>
         <div style={{ display: 'flex', alignItems: 'center', gap: '1.5em' }}>
-          {!!onlineLista.length && <div style={{ display: 'flex', alignItems: 'center', gap: '.4em' }}><span style={{ color: '#5FD3A8', fontWeight: 800, fontSize: '.8em', letterSpacing: 1 }}>● ONLINE</span>{onlineLista.map((p) => <span key={p.id} className="av" title={p.nome} style={{ width: '2.2em', height: '2.2em', fontSize: '.85em', background: p.cor || '#6B7280', boxShadow: '0 0 0 2px #12B76A' }}>{iniciais(p.nome)}</span>)}</div>}
+          {!!onlineLista.length && <div style={{ display: 'flex', alignItems: 'center', gap: '.4em' }}><span style={{ color: '#5FD3A8', fontWeight: 800, fontSize: '.8em', letterSpacing: 1 }}>ONLINE</span>{onlineLista.map((p) => <span key={p.id} className="av" title={p.nome} style={{ width: '2.2em', height: '2.2em', fontSize: '.85em', background: p.cor || '#6B7280', boxShadow: '0 0 0 2px #12B76A' }}>{iniciais(p.nome)}</span>)}</div>}
           <div style={{ fontSize: '1.8em', fontWeight: 800 }}>{dataLonga(agora)}</div>
           <div style={{ background: '#151A21', color: '#fff', borderRadius: '.5em', padding: '.15em .5em', fontSize: '2.6em', fontWeight: 800 }}>{agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</div>
         </div>

@@ -22,7 +22,7 @@ export default function Clientes() {
     const n = acessos.filter((a) => a.cliente_id === id).length
     return (
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-        {n ? <span className="pill p-grn">🔑 {n} {n === 1 ? 'acesso' : 'acessos'}</span> : <span className="sub">sem acesso</span>}
+        {n ? <span className="pill p-grn">{n} {n === 1 ? 'acesso' : 'acessos'}</span> : <span className="sub">sem acesso</span>}
         {!!meus.length && <span className="pill p-gry">{meus.length} cartões</span>}
         {!!aprov && <span className="pill p-amb">{aprov} em aprovação</span>}
         {!!ideias && <span className="pill p-blu">{ideias} {ideias === 1 ? 'ideia' : 'ideias'}</span>}
@@ -42,7 +42,7 @@ export default function Clientes() {
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <button className={'btn peq ' + (cat === '' ? '' : 'sec')} onClick={() => setCat('')}>Todos</button>
         {Object.entries(CATS).map(([k, v]) => <button key={k} className={'btn peq ' + (cat === k ? '' : 'sec')} onClick={() => setCat(k)}>{v[0]} · {clientes.filter((c) => c.categoria === k).length}</button>)}
-        {clientes.some((c) => c.portal_local) && <button className={'btn peq ' + (cat === 'teatro' ? '' : 'sec')} onClick={() => setCat('teatro')}>🎭 Teatro · {clientes.filter((c) => c.portal_local).length}</button>}
+        {clientes.some((c) => c.portal_local) && <button className={'btn peq ' + (cat === 'teatro' ? '' : 'sec')} onClick={() => setCat('teatro')}>Teatro · {clientes.filter((c) => c.portal_local).length}</button>}
       </div>
       <div className="card" style={{ overflowX: 'auto' }}>
         {!lista.length && <div className="vazio">Nenhum cliente aqui.</div>}
@@ -53,11 +53,11 @@ export default function Clientes() {
               {lista.map((c) => (
                 <tr key={c.id}>
                   <td><b>{c.nome}</b>{c.documento && <div className="sub">CNPJ/CPF {c.documento}</div>}</td>
-                  <td><span className={'pill ' + (CATS[c.categoria] || CATS.avulso)[1]}>{(CATS[c.categoria] || CATS.avulso)[0]}</span>{c.portal_local && <div style={{ marginTop: 4 }}><span className="pill p-blu">🎭 Teatro</span></div>}</td>
+                  <td><span className={'pill ' + (CATS[c.categoria] || CATS.avulso)[1]}>{(CATS[c.categoria] || CATS.avulso)[0]}</span>{c.portal_local && <div style={{ marginTop: 4 }}><span className="pill p-blu">Teatro</span></div>}</td>
                   <td>{(c.cliente_contatos || []).length ? (c.cliente_contatos || []).map((k) => <div key={k.id} style={{ fontSize: 13 }}><b>{k.nome}</b>{k.cargo ? ` · ${k.cargo}` : ''}{k.demanda ? <span className="sub"> · {k.demanda}</span> : ''}</div>) : <span className="sub">—</span>}</td>
                   <td>{portal(c.id)}</td>
                   <td>{c.telefone || '—'}</td>
-                  <td style={{ whiteSpace: 'nowrap' }}><button className="btn peq" onClick={() => ir('/clientes/' + c.id)}>Abrir portal</button> <button className="btn sec peq" onClick={() => ir('/ver-cliente/' + c.id)} title="Ver o portal como o cliente vê">👁 Ver como</button> <button className="btn sec peq" onClick={() => setAberto(c)}>Cadastro</button></td>
+                  <td style={{ whiteSpace: 'nowrap' }}><button className="btn peq" onClick={() => ir('/clientes/' + c.id)}>Abrir portal</button> <button className="btn sec peq" onClick={() => ir('/ver-cliente/' + c.id)} title="Ver o portal como o cliente vê">Ver como</button> <button className="btn sec peq" onClick={() => setAberto(c)}>Cadastro</button></td>
                 </tr>
               ))}
             </tbody>

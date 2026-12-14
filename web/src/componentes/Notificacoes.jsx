@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from '../supabase'
 import { useSessao } from '../sessao'
+import Icone from './Icone'
 
 export const TIPOS_AVISO = {
   escalado: 'Quando me escalarem em um evento',
@@ -76,8 +77,8 @@ export function BotaoAvisos() {
   const [aberto, setAberto] = useState(false)
   const { estado } = useNotificacoes()
   return <>
-    <button className="tema-botao" onClick={() => setAberto(true)} aria-label="Notificações" title="Notificações" style={{ position: 'relative' }}>
-      🔔{estado === 'desligado' && <i className="ponto-aviso" />}
+    <button className="tema-botao" onClick={() => setAberto(true)} aria-label="Notificações" title="Notificações" style={{ position: 'relative' }}><Icone nome="sino" />
+      {estado === 'desligado' && <i className="ponto-aviso" />}
     </button>
     {aberto && <JanelaAvisos onFechar={() => setAberto(false)} />}
   </>
@@ -109,14 +110,14 @@ export function JanelaAvisos({ onFechar }) {
   return createPortal(
     <div className="modal-fundo" onClick={onFechar}>
       <div className="modal" style={{ width: 'min(520px, 100%)' }} onClick={(e) => e.stopPropagation()}>
-        <h2>🔔 Notificações</h2>
+        <h2>Notificações</h2>
         {estado === 'ligado' && <div className="pill p-grn" style={{ alignSelf: 'flex-start' }}>Ativadas neste aparelho</div>}
         {estado === 'desligado' && <>
           <div className="sub">Receba os avisos no celular ou no computador, mesmo com o app fechado.</div>
           <button className="btn" disabled={ocupado} onClick={ligar}>{ocupado ? 'Ativando…' : 'Ativar notificações neste aparelho'}</button>
         </>}
         {estado === 'iphone-instalar' && <div className="aviso-taxa" style={{ marginTop: 0 }}>
-          <b>No iPhone, primeiro instale o app na tela de início:</b><br />1. Abra este site no <b>Safari</b>.<br />2. Toque em <b>Compartilhar</b> (o quadrado com a seta).<br />3. Escolha <b>“Adicionar à Tela de Início”</b>.<br />4. Abra o Solaira pelo ícone novo e volte aqui no 🔔.
+          <b>No iPhone, primeiro instale o app na tela de início:</b><br />1. Abra este site no <b>Safari</b>.<br />2. Toque em <b>Compartilhar</b> (o quadrado com a seta).<br />3. Escolha <b>“Adicionar à Tela de Início”</b>.<br />4. Abra o Solaira pelo ícone novo e volte aqui no .
         </div>}
         {estado === 'negado' && <div className="aviso-taxa" style={{ marginTop: 0 }}>As notificações estão bloqueadas para este site. Libere nas configurações do navegador (ícone de cadeado ao lado do endereço → Notificações → Permitir) e volte aqui.</div>}
         {estado === 'sem-suporte' && <div className="sub">Este navegador não aceita notificações. No computador, use Chrome ou Edge.</div>}
@@ -192,7 +193,7 @@ export function ConviteAvisos() {
   if (fechado || !['desligado', 'iphone-instalar'].includes(estado)) return null
   return <>
     <div className="convite-avisos">
-      <span>🔔 Ative as notificações para saber na hora quando for escalado ou receber uma tarefa.</span>
+      <span>Ative as notificações para saber na hora quando for escalado ou receber uma tarefa.</span>
       <button className="btn peq" onClick={() => setAberto(true)}>Ativar</button>
       <button className="btn sec peq" onClick={() => { setFechado(true); try { localStorage.setItem('convite-avisos', 'x') } catch { /* ok */ } }}>Agora não</button>
     </div>

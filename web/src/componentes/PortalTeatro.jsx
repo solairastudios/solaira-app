@@ -7,7 +7,7 @@ import { SolicitacoesParaTeatro } from './SolicitacoesTeatro'
 
 export const SERVICOS_TEATRO = ['Iluminação', 'Sonorização', 'Projeção', 'Carregador', 'Representante técnico', 'Eletricista', 'Brigadista', 'Outros']
 export const DIA_ANTES = { sim: 'Sim', nao: 'Não', nao_sei: 'Ainda não sei' }
-export const DIA_ANTES_TXT = { sim: '🟢 Teatro livre na véspera para montagem', nao: '🔴 Sem véspera: montagem no mesmo dia', nao_sei: '❓ Véspera para montagem a confirmar' }
+export const DIA_ANTES_TXT = { sim: 'Teatro livre na véspera para montagem', nao: 'Sem véspera: montagem no mesmo dia', nao_sei: 'Véspera para montagem a confirmar' }
 export function textoCarga(c) {
   if (!c || !c.quantidade) return ''
   const dias = (c.dias || []).map((d) => `${new Date(d.dia + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }).replace('.', '')}${d.inicio ? ' ' + d.inicio + (d.fim ? '–' + d.fim : '') : ''}`)
@@ -15,8 +15,8 @@ export function textoCarga(c) {
 }
 export const PAGANTES = ['FEVRE', 'Outra secretaria', 'Empresa ou particular']
 export const REGISTRO = {
-  chegada: ['🟢', 'Equipe Solaira chegou'], saida: ['⚪', 'Equipe Solaira saiu'], abertura: ['🔓', 'Teatro aberto'],
-  fechamento: ['🔒', 'Teatro fechado e entregue'], limpeza: ['🧹', 'Limpeza conferida'], ocorrencia: ['⚠️', 'Ocorrência'], nota: ['📝', 'Anotação'],
+  chegada: ['', 'Equipe Solaira chegou'], saida: ['', 'Equipe Solaira saiu'], abertura: ['', 'Teatro aberto'],
+  fechamento: ['', 'Teatro fechado e entregue'], limpeza: ['', 'Limpeza conferida'], ocorrencia: ['', 'Ocorrência'], nota: ['', 'Anotação'],
 }
 const STATUS_PEDIDO = { recebido: ['Pedido enviado', 'p-amb'], em_analise: ['Pedido enviado · em análise', 'p-amb'], confirmado: ['✓ Evento confirmado pela equipe Solaira Audiovisual', 'p-grn'], recusado: ['Não foi possível atender', 'p-red'] }
 const diaLongo = (d) => { const s = new Date(d).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' }); return s[0].toUpperCase() + s.slice(1) }
@@ -71,7 +71,7 @@ export default function PortalTeatro({ clienteId, previa }) {
         {ocorrencias.map((o) => {
           const ev = eventos.find((e) => e.id === o.job_id)
           return <div key={o.id} className="ptt-ocor">
-            <span style={{ flex: 1, minWidth: 200 }}><b>⚠️ {o.texto}</b><small>{ev?.titulo} · {diaCurto(o.quando)} {h(o.quando)}{o.quem ? ' · avisado por ' + o.quem : ''}</small></span>
+            <span style={{ flex: 1, minWidth: 200 }}><b>{o.texto}</b><small>{ev?.titulo} · {diaCurto(o.quando)} {h(o.quando)}{o.quem ? ' · avisado por ' + o.quem : ''}</small></span>
             {o.foto && <button type="button" className="btn sec peq" onClick={() => verFoto(o.foto)}>Ver foto</button>}
             <button className="btn peq" disabled={previa} onClick={() => resolver(o.id)}>✓ Resolvido</button>
           </div>
@@ -102,8 +102,8 @@ export default function PortalTeatro({ clienteId, previa }) {
         <div className="pt-rotulo">Seus pedidos</div>
         {pedidos.map((p) => <div key={p.id} className="ptt-linha" style={{ cursor: 'default' }}>
           <div className="ptt-data"><b>{dataBR(p.dia)}</b><small>{(p.dias || []).length > 1 ? `+${p.dias.length - 1} dia(s)` : ''}</small></div>
-          <div style={{ flex: 1, minWidth: 200, display: 'flex', flexDirection: 'column', gap: 4 }}><b>{p.evento}</b><small>{[(p.dias || []).length > 1 ? p.dias.map(dataBR).join(', ') : '', (p.servicos || []).join(', '), p.pagante_nome ? 'pagamento: ' + p.pagante_nome : ''].filter(Boolean).join(' · ')}</small>{p.dia_antes && <small>{DIA_ANTES_TXT[p.dia_antes]}</small>}{p.carregadores && <small>🚚 {textoCarga(p.carregadores)}</small>}{p.resposta && <small style={{ color: 'var(--ink)' }}>Solaira: {p.resposta}</small>}{p.alterado_em && <small>✏️ alterado em {new Date(p.alterado_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}{p.alteracao_pendente ? ' · a Solaira foi avisada' : ''}</small>}<ConversaPedido pedido={p} lado="teatro" previa={previa} /></div>
-          {p.status !== 'recusado' && <button type="button" className="btn sec peq" onClick={() => setAlterar(p)}>✏️ Alterar</button>}
+          <div style={{ flex: 1, minWidth: 200, display: 'flex', flexDirection: 'column', gap: 4 }}><b>{p.evento}</b><small>{[(p.dias || []).length > 1 ? p.dias.map(dataBR).join(', ') : '', (p.servicos || []).join(', '), p.pagante_nome ? 'pagamento: ' + p.pagante_nome : ''].filter(Boolean).join(' · ')}</small>{p.dia_antes && <small>{DIA_ANTES_TXT[p.dia_antes]}</small>}{p.carregadores && <small>{textoCarga(p.carregadores)}</small>}{p.resposta && <small style={{ color: 'var(--ink)' }}>Solaira: {p.resposta}</small>}{p.alterado_em && <small>alterado em {new Date(p.alterado_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}{p.alteracao_pendente ? ' · a Solaira foi avisada' : ''}</small>}<ConversaPedido pedido={p} lado="teatro" previa={previa} /></div>
+          {p.status !== 'recusado' && <button type="button" className="btn sec peq" onClick={() => setAlterar(p)}>Alterar</button>}
           <span className={'pill ' + (STATUS_PEDIDO[p.status] || STATUS_PEDIDO.recebido)[1]} style={{ whiteSpace: 'normal', fontSize: 13, padding: '6px 10px' }}>{(STATUS_PEDIDO[p.status] || STATUS_PEDIDO.recebido)[0]}</span>
         </div>)}
       </section>}
@@ -125,7 +125,7 @@ function EventoLinha({ e, ficha, regs, aberto, onAbrir, passado }) {
     <button type="button" className="ptt-linha" onClick={onAbrir} aria-expanded={aberto}>
       <div className="ptt-data"><b>{new Date(e.inicio).toLocaleDateString('pt-BR', { day: '2-digit' })}</b><small>{new Date(e.inicio).toLocaleDateString('pt-BR', { weekday: 'short', month: 'short' })}</small></div>
       <div style={{ flex: 1, minWidth: 200, textAlign: 'left' }}><b>{e.titulo}</b><small>{new Date(e.montagem) < new Date(e.inicio) ? `chegada ${h(e.montagem)} · ` : ''}{h(e.inicio)} às {h(e.fim)} · {e.servicos.join(', ') || 'serviços a confirmar'}</small></div>
-      {fechou ? <span className="pill p-grn">🔒 fechado {h(fechou.quando)}</span> : regs.length ? <span className="pill p-blu">{regs.length} registro(s)</span> : null}
+      {fechou ? <span className="pill p-grn">fechado {h(fechou.quando)}</span> : regs.length ? <span className="pill p-blu">{regs.length} registro(s)</span> : null}
       <span className="sub" style={{ fontSize: 18 }}>{aberto ? '▴' : '▾'}</span>
     </button>
     {aberto && <div className="ptt-detalhe">
@@ -259,7 +259,7 @@ export function ConversaPedido({ pedido, lado, previa }) {
     await supabase.from('pedido_mensagens').insert({ pedido_id: pedido.id, texto: txt.trim(), da_solaira: lado === 'solaira', autor_nome: (perfil?.nome || '').split(' ')[0] })
     setTxt('')
   }
-  if (!msgs.length && !aberto) return <button type="button" className="link-mini" onClick={() => setAberto(true)}>{lado === 'solaira' ? '💬 Perguntar ao teatro' : '💬 Falar com a Solaira sobre este pedido'}</button>
+  if (!msgs.length && !aberto) return <button type="button" className="link-mini" onClick={() => setAberto(true)}>{lado === 'solaira' ? 'Perguntar ao teatro' : 'Falar com a Solaira sobre este pedido'}</button>
   return <div className={'conversa-pedido' + (esperando ? ' esperando' : '')}>
     {esperando && <b style={{ color: '#FDB022', fontSize: 13 }}>A Solaira tem uma pergunta para você</b>}
     {msgs.map((m) => <div key={m.id} className={'cp-msg ' + (m.da_solaira ? 'solaira' : 'teatro') + (m.tipo === 'alteracao' ? ' alteracao' : '')}><small>{m.da_solaira ? 'Solaira' : 'Teatro'}{m.autor_nome ? ' · ' + m.autor_nome : ''}</small>{m.texto}</div>)}

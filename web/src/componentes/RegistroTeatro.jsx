@@ -35,9 +35,9 @@ export default function RegistroTeatro({ job }) {
   }
   async function apagar(id) { if (confirm('Apagar este registro?')) await supabase.from('teatro_registros').delete().eq('id', id) }
   return <div className="reg-teatro">
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}><div className="rotulo" style={{ fontSize: 11, flex: 1 }}>TEATRO · O TEATRO VÊ NO PORTAL</div><button type="button" className="btn peq" onClick={() => setFicha(true)}>📋 Ficha do evento e mapa de luz</button></div>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}><div className="rotulo" style={{ fontSize: 11, flex: 1 }}>TEATRO · O TEATRO VÊ NO PORTAL</div><button type="button" className="btn peq" onClick={() => setFicha(true)}>Ficha do evento e mapa de luz</button></div>
     {dadosFicha && <FichaVer ficha={dadosFicha} compacta />}
-    {pedido && <div><div className="rotulo" style={{ fontSize: 11, marginBottom: 4 }}>CONVERSA COM O TEATRO SOBRE ESTE PEDIDO</div>{pedido.alteracao_pendente && <div className="pill p-red" style={{ whiteSpace: 'normal', marginBottom: 6 }}>✏️ O teatro alterou o pedido. Confira data e horário deste agendamento.</div>}<ConversaPedido pedido={pedido} lado="solaira" /></div>}
+    {pedido && <div><div className="rotulo" style={{ fontSize: 11, marginBottom: 4 }}>CONVERSA COM O TEATRO SOBRE ESTE PEDIDO</div>{pedido.alteracao_pendente && <div className="pill p-red" style={{ whiteSpace: 'normal', marginBottom: 6 }}>O teatro alterou o pedido. Confira data e horário deste agendamento.</div>}<ConversaPedido pedido={pedido} lado="solaira" /></div>}
     {ficha && <FichaEditar job={job} onFechar={() => setFicha(false)} />}
     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
       {['chegada', 'saida', 'abertura', 'fechamento', 'limpeza', 'ocorrencia'].map((t) => <button key={t} type="button" className={'btn peq ' + (t === 'ocorrencia' ? '' : 'sec')} onClick={() => abrir(t)}>{REGISTRO[t][0]} {({ chegada: 'Chegamos', saida: 'Saímos', abertura: 'Teatro aberto', fechamento: 'Teatro fechado', limpeza: 'Limpeza', ocorrencia: 'Ocorrência' })[t]}</button>)}
@@ -52,7 +52,7 @@ export default function RegistroTeatro({ job }) {
       {novo.tipo === 'ocorrencia' && <>
         <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}><input type="checkbox" checked={novo.para_teatro} onChange={(e) => setNovo({ ...novo, para_teatro: e.target.checked })} style={{ width: 18, height: 18, minHeight: 0 }} /> Para o teatro resolver (eles recebem o aviso)</label>
         <input ref={ref} type="file" accept="image/*" capture="environment" hidden onChange={(e) => setArq(e.target.files?.[0] || null)} />
-        <button type="button" className="btn sec peq" style={{ alignSelf: 'flex-start' }} onClick={() => ref.current?.click()}>📷 {arq ? arq.name : 'Foto (opcional)'}</button>
+        <button type="button" className="btn sec peq" style={{ alignSelf: 'flex-start' }} onClick={() => ref.current?.click()}>{arq ? arq.name : 'Foto (opcional)'}</button>
       </>}
       <div style={{ display: 'flex', gap: 6 }}><button type="button" className="btn sec peq" onClick={() => setNovo(null)}>Cancelar</button><button type="button" className="btn peq" onClick={salvar} disabled={novo.tipo === 'ocorrencia' && !novo.texto.trim()}>Registrar</button></div>
     </div>}

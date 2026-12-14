@@ -102,7 +102,7 @@ export default function UsoEstudio() {
         </div>
         <span style={{ flex: 1 }} />
         <button className="btn sec peq" disabled={!usos.length} onClick={csv}>Baixar planilha (CSV)</button>
-        <button className="btn peq" disabled={!usos.length || gerando} onClick={pdf}>{gerando ? 'Gerando…' : '📄 Baixar PDF'}</button>
+        <button className="btn peq" disabled={!usos.length || gerando} onClick={pdf}>{gerando ? 'Gerando…' : 'Baixar PDF'}</button>
       </div>
 
       <div className="grade-kpi" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10 }}>
@@ -139,7 +139,7 @@ export default function UsoEstudio() {
       )}
       <section className="card" style={{ overflowX: 'auto' }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
-          <div style={{ flex: 1 }}><h2 style={{ marginBottom: 2 }}>🔒 Parcerias · quanto custaria como cliente comum</h2>
+          <div style={{ flex: 1 }}><h2 style={{ marginBottom: 2 }}>Parcerias · quanto custaria como cliente comum</h2>
             <div className="sub">Só a gestão vê. Não aparece para o parceiro nem no PDF. Hora de referência: {brl(Number(tarifasCfg.padrao))} (gravação, fundo infinito e demais usos) e {brl(Number(tarifasCfg.ensaio))} (ensaio), contando só o horário do evento.</div></div>
           <button className="btn sec peq" onClick={mudarTarifas}>Mudar valores da hora</button>
         </div>

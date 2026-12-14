@@ -26,7 +26,7 @@ export default function ClientePagina() {
           <h1 style={{ display: 'flex', alignItems: 'center', gap: 12 }}>{c.logo_url && <img src={c.logo_url} alt="" style={{ height: 36, maxWidth: 120, objectFit: 'contain', background: '#fff', borderRadius: 8, padding: 4 }} />}{c.nome}</h1>
           {!!(c.marcas || []).length && <div className="sub">{c.marcas.join(' · ')}</div>}
         </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><Link className="btn" to={'/ver-cliente/' + c.id} style={{ textDecoration: 'none' }}>👁 Ver como o cliente vê</Link><button className="btn sec" onClick={() => setCadastro(true)}>Cadastro e contatos</button></div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><Link className="btn" to={'/ver-cliente/' + c.id} style={{ textDecoration: 'none' }}>Ver como o cliente vê</Link><button className="btn sec" onClick={() => setCadastro(true)}>Cadastro e contatos</button></div>
       </div>
       <div className="seg" style={{ alignSelf: 'flex-start' }}>
         {[['campanhas', c.portal_local ? 'Campanhas' : 'Campanhas e quadro'], ...(c.portal_local && gestao ? [['solicitar', 'Pedir acesso ao teatro']] : []), ['previa', c.portal_local ? 'Como o teatro vê' : 'Como o cliente vê'], ...(gestao ? [['acesso', 'Identidade e acesso']] : [])].map(([k, n]) => (
@@ -35,7 +35,7 @@ export default function ClientePagina() {
       </div>
       {aba === 'campanhas' && <Campanhas clienteId={id} modo="equipe" />}
       {aba === 'previa' && <>
-        <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: '8px 12px', alignSelf: 'flex-start' }}>👁 Prévia: é assim que {c.nome} enxerga. Cartões e notas ocultos não aparecem, e nada aqui é editável.</div>
+        <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: '8px 12px', alignSelf: 'flex-start' }}>Prévia: é assim que {c.nome} enxerga. Cartões e notas ocultos não aparecem, e nada aqui é editável.</div>
         <div className="pt-previa">{c.portal_local ? <PortalTeatro clienteId={id} previa /> : <Campanhas clienteId={id} modo="cliente" somenteLeitura />}</div>
       </>}
       {aba === 'solicitar' && gestao && c.portal_local && <SolicitarTeatro clienteId={id} />}

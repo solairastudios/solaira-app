@@ -38,7 +38,7 @@ function FaixaSimulacao() {
   if (!simulando) return null
   return (
     <div className="faixa-simulacao">
-      <span>👁 Vendo como <b>{simulando.nome}</b> · {PAPEL[simulando.papel] || simulando.papel}. É só uma simulação: nada que você fizer aqui é salvo.</span>
+      <span>Vendo como <b>{simulando.nome}</b> · {PAPEL[simulando.papel] || simulando.papel}. É só uma simulação: nada que você fizer aqui é salvo.</span>
       <button className="btn peq" onClick={pararSimulacao}>Voltar para mim</button>
     </div>
   )

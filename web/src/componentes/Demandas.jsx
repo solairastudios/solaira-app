@@ -107,7 +107,7 @@ export default function PainelDemandas({ onAbrirJob }) {
   }
   return <div className="card painel-demandas">
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
-      <span className="tag-pt" style={{ background: '#B42318' }}>🔧 FALTA ESCALAR</span>
+      <span className="tag-pt" style={{ background: '#B42318' }}>FALTA ESCALAR</span>
       <b>{lista.length === 1 ? '1 vaga sem ninguém' : `${lista.length} vagas sem ninguém`} nos próximos eventos</b>
     </div>
     {grupos.map((g) => <div key={g.chave} className="demanda-grupo">

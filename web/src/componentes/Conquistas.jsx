@@ -51,7 +51,7 @@ export function Metas({ grande }) {
               <div className="sub" style={grande ? { fontSize: '.9em' } : undefined}>{i.nome}</div>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
                 <b style={{ fontSize: grande ? '2.2em' : 26 }}>{i.fmt(i.valor)}</b>
-                {i.alvo && <span className="sub">de {i.fmt(i.alvo)}{bateu ? ' · meta batida! 🎉' : ''}</span>}
+                {i.alvo && <span className="sub">de {i.fmt(i.alvo)}{bateu ? ' · meta batida! ' : ''}</span>}
               </div>
               {i.alvo && <div style={{ height: 8, background: 'var(--soft)', borderRadius: 99, overflow: 'hidden', marginTop: 4 }}><div style={{ width: p + '%', height: '100%', background: bateu ? '#12B76A' : '#F4F2EE', borderRadius: 99 }} /></div>}
               {i.extra && <div className="sub" style={{ marginTop: 3 }}>{i.extra}</div>}
@@ -72,12 +72,12 @@ export function useConquistas(dias = 7) {
   const ent = useDados(() => supabase.from('tarefas').select('id,titulo,prazo,concluida_em,quem:concluida_por(nome),ent:entregue_por(nome),resp:responsavel_id(nome)').eq('categoria', 'entrega').eq('status', 'feita').gte('concluida_em', desde), ['tarefas'], [desde.slice(0, 13)]).dados || []
   const nome = (p) => p?.nome?.split(' ')[0]
   return [
-    ...orcs.map((o) => ({ id: 'o' + o.id, quando: o.aprovado_em, icone: '🤝', texto: `${nome(o.resp) || 'Equipe'} fechou ${o.projeto}${o.clientes?.nome ? ' · ' + o.clientes.nome : ''}` })),
+    ...orcs.map((o) => ({ id: 'o' + o.id, quando: o.aprovado_em, icone: '', texto: `${nome(o.resp) || 'Equipe'} fechou ${o.projeto}${o.clientes?.nome ? ' · ' + o.clientes.nome : ''}` })),
     ...ent.map((t) => {
       const d = t.prazo ? Math.floor((new Date(t.prazo) - new Date(t.concluida_em)) / 86400000) : 0
       const quem = nome(t.ent) || nome(t.quem) || nome(t.resp) || 'Equipe'
       const oque = t.titulo.replace(/^Enviar ao cliente: /, '').replace(/ · (.*)$/, ' · $1')
-      return { id: 't' + t.id, quando: t.concluida_em, icone: d >= 1 ? '⚡' : '✅', texto: `${quem} entregou ${oque}${d >= 1 ? ` · ${d} dia${d > 1 ? 's' : ''} antes do prazo` : ''}` }
+      return { id: 't' + t.id, quando: t.concluida_em, icone: d >= 1 ? '' : '', texto: `${quem} entregou ${oque}${d >= 1 ? ` · ${d} dia${d > 1 ? 's' : ''} antes do prazo` : ''}` }
     }),
   ].sort((a, b) => new Date(b.quando) - new Date(a.quando))
 }
@@ -90,8 +90,7 @@ export function Conquistas({ grande, limite = 5 }) {
       <h2 className={grande ? '' : 'rotulo'} style={grande ? { fontSize: '1.4em' } : undefined}>Conquistas da semana</h2>
       {lista.slice(0, limite).map((c) => (
         <div key={c.id} className="linha" style={{ gap: 10 }}>
-          <span aria-hidden="true" style={{ fontSize: grande ? '1.3em' : 18 }}>{c.icone}</span>
-          <span style={{ flex: 1 }}>{c.texto}</span>
+                    <span style={{ flex: 1 }}>{c.texto}</span>
           <span className="sub" style={{ whiteSpace: 'nowrap' }}>{dataCurta(c.quando)}</span>
         </div>
       ))}

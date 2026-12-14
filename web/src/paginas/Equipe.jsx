@@ -44,15 +44,15 @@ export default function Equipe() {
                   <input type="time" defaultValue={p.turno_inicio?.slice(0, 5)} onBlur={(e) => muda(p, 'turno_inicio', e.target.value)} /> – <input type="time" defaultValue={p.turno_fim?.slice(0, 5)} onBlur={(e) => muda(p, 'turno_fim', e.target.value)} />
                 </td>
                 <td><input type="color" defaultValue={p.cor} onBlur={(e) => muda(p, 'cor', e.target.value)} aria-label="Cor da pessoa" /></td>
-                <td>{p.id !== eu?.id && <button className="btn sec peq" title={'Ver o sistema como ' + p.nome} onClick={() => simular(p)}>👁 Ver como</button>}</td>
+                <td>{p.id !== eu?.id && <button className="btn sec peq" title={'Ver o sistema como ' + p.nome} onClick={() => simular(p)}>Ver como</button>}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       {pessoas.some((p) => p.papel === 'parceiro') && <RecadosGestao parceiros={pessoas.filter((p) => p.papel === 'parceiro')} />}
-      <div className="sub">🏢 <b>Empresa</b>: quem é da equipe ou da gestão aparece como Solaira Produções Artísticas e Musicais Ltda. O parceiro cadastra o próprio CPF, a empresa, o CNPJ e o endereço no primeiro acesso; depois disso, só você muda aqui: tudo o que ele agendar fica registrado como produção dessa empresa, e ele não consegue mudar isso.</div>
-      <div className="sub">👁 <b>Ver como</b> mostra o sistema exatamente com o menu e as telas daquela pessoa, para você decidir o que cada um precisa ver. Nada é salvo durante a simulação.</div>
+      <div className="sub"><b>Empresa</b>: quem é da equipe ou da gestão aparece como Solaira Produções Artísticas e Musicais Ltda. O parceiro cadastra o próprio CPF, a empresa, o CNPJ e o endereço no primeiro acesso; depois disso, só você muda aqui: tudo o que ele agendar fica registrado como produção dessa empresa, e ele não consegue mudar isso.</div>
+      <div className="sub"><b>Ver como</b> mostra o sistema exatamente com o menu e as telas daquela pessoa, para você decidir o que cada um precisa ver. Nada é salvo durante a simulação.</div>
       <div className="sub">Equipe vê dashboard e agendamentos. Gestão (ex.: Rafa, Débora) vê também orçamentos e financeiro. Quem entra pela primeira vez fica "Pendente" até ser liberado aqui.</div>
     </>
   )
