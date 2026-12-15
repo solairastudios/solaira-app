@@ -4,6 +4,7 @@ import { useDados } from '../dados'
 import { addDias, DIAS, hora, inicioSemana, MESES } from '../util'
 import Semana from '../componentes/Semana'
 import Mes from '../componentes/Mes'
+import DiaAberto from '../componentes/DiaAberto'
 import JobModal from '../componentes/JobModal'
 import JobParceiro from '../componentes/JobParceiro'
 import AvisoAcustica from '../componentes/TermoAcustica'
@@ -44,6 +45,8 @@ export default function Agenda() {
   })() : []
   const jobsVis = jobs ? [...jobs, ...marcos] : jobs
   const [marco, setMarco] = useState(null)
+  const [dia, setDia] = useState(null)
+  const novoEm = (ini) => setAberto({ inicio: ini.toISOString(), fim: new Date(ini.getTime() + 2 * 3600000).toISOString() })
   // parceiro edita os próprios; nos da Solaira só vê horário, salas, equipamentos e o aviso
   const abrir = (j) => { if (j.especial) setMarco(j); else if (!parceiro || j.meu) setAberto(j); else setVendo(j) }
 
@@ -97,7 +100,7 @@ export default function Agenda() {
         {base.espacos.filter((e) => !parceiro || e.tipo === 'sala').map((e) => <span key={e.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><i style={{ width: 11, height: 11, borderRadius: 3, background: e.cor }} />{e.nome}</span>)}
       </div>
       <div className="card">
-        {modo === 'mes' ? <Mes limite={parceiro ? parceriaAte : null} inicio={iniMes} mes={ref.getMonth()} jobs={jobsVis || []} espacos={base.espacos} onJob={abrir} onDia={verSemana} onNovo={(ini) => setAberto({ inicio: ini.toISOString(), fim: new Date(ini.getTime() + 2 * 3600000).toISOString() })} /> : <Semana inicio={inicio} jobs={jobsVis || []} tarefas={[]} espacos={base.espacos} onJob={abrir} onNovo={(ini) => setAberto({ inicio: ini.toISOString(), fim: new Date(ini.getTime() + 2 * 3600000).toISOString() })} />}
+        {modo === 'mes' ? <Mes limite={parceiro ? parceriaAte : null} inicio={iniMes} mes={ref.getMonth()} jobs={jobsVis || []} espacos={base.espacos} onJob={abrir} onDia={setDia} onNovo={(ini) => setAberto({ inicio: ini.toISOString(), fim: new Date(ini.getTime() + 2 * 3600000).toISOString() })} /> : <Semana inicio={inicio} jobs={jobsVis || []} tarefas={[]} espacos={base.espacos} onJob={abrir} onDia={setDia} onNovo={(ini) => setAberto({ inicio: ini.toISOString(), fim: new Date(ini.getTime() + 2 * 3600000).toISOString() })} />}
       </div>
       {marco && <div className="modal-fundo" onClick={() => setMarco(null)}><div className="modal" style={{ width: 'min(440px, 100%)' }} onClick={(e) => e.stopPropagation()}>
         <div className="sub">{new Date(marco.inicio).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })}</div>
@@ -105,6 +108,7 @@ export default function Agenda() {
         <div className="sub" style={{ fontSize: 14 }}>{marco.especial === 'fim' ? 'Neste dia termina a parceria de utilização do espaço. Retire seus equipamentos do estúdio.' : 'Agendamentos são possíveis até este dia.'}</div>
         <div className="acoes"><button className="btn sec" onClick={() => setMarco(null)}>Fechar</button></div>
       </div></div>}
+      {dia && <DiaAberto dia={dia} jobs={jobsVis || []} espacos={base.espacos} parceiro={parceiro} onJob={abrir} onNovo={novoEm} onSemana={verSemana} onFechar={() => setDia(null)} />}
       {vendo && <CompromissoSolaira j={vendo} espacos={base.espacos} onFechar={() => setVendo(null)} />}
       {aberto && (parceiro ? <JobParceiro job={aberto} espacos={base.espacos} onFechar={() => setAberto(null)} /> : <JobModal job={aberto} {...base} onFechar={() => setAberto(null)} />)}
     </>

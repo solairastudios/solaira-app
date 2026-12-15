@@ -717,3 +717,17 @@ html[data-tema="claro"] { --tr-col: #F1F2F4; --tr-col-sobre: #E2E6EC; --tr-card:
 .fechar-vaga:last-of-type { border-bottom: 0; }
 .fechar-resultado { display: flex; flex-direction: column; gap: 2px; }
 @media (max-width: 640px) { .fechar-vaga input.demanda-valor { width: 76px; } .fechar-vaga select { flex: 1; } }
+
+/* janela do dia */
+.dia-item { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-top: 8px; color: inherit; font: inherit; cursor: pointer; }
+.dia-tarefa { cursor: default; }
+.dia-hora { min-width: 64px; font-weight: 700; font-size: 14px; line-height: 1.25; }
+.dia-hora small { font-weight: 500; opacity: .7; font-size: 12px; }
+
+/* tarefas: ordenar e travadas */
+.th-ord { all: unset; cursor: pointer; display: inline-flex; align-items: center; font: inherit; }
+.th-ord:hover { color: var(--ink); }
+.th-ord:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.tarefa-travada td { opacity: .5; }
+.tarefa-travada td:last-child, .tarefa-travada td:nth-child(3) { opacity: .7; }
+.tarefa-sep td { padding-top: 16px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted2, var(--muted)); border-bottom: 0; }
