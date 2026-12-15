@@ -1,3 +1,4 @@
+import { travada, motivoTrava } from '../travaTarefa'
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 import { useDados } from '../dados'
@@ -28,7 +29,6 @@ export function usePosProducao() {
     .sort((a, b) => (b.aberta - a.aberta) || (proxPrazo(a) - proxPrazo(b)))
 }
 
-const travada = (t) => t.bloqueio && t.bloqueio.status !== 'feita'
 const proxPrazo = (g) => Math.min(...g.tarefas.filter((t) => t.status !== 'feita' && t.prazo).map((t) => +new Date(t.prazo)), Infinity)
 
 function etapas(g) {
@@ -172,7 +172,7 @@ function Detalhe({ g }) {
             return (
               <div key={t.id} className="linha" style={{ flexWrap: 'wrap' }}>
                 <span style={{ flex: 1, minWidth: 180, textDecoration: t.status === 'feita' ? 'line-through' : undefined, color: t.status === 'feita' || travada(t) ? 'var(--muted)' : undefined }}>
-                  <button type="button" className="titulo-btn" onClick={() => setAberta(t.id)}>{t.titulo.replace(/ · .*$/, '')}</button> <span className="sub">{t.prazo ? ` · até ${quando(t.prazo)}` : ''}{travada(t) ? ' · libera depois da etapa anterior' : ''}</span>
+                  <button type="button" className="titulo-btn" onClick={() => setAberta(t.id)}>{t.titulo.replace(/ · .*$/, '')}</button> <span className="sub">{t.prazo ? ` · até ${quando(t.prazo)}` : ''}{travada(t) ? ' · ' + motivoTrava(t) : ''}</span>
                 </span>
                 {false && pedeLink && <>
                   <select value={vias[t.id] || 'WhatsApp'} onChange={(ev) => setVias({ ...vias, [t.id]: ev.target.value })} aria-label="Como foi entregue" style={{ border: '1px solid var(--line)', borderRadius: 8, padding: 8, background: 'var(--soft)', color: 'var(--ink)' }}>{VIAS.map((v) => <option key={v}>{v}</option>)}</select>

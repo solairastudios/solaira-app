@@ -24,6 +24,7 @@ import { BotaoCampo } from './componentes/Campo'
 import Online from './componentes/Online'
 import BotaoTema from './componentes/Tema'
 import { AvisosAoVivo, BotaoAvisos } from './componentes/Notificacoes'
+import ChatPainel, { BotaoChat } from './componentes/Chat'
 import { BotaoDespesa } from './componentes/Despesa'
 import Equipamentos from './paginas/Equipamentos'
 import PosProducao from './paginas/PosProducao'
@@ -50,9 +51,9 @@ function Layout({ children }) {
     <div className="app">
       <aside className="lado">
         <div className="marca"><i>S</i><div style={{ flex: 1, minWidth: 0 }}><b>Solaira App</b></div></div>
-        <div className="tema-movel"><BotaoAvisos /><BotaoTema /></div>
+        <div className="tema-movel"><BotaoAvisos /><BotaoChat /><BotaoTema /></div>
         <div className="atalhos"><Busca />{!parceiro && <BotaoCampo lateral />}</div>
-        <div className="atalhos atalhos-2"><BotaoAvisos /><BotaoTema /></div>
+        <div className="atalhos atalhos-2"><BotaoAvisos /><BotaoChat /><BotaoTema /></div>
         {gestao && <div className="atalhos atalhos-2"><BotaoDespesa lateral /></div>}
         {parceiro ? <>
           <NavLink className="nav" to="/agendamentos">Agendamentos</NavLink>
@@ -93,6 +94,7 @@ function Layout({ children }) {
       <Busca flutuante />
       <main className="conteudo">{children}</main>
       <AvisosAoVivo />
+      {!parceiro && <ChatPainel />}
     </div>
   )
 }

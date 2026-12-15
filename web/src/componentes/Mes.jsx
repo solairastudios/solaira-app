@@ -47,7 +47,7 @@ export default function Mes({ inicio, mes, jobs = [], espacos = [], onJob, onNov
             <div key={+d} className={'mes-dia' + (fora ? ' fora' : '') + (mesmoDia(d, hoje) ? ' hoje' : '') + (bloq ? ' bloq' : '')}
               onClick={(e) => { if (e.target === e.currentTarget && onNovo && !bloq) { const x = new Date(d); x.setHours(9, 0, 0, 0); onNovo(x) } }}
               title={bloq ? 'Fora do período da parceria' : onNovo ? 'Clique num espaço vazio para agendar neste dia' : undefined}>
-              <button type="button" className="mes-num" onClick={() => onDia?.(d)} title="Ver a semana deste dia">{d.getDate()}</button>
+              <button type="button" className="mes-num" onClick={() => onDia?.(d)} title="Ver tudo deste dia">{d.getDate()}</button>
               {mostra.map((linha, i) => <div key={i} className="mes-linha">
                 {linha.itens.map((j) => {
                   if (j.especial) return <button type="button" key={j.id} className={'mes-marco ' + j.especial} onClick={() => onJob?.(j)}>

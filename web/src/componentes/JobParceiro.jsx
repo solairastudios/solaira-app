@@ -3,6 +3,7 @@ import { supabase } from '../supabase'
 import { PADRAO_ENSAIO } from './JobModal'
 import Estudio3, { ILUMINACAO } from './Estudio3'
 import { useSessao } from '../sessao'
+import { CamposTermo, TermoAceito, termoVazio, erroTermo, gravarTermo, useTermos } from './TermoAcustica'
 import { paraInput, dataCurta, hora, regra22h, MSG_BARULHO_22H, MSG_APROVACAO_22H } from '../util'
 import { brl } from '../paginas/Fornecedores'
 
@@ -34,6 +35,7 @@ export default function JobParceiro({ job, espacos, onFechar }) {
     if (!f.inicio || !f.fim) return
     supabase.rpc('agenda_ocupacao', { de: new Date(f.inicio).toISOString(), ate: new Date(f.fim).toISOString() }).then(({ data }) => setOcup((data || []).filter((j) => j.id !== job?.id)))
   }, [f.inicio, f.fim])
+  const [termo, setTermo] = useState(termoVazio)
   const muda = (k) => (e) => setF({ ...f, [k]: e.target.value })
   // câmera fica de fora para o parceiro (câmera e cartões são da operação da Solaira)
   const idE1 = espacos.find((e) => e.nome === 'Estúdio 1')?.id
@@ -41,6 +43,9 @@ export default function JobParceiro({ job, espacos, onFechar }) {
   const usaE1 = f.espaco_id === idE1 || f.salas_extras.includes(idE1)
   const daBanda = (e) => e.de_banda || PADRAO_ENSAIO.includes(e.nome)
   const inclusosE1 = usaE1 && ['ensaio', 'gravacao_audio'].includes(f.tipo) ? equips.filter(daBanda) : []
+  const usaBateria = [...inclusosE1, ...equips.filter((e) => f.equipamentos.includes(e.id))].some((e) => /bateria/i.test(e.nome))
+  const termos = useTermos(job?.id)
+  const termoFeito = termos[0]
   const paraParceiro = equips.filter((e) => !['Câmeras', 'Lentes'].includes(e.categoria) && !daBanda(e))
   const fixos = paraParceiro.filter((e) => !e.cobra_locacao), locacao = paraParceiro.filter((e) => e.cobra_locacao)
   const escolhidosLoc = locacao.filter((e) => f.equipamentos.includes(e.id))
@@ -62,6 +67,7 @@ export default function JobParceiro({ job, espacos, onFechar }) {
     ev.preventDefault(); setErro('')
     if (!f.cliente_parceiro.trim()) return setErro('Diga quem é o cliente desse trabalho.')
     if (choqueE1) return setErro('O Estúdio 1 não está livre nesse horário.')
+    if (usaBateria && !termoFeito) { const e = erroTermo(termo, f.inicio.slice(0, 10)); if (e) return setErro(e) }
     if (new Date(f.fim) <= new Date(f.inicio)) return setErro('O fim precisa ser depois do início.')
     if (regra22h(f, espacos, equips) === 'bloqueio') return setErro(MSG_BARULHO_22H)
     if (usaE3 && f.fundo_infinito && f.fundo_pintado == null) return setErro('Diga se o fundo infinito já está pintado.')
@@ -74,7 +80,11 @@ export default function JobParceiro({ job, espacos, onFechar }) {
     const equipamentosFinal = [...new Set([...f.equipamentos.filter((id) => !equips.find((e) => e.id === id && daBanda(e))), ...inclusosE1.map((e) => e.id)])]
     const dados = { titulo, tipo: f.tipo, espaco_id: f.espaco_id, inicio: new Date(f.inicio).toISOString(), fim: new Date(f.fim).toISOString(), equipamentos: equipamentosFinal, observacoes: f.observacoes || null, salas_extras: f.espaco_id === idMix ? f.salas_extras.filter((x) => x === idE1) : [], cliente_parceiro: f.cliente_parceiro.trim() || null, fundo_infinito: usaE3 && f.fundo_infinito ? f.fundo_infinito : null, fundo_pintado: usaE3 && f.fundo_infinito ? f.fundo_pintado : null }
     if (novo) dados.status = f.espaco_id === idInteiro || regra22h(f, espacos, equips) === 'aprovacao' ? 'aguardando_aprovacao' : 'confirmado'
-    const r = novo ? await supabase.from('jobs').insert(dados) : await supabase.from('jobs').update(dados).eq('id', job.id)
+    const r = novo ? await supabase.from('jobs').insert(dados).select('id').single() : await supabase.from('jobs').update(dados).eq('id', job.id)
+    if (!r.error && usaBateria && !termoFeito) {
+      const g = await gravarTermo(novo ? r.data.id : job.id, termo)
+      if (g.error) { setSalvando(false); return setErro('O agendamento foi salvo, mas o termo não: ' + g.error.message) }
+    }
     setSalvando(false)
     if (r.error) return setErro(r.error.message)
     onFechar(true)
@@ -94,7 +104,8 @@ export default function JobParceiro({ job, espacos, onFechar }) {
           <b>{empresa || perfil?.nome}</b>
           <span className="sub">{empresa ? 'Parceria de utilização do espaço da Solaira Audiovisual para a sua produtora.' : 'Sua empresa ainda não foi cadastrada. Peça à Solaira para registrar o nome e o CNPJ.'}</span>
         </div>
-        <div className="aviso-controle">Durante as operações, a Sala de controle é reservada exclusivamente para a direção.</div>
+        <div className="aviso-controle"><b>Acesso ao estúdio: das 7h às 23h.</b> A fechadura eletrônica só abre nesse horário e fica trancada depois das 23h. Programe a desmontagem e a saída para antes disso. O agendamento vai até as 22h.</div>
+        <div className="aviso-controle">A Sala de controle é de acesso exclusivo da equipe e da direção da Solaira.</div>
         <div className="form">
           <label className="campo" style={{ gridColumn: '1 / -1' }}>Cliente<input required value={f.cliente_parceiro} onChange={muda('cliente_parceiro')} placeholder="Ex.: Banda X, Empresa Y" /></label>
           <label className="campo">Tipo<select value={f.tipo} onChange={muda('tipo')}>{Object.entries(TIPOS_PARCEIRO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
@@ -118,6 +129,7 @@ export default function JobParceiro({ job, espacos, onFechar }) {
         {usaE3 && <div style={{ marginTop: 12 }}><Estudio3 f={f} setF={setF} parceiro equips={equips} ocupados={ocupados} rotulo="Iluminação da Solaira Audiovisual" /></div>}
         {!!locacao.length && <div className="campo" style={{ marginTop: 12 }}>Equipamentos da Solaira Audiovisual<div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{locacao.filter((e) => !(usaE3 && ILUMINACAO.includes(e.nome))).map(chip)}</div></div>}
         {escolhidosLoc.some((e) => e.categoria !== 'Áudio') && <div className="aviso-taxa">ℹAo usar equipamentos de vídeo e iluminação da Solaira Audiovisual, será cobrada uma taxa única de {brl(taxa)} por este trabalho.</div>}
+        {usaBateria && (termoFeito ? <TermoAceito termo={termoFeito} /> : <CamposTermo t={termo} setT={setTermo} diaEvento={f.inicio.slice(0, 10)} />)}
         <label className="campo" style={{ marginTop: 12 }}>Observações<textarea value={f.observacoes} onChange={muda('observacoes')} placeholder="O que vai precisar, quem vem, dúvidas…" /></label>
         {!erro && regra22h(f, espacos, equips) === 'bloqueio' && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>{MSG_BARULHO_22H}</div>}
         {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>{erro}</div>}

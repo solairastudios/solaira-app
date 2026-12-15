@@ -4,6 +4,7 @@ import { useSessao } from '../sessao'
 import { useDados } from '../dados'
 import { iniciais } from '../util'
 import Icone from './Icone'
+import { abrirChat, usaChat, PAPEIS_CHAT } from '../chatEvento'
 
 // Quem está com o site aberto agora (presença em tempo real).
 // Um único canal compartilhado: abrir o mesmo canal duas vezes derruba o site.
@@ -37,8 +38,10 @@ export function useOnline() {
 
 export default function Online() {
   const online = useOnline()
+  const { perfilReal: eu } = useSessao()
   const pessoas = useDados(() => supabase.from('perfis').select('id,nome,cor,papel').neq('papel', 'pendente').neq('papel', 'telao').eq('ativo', true).order('nome'), ['perfis']).dados || []
   const lista = [...pessoas].sort((a, b) => (online[b.id] ? 1 : 0) - (online[a.id] ? 1 : 0))
+  const podeChat = (p) => usaChat(eu) && p.id !== eu?.id && PAPEIS_CHAT.includes(p.papel)
   const qtd = pessoas.filter((p) => online[p.id]).length
 
   return (
@@ -46,7 +49,7 @@ export default function Online() {
       <div className="online-tit"><i className="ponto on" />{qtd} online agora</div>
       <div className="online-lista">
         {lista.map((p) => (
-          <div key={p.id} className="online-pessoa" title={online[p.id] ? `${p.nome} · online ${ondeOnline(online[p.id])}` : `${p.nome} · offline`}>
+          <div key={p.id} className={'online-pessoa' + (podeChat(p) ? ' online-chat' : '')} role={podeChat(p) ? 'button' : undefined} tabIndex={podeChat(p) ? 0 : undefined} onClick={() => podeChat(p) && abrirChat(p.id)} onKeyDown={(e) => { if (e.key === 'Enter' && podeChat(p)) abrirChat(p.id) }} title={(online[p.id] ? `${p.nome} · online ${ondeOnline(online[p.id])}` : `${p.nome} · offline`) + (podeChat(p) ? ' · clique para conversar' : '')}>
             <span className="av" style={{ width: 28, height: 28, fontSize: 11, background: p.cor || '#9AA3AF', opacity: online[p.id] ? 1 : .45 }}>{iniciais(p.nome)}</span>
             <span className="online-nome" style={{ color: online[p.id] ? undefined : '#8A919C' }}>{p.nome.split(' ')[0]}{online[p.id] && <small className="sub" style={{ marginLeft: 4 }}>{aparelhos(online[p.id]).map((a) => <Icone key={a} nome={a === 'celular' ? 'celular' : 'computador'} tam={12} />)}</small>}</span>
             <i className={'ponto ' + (online[p.id] ? 'on' : '')} />

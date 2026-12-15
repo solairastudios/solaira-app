@@ -10,6 +10,7 @@ import { gerarLinhas } from './linhas'
 import ConflitoSala, { useConflitos } from './ConflitoSala'
 import RegistroTeatro from './RegistroTeatro'
 import { DemandasDoJob } from './Demandas'
+import { TermoDoJob } from './TermoAcustica'
 
 export const APOIO = { camarim: 'Camarim pronto', cafe: 'Café', coffee_break: 'Coffee break', agua: 'Água', recepcao: 'Recepção do cliente' }
 const GRANDES = ['podcast', 'evento_externo', 'transmissao']
@@ -300,6 +301,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
         {job?.de_parceiro
           ? <div className="parc-produtora parceiro"><span className="sub">Agendamento de parceiro · parceria de utilização do espaço</span><b>Produção: {job.produtora}</b><span className="sub">{[job.produtora_cnpj && 'CNPJ ' + job.produtora_cnpj, job.cliente_parceiro && 'Cliente do parceiro: ' + job.cliente_parceiro].filter(Boolean).join(' · ') || 'Não faz parte da produção da Solaira Audiovisual.'}</span></div>
           : <div className="parc-produtora"><span className="sub">Produção</span><b>{job?.produtora || 'Solaira Produções Artísticas e Musicais Ltda'}</b></div>}
+        {job?.de_parceiro && <TermoDoJob job={job} />}
         <div className="form">
           <div className="form-secao">1 · Quando e onde</div>
           <label className="campo">Início<input type="datetime-local" required value={f.inicio} onChange={muda('inicio')} /></label>
@@ -373,7 +375,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
           {externo && <label className="campo">Endereço / local externo<input value={f.local_externo} onChange={muda('local_externo')} placeholder="Ex.: Teatro Maestro Franklin" /></label>}
           {pessoal && <label className="campo">Onde (opcional)<input value={f.local_externo} onChange={muda('local_externo')} placeholder="Ex.: médico, escola do filho" /></label>}
           {tipoEspaco === 'sala' && !inteiro && f.salas_extras.filter((x) => x !== f.espaco_id).length > 0 && <div className="campo" style={{ gridColumn: '1 / -1' }}><div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 10, display: 'block' }}>Este agendamento ocupa <b>{1 + f.salas_extras.filter((x) => x !== f.espaco_id).length} salas</b>: {[f.espaco_id, ...f.salas_extras.filter((x) => x !== f.espaco_id)].map((id) => espacos.find((e) => e.id === id)?.nome).filter(Boolean).join(', ')}. Confira se todas são mesmo necessárias, porque elas ficam bloqueadas para os outros nesse horário.</div></div>}
-          {tipoEspaco === 'sala' && !gestao && <div className="campo" style={{ gridColumn: '1 / -1' }}><div className="aviso-controle">Durante as operações, a Sala de controle é reservada exclusivamente para a direção.</div></div>}
+          {tipoEspaco === 'sala' && !gestao && <div className="campo" style={{ gridColumn: '1 / -1' }}><div className="aviso-controle">A Sala de controle é de acesso exclusivo da equipe e da direção da Solaira.</div></div>}
           {varias && !gestao && <div className="campo" style={{ gridColumn: '1 / -1' }}><div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 10 }}>Usa mais de uma sala: vai como <b>pré-reserva</b> e precisa da aprovação da gestão (Henrique, Débora ou Rafaela).</div></div>}
           {(f.tipo === 'edicao' || f.tipo === 'mixagem') && tipoEspaco === 'sala' && porNome('Estúdio 1') && f.espaco_id !== porNome('Estúdio 1') && (
             <div className="campo" style={{ gridColumn: '1 / -1' }}>Essa edição vai ter gravação ou precisa de silêncio no Estúdio 1?

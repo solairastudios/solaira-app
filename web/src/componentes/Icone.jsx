@@ -10,6 +10,11 @@ const D = {
   elo: 'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7L12.5 19.5',
   celular: 'M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1M11 18h2',
   computador: 'M3 4h18v12H3zM8 20h8M12 16v4',
+  cadeado: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',
+  setaCima: 'M6 14l6-6 6 6',
+  setaBaixo: 'M6 10l6 6 6-6',
+  balao: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12',
+  enviar: 'M22 2 11 13M22 2l-7 20-4-9-9-4Z',
 }
 
 export default function Icone({ nome, tam = 17, cor = 'currentColor', style }) {

@@ -48,14 +48,13 @@ function Conversa({ t }) {
 }
 
 function NovoPedido({ onFechar }) {
-  const gestao = useDados(() => supabase.from('perfis').select('id,nome').in('papel', ['admin', 'financeiro']).eq('ativo', true).order('nome'), ['perfis']).dados || []
   const [f, setF] = useState({ titulo: '', descricao: '', responsavel_id: '' })
   const [erro, setErro] = useState('')
   async function salvar(e) {
     e.preventDefault()
     if (!f.titulo.trim()) return setErro('Escreva o que você precisa.')
     const prazo = new Date(Date.now() + 86400000)
-    const { error } = await supabase.from('tarefas').insert({ titulo: f.titulo.trim(), descricao: f.descricao || null, responsavel_id: f.responsavel_id || null, categoria: 'geral', status: 'a_fazer', prioridade: 1, prazo: prazo.toISOString() })
+    const { error } = await supabase.from('tarefas').insert({ titulo: f.titulo.trim(), descricao: f.descricao || null, responsavel_id: null, categoria: 'geral', status: 'a_fazer', prioridade: 1, prazo: prazo.toISOString() })
     if (error) return setErro(error.message)
     onFechar()
   }
@@ -64,7 +63,6 @@ function NovoPedido({ onFechar }) {
       <h2>Pedir ou perguntar</h2>
       <div className="form">
         <label className="campo" style={{ gridColumn: '1 / -1' }}>O que você precisa<input autoFocus value={f.titulo} onChange={(e) => setF({ ...f, titulo: e.target.value })} placeholder="Ex.: A tocha vai estar no estúdio sexta?" /></label>
-        <label className="campo">Para quem<select value={f.responsavel_id} onChange={(e) => setF({ ...f, responsavel_id: e.target.value })}><option value="">Qualquer pessoa da gestão</option>{gestao.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select></label>
         <label className="campo" style={{ gridColumn: '1 / -1' }}>Detalhes (opcional)<textarea value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} /></label>
       </div>
       {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8 }}>{erro}</div>}

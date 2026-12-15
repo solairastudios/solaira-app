@@ -13,7 +13,7 @@ export default function Resumo() {
   const [ref, setRef] = useState(inicioMes())
   const ini = ref, fim = new Date(ref.getFullYear(), ref.getMonth() + 1, 1)
   const chave = ini.toISOString().slice(0, 7)
-  const pessoas = useDados(() => supabase.from('perfis').select('id,nome,cor,funcao').eq('ativo', true).not('papel', 'in', '(pendente,telao)').order('nome'), ['perfis']).dados || []
+  const pessoas = useDados(() => supabase.from('perfis').select('id,nome,cor,funcao').eq('ativo', true).not('papel', 'in', '(pendente,telao,cliente,parceiro)').order('nome'), ['perfis']).dados || []
   const feitas = useDados(() => supabase.from('tarefas').select('responsavel_id,concluida_por,categoria,prazo,concluida_em').eq('status', 'feita').gte('concluida_em', ini.toISOString()).lt('concluida_em', fim.toISOString()), ['tarefas'], [chave]).dados || []
   const abertas = useDados(() => supabase.from('tarefas').select('responsavel_id,prazo').in('status', ['a_fazer', 'fazendo', 'aguardando']), ['tarefas']).dados || []
   const fechados = useDados(() => gestao ? supabase.from('orcamentos').select('responsavel_id').gte('aprovado_em', ini.toISOString()).lt('aprovado_em', fim.toISOString()) : Promise.resolve({ data: [] }), ['orcamentos'], [chave, gestao]).dados || []

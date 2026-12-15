@@ -34,7 +34,7 @@ const larg = (c) => ({
   width: `calc((100% - 6px) / ${c.n} - ${c.n > 1 ? 2 : 0}px)`,
 })
 
-export default function Semana({ inicio, jobs = [], tarefas = [], espacos = [], onJob, onNovo }) {
+export default function Semana({ inicio, jobs = [], tarefas = [], espacos = [], onJob, onNovo, onDia }) {
   const dias = Array.from({ length: 7 }, (_, i) => addDias(inicio, i))
   const hoje = new Date()
   const corDe = (id) => espacos.find((e) => e.id === id)?.cor || '#D9488A'
@@ -77,7 +77,7 @@ export default function Semana({ inicio, jobs = [], tarefas = [], espacos = [], 
       <div className="sem-cab" style={{ gridTemplateColumns: grade }}>
         <span />
         {dias.map((d) => (
-          <div key={d} style={{ padding: '6px 0' }}>
+          <div key={d} style={{ padding: '6px 0', cursor: onDia ? 'pointer' : undefined }} role={onDia ? 'button' : undefined} tabIndex={onDia ? 0 : undefined} title={onDia ? 'Ver tudo deste dia' : undefined} onClick={() => onDia?.(d)} onKeyDown={(e) => { if (e.key === 'Enter') onDia?.(d) }}>
             {DIAS[d.getDay()]}{' '}
             <span style={mesmoDia(d, hoje) ? { display: 'inline-flex', width: 24, height: 24, borderRadius: '50%', background: '#F4F2EE', color: '#0B0C0E', alignItems: 'center', justifyContent: 'center' } : { color: 'var(--ink)' }}>{d.getDate()}</span>
           </div>

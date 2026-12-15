@@ -6,7 +6,7 @@ import { DIAS, hora, paraInput } from '../util'
 import TarefaModal from './TarefaModal'
 
 export function usePessoas() {
-  return useDados(() => supabase.from('perfis').select('id,nome,cor,funcao').eq('ativo', true).neq('papel', 'pendente').neq('papel', 'telao').order('nome'), ['perfis']).dados || []
+  return useDados(() => supabase.from('perfis').select('id,nome,cor,funcao').eq('ativo', true).neq('papel', 'pendente').not('papel', 'in', '(telao,cliente,parceiro)').order('nome'), ['perfis']).dados || []
 }
 
 // Escolher quem faz. Só a gestão muda; os outros veem o nome.

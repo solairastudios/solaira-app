@@ -29,7 +29,7 @@ export default function Telao() {
   const { alertas } = useAlertas()
   const online = useOnline()
   const pessoas = useDados(() => supabase.from('perfis').select('id,nome,cor,papel').eq('ativo', true).order('nome'), ['perfis']).dados || []
-  const onlineLista = pessoas.filter((p) => online[p.id] && p.papel !== 'telao')
+  const onlineLista = pessoas.filter((p) => online[p.id] && !['telao','cliente','parceiro'].includes(p.papel))
   const a = alertas[i % Math.max(1, alertas.length)]
 
   const hojeJobs = jobs.filter((j) => new Date(j.inicio) < addDias(hoje0, 1))
