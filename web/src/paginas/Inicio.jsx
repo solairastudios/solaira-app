@@ -105,6 +105,11 @@ export default function Inicio() {
   const onlineLista = base.pessoas.filter((p) => online[p.id])
 
   const a = alertas[i % Math.max(1, alertas.length)]
+  async function excluirAlerta(a) {
+    if (!window.confirm(`Excluir esta tarefa?\n\n${a.titulo}\n\nEla some do sistema e não dá para desfazer.`)) return
+    const { error } = await supabase.from('tarefas').delete().eq('id', a.tarefa)
+    if (error) window.alert('Não foi possível excluir: ' + error.message)
+  }
   async function concluir(t) { await supabase.from('tarefas').update({ status: 'feita', concluida_em: new Date().toISOString() }).eq('id', t.id) }
   const DESTINO = { 'Cartões em uso': '/backups', 'Equipamentos fora': '/equipamentos', 'Tarefas atrasadas': '/tarefas', 'Orçamentos esperando': '/orcamentos' }
   const tile = (rot, val, sub, cor) => <div className={'card kpi' + (DESTINO[rot] ? ' kpi-clicavel' : '')} role={DESTINO[rot] ? 'link' : undefined} tabIndex={DESTINO[rot] ? 0 : undefined} onClick={() => DESTINO[rot] && navegar(DESTINO[rot])} onKeyDown={(e) => e.key === 'Enter' && DESTINO[rot] && navegar(DESTINO[rot])}><span>{rot}</span>{typeof val === 'object' ? val : <b style={{ color: cor }}>{val}</b>}<small>{sub}</small></div>
@@ -140,6 +145,7 @@ export default function Inicio() {
           onClick={() => { if (a.tarefa) setTarefa(a.tarefa); else if (a.link) navegar(a.link) }} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.click() }}>
           <span className="tag">{a.tag}</span>
           <div style={{ flex: 1, minWidth: 200 }}><b style={{ fontSize: 15 }}>{a.titulo}</b><div style={{ fontSize: 13, opacity: .92 }}>{a.sub}</div></div>
+          {gestao && a.tarefa && <button type="button" className="btn peq" style={{ background: 'rgba(255,255,255,.18)', color: '#fff' }} onClick={(e) => { e.stopPropagation(); excluirAlerta(a) }}>Excluir</button>}
           {(a.link || a.tarefa) && <span className="btn peq" style={{ background: 'rgba(255,255,255,.18)', color: '#fff' }}>{a.tarefa ? 'Abrir →' : 'Resolver →'}</span>}
           {alertas.length > 1 && (
             <span style={{ display: 'flex', alignItems: 'center', gap: 4 }} onClick={(e) => e.stopPropagation()}>
