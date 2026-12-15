@@ -1,4 +1,5 @@
 import RegistroTeatro from './RegistroTeatro'
+import { TermoDoJob } from './TermoAcustica'
 import { DemandasDoJob } from './Demandas'
 import { useState } from 'react'
 import { supabase } from '../supabase'
@@ -68,6 +69,8 @@ export default function EventoModal({ id, onEditar, onFechar }) {
             </span>
           </div>}
         </div>
+
+        {j.de_parceiro && <TermoDoJob job={j} />}
 
         {!!j.job_equipe?.length && (
           <div><div className="rotulo" style={{ fontSize: 11, marginBottom: 6 }}>EQUIPE</div>

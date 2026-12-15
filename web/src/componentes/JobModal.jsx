@@ -10,6 +10,7 @@ import { gerarLinhas } from './linhas'
 import ConflitoSala, { useConflitos } from './ConflitoSala'
 import RegistroTeatro from './RegistroTeatro'
 import { DemandasDoJob } from './Demandas'
+import { TermoDoJob } from './TermoAcustica'
 
 export const APOIO = { camarim: 'Camarim pronto', cafe: 'Café', coffee_break: 'Coffee break', agua: 'Água', recepcao: 'Recepção do cliente' }
 const GRANDES = ['podcast', 'evento_externo', 'transmissao']
@@ -300,6 +301,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
         {job?.de_parceiro
           ? <div className="parc-produtora parceiro"><span className="sub">Agendamento de parceiro · parceria de utilização do espaço</span><b>Produção: {job.produtora}</b><span className="sub">{[job.produtora_cnpj && 'CNPJ ' + job.produtora_cnpj, job.cliente_parceiro && 'Cliente do parceiro: ' + job.cliente_parceiro].filter(Boolean).join(' · ') || 'Não faz parte da produção da Solaira Audiovisual.'}</span></div>
           : <div className="parc-produtora"><span className="sub">Produção</span><b>{job?.produtora || 'Solaira Produções Artísticas e Musicais Ltda'}</b></div>}
+        {job?.de_parceiro && <TermoDoJob job={job} />}
         <div className="form">
           <div className="form-secao">1 · Quando e onde</div>
           <label className="campo">Início<input type="datetime-local" required value={f.inicio} onChange={muda('inicio')} /></label>

@@ -3,12 +3,12 @@ import { supabase } from '../supabase'
 import { PADRAO_ENSAIO } from './JobModal'
 import Estudio3, { ILUMINACAO } from './Estudio3'
 import { useSessao } from '../sessao'
+import { CamposTermo, TermoAceito, termoVazio, erroTermo, gravarTermo, useTermos } from './TermoAcustica'
 import { paraInput, dataCurta, hora, regra22h, MSG_BARULHO_22H, MSG_APROVACAO_22H } from '../util'
 import { brl } from '../paginas/Fornecedores'
 
 const TIPOS_PARCEIRO = { gravacao_audio: 'Gravação de áudio', mixagem: 'Mixagem', ensaio: 'Ensaio', podcast: 'Podcast', gravacao_video: 'Gravação de vídeo', outro: 'Outro' }
 
-const MARCA_ACUSTICA = 'Ciente: sem proteção acústica nas janelas, a bateria não pode ser usada.'
 // Agendamento feito por um parceiro: só sala, horário, equipamentos (com a taxa única) e observações
 export default function JobParceiro({ job, espacos, onFechar }) {
   const novo = !job?.id
@@ -35,7 +35,7 @@ export default function JobParceiro({ job, espacos, onFechar }) {
     if (!f.inicio || !f.fim) return
     supabase.rpc('agenda_ocupacao', { de: new Date(f.inicio).toISOString(), ate: new Date(f.fim).toISOString() }).then(({ data }) => setOcup((data || []).filter((j) => j.id !== job?.id)))
   }, [f.inicio, f.fim])
-  const [ciente, setCiente] = useState(false)
+  const [termo, setTermo] = useState(termoVazio)
   const muda = (k) => (e) => setF({ ...f, [k]: e.target.value })
   // câmera fica de fora para o parceiro (câmera e cartões são da operação da Solaira)
   const idE1 = espacos.find((e) => e.nome === 'Estúdio 1')?.id
@@ -44,6 +44,8 @@ export default function JobParceiro({ job, espacos, onFechar }) {
   const daBanda = (e) => e.de_banda || PADRAO_ENSAIO.includes(e.nome)
   const inclusosE1 = usaE1 && ['ensaio', 'gravacao_audio'].includes(f.tipo) ? equips.filter(daBanda) : []
   const usaBateria = [...inclusosE1, ...equips.filter((e) => f.equipamentos.includes(e.id))].some((e) => /bateria/i.test(e.nome))
+  const termos = useTermos(job?.id)
+  const termoFeito = termos[0]
   const paraParceiro = equips.filter((e) => !['Câmeras', 'Lentes'].includes(e.categoria) && !daBanda(e))
   const fixos = paraParceiro.filter((e) => !e.cobra_locacao), locacao = paraParceiro.filter((e) => e.cobra_locacao)
   const escolhidosLoc = locacao.filter((e) => f.equipamentos.includes(e.id))
@@ -65,7 +67,7 @@ export default function JobParceiro({ job, espacos, onFechar }) {
     ev.preventDefault(); setErro('')
     if (!f.cliente_parceiro.trim()) return setErro('Diga quem é o cliente desse trabalho.')
     if (choqueE1) return setErro('O Estúdio 1 não está livre nesse horário.')
-    if (usaBateria && !ciente) return setErro('Para usar a bateria, confirme que está ciente do aviso sobre a proteção acústica das janelas.')
+    if (usaBateria && !termoFeito) { const e = erroTermo(termo, f.inicio.slice(0, 10)); if (e) return setErro(e) }
     if (new Date(f.fim) <= new Date(f.inicio)) return setErro('O fim precisa ser depois do início.')
     if (regra22h(f, espacos, equips) === 'bloqueio') return setErro(MSG_BARULHO_22H)
     if (usaE3 && f.fundo_infinito && f.fundo_pintado == null) return setErro('Diga se o fundo infinito já está pintado.')
@@ -76,9 +78,13 @@ export default function JobParceiro({ job, espacos, onFechar }) {
     setSalvando(true)
     const titulo = `${TIPOS_PARCEIRO[f.tipo] || 'Agendamento'} · ${f.cliente_parceiro.trim()}`
     const equipamentosFinal = [...new Set([...f.equipamentos.filter((id) => !equips.find((e) => e.id === id && daBanda(e))), ...inclusosE1.map((e) => e.id)])]
-    const dados = { titulo, tipo: f.tipo, espaco_id: f.espaco_id, inicio: new Date(f.inicio).toISOString(), fim: new Date(f.fim).toISOString(), equipamentos: equipamentosFinal, observacoes: (usaBateria && !(f.observacoes || '').includes(MARCA_ACUSTICA) ? [f.observacoes, MARCA_ACUSTICA].filter(Boolean).join('\n') : f.observacoes) || null, salas_extras: f.espaco_id === idMix ? f.salas_extras.filter((x) => x === idE1) : [], cliente_parceiro: f.cliente_parceiro.trim() || null, fundo_infinito: usaE3 && f.fundo_infinito ? f.fundo_infinito : null, fundo_pintado: usaE3 && f.fundo_infinito ? f.fundo_pintado : null }
+    const dados = { titulo, tipo: f.tipo, espaco_id: f.espaco_id, inicio: new Date(f.inicio).toISOString(), fim: new Date(f.fim).toISOString(), equipamentos: equipamentosFinal, observacoes: f.observacoes || null, salas_extras: f.espaco_id === idMix ? f.salas_extras.filter((x) => x === idE1) : [], cliente_parceiro: f.cliente_parceiro.trim() || null, fundo_infinito: usaE3 && f.fundo_infinito ? f.fundo_infinito : null, fundo_pintado: usaE3 && f.fundo_infinito ? f.fundo_pintado : null }
     if (novo) dados.status = f.espaco_id === idInteiro || regra22h(f, espacos, equips) === 'aprovacao' ? 'aguardando_aprovacao' : 'confirmado'
-    const r = novo ? await supabase.from('jobs').insert(dados) : await supabase.from('jobs').update(dados).eq('id', job.id)
+    const r = novo ? await supabase.from('jobs').insert(dados).select('id').single() : await supabase.from('jobs').update(dados).eq('id', job.id)
+    if (!r.error && usaBateria && !termoFeito) {
+      const g = await gravarTermo(novo ? r.data.id : job.id, termo)
+      if (g.error) { setSalvando(false); return setErro('O agendamento foi salvo, mas o termo não: ' + g.error.message) }
+    }
     setSalvando(false)
     if (r.error) return setErro(r.error.message)
     onFechar(true)
@@ -122,11 +128,7 @@ export default function JobParceiro({ job, espacos, onFechar }) {
         {usaE3 && <div style={{ marginTop: 12 }}><Estudio3 f={f} setF={setF} parceiro equips={equips} ocupados={ocupados} rotulo="Iluminação da Solaira Audiovisual" /></div>}
         {!!locacao.length && <div className="campo" style={{ marginTop: 12 }}>Equipamentos da Solaira Audiovisual<div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{locacao.filter((e) => !(usaE3 && ILUMINACAO.includes(e.nome))).map(chip)}</div></div>}
         {escolhidosLoc.some((e) => e.categoria !== 'Áudio') && <div className="aviso-taxa">ℹAo usar equipamentos de vídeo e iluminação da Solaira Audiovisual, será cobrada uma taxa única de {brl(taxa)} por este trabalho.</div>}
-        {usaBateria && <div className="aviso-acustica" role="alert" style={{ marginTop: 12, padding: 12, borderRadius: 12, border: '1px solid var(--red-ink)', background: 'var(--red-bg, rgba(220,60,60,.10))' }}>
-          <b>Atenção: bateria e vizinhança</b>
-          <div className="sub" style={{ marginTop: 4, whiteSpace: 'normal' }}>Sem proteção acústica nas janelas, não será possível realizar essa atividade, para evitar problemas com os vizinhos. A proteção precisa ser providenciada por você antes do dia.</div>
-          <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 8 }}><input type="checkbox" checked={ciente} onChange={(e) => setCiente(e.target.checked)} style={{ minHeight: 0, width: 18, height: 18 }} /> Estou ciente e vou providenciar a proteção acústica das janelas</label>
-        </div>}
+        {usaBateria && (termoFeito ? <TermoAceito termo={termoFeito} /> : <CamposTermo t={termo} setT={setTermo} diaEvento={f.inicio.slice(0, 10)} />)}
         <label className="campo" style={{ marginTop: 12 }}>Observações<textarea value={f.observacoes} onChange={muda('observacoes')} placeholder="O que vai precisar, quem vem, dúvidas…" /></label>
         {!erro && regra22h(f, espacos, equips) === 'bloqueio' && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>{MSG_BARULHO_22H}</div>}
         {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>{erro}</div>}
