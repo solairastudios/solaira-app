@@ -104,7 +104,8 @@ export default function JobParceiro({ job, espacos, onFechar }) {
           <b>{empresa || perfil?.nome}</b>
           <span className="sub">{empresa ? 'Parceria de utilização do espaço da Solaira Audiovisual para a sua produtora.' : 'Sua empresa ainda não foi cadastrada. Peça à Solaira para registrar o nome e o CNPJ.'}</span>
         </div>
-        <div className="aviso-controle">Durante as operações, a Sala de controle é reservada exclusivamente para a direção.</div>
+        <div className="aviso-controle"><b>Acesso ao estúdio: das 7h às 23h.</b> A fechadura eletrônica só abre nesse horário e fica trancada depois das 23h. Programe a desmontagem e a saída para antes disso. O agendamento vai até as 22h.</div>
+        <div className="aviso-controle">A Sala de controle é de acesso exclusivo da equipe e da direção da Solaira.</div>
         <div className="form">
           <label className="campo" style={{ gridColumn: '1 / -1' }}>Cliente<input required value={f.cliente_parceiro} onChange={muda('cliente_parceiro')} placeholder="Ex.: Banda X, Empresa Y" /></label>
           <label className="campo">Tipo<select value={f.tipo} onChange={muda('tipo')}>{Object.entries(TIPOS_PARCEIRO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
