@@ -13,7 +13,7 @@ import { useSessao } from '../sessao'
 export function useBase() {
   const espacos = useDados(() => supabase.from('espacos').select('*').order('ordem'), ['espacos']).dados || []
   const clientes = useDados(() => supabase.from('clientes').select('id,nome').order('nome'), ['clientes']).dados || []
-  const pessoas = useDados(() => supabase.from('perfis').select('id,nome,cor,papel').neq('papel', 'pendente').neq('papel', 'telao').eq('ativo', true).order('nome'), ['perfis']).dados || []
+  const pessoas = useDados(() => supabase.from('perfis').select('id,nome,cor,papel').neq('papel', 'pendente').not('papel', 'in', '(telao,cliente,parceiro)').eq('ativo', true).order('nome'), ['perfis']).dados || []
   return { espacos, clientes, pessoas }
 }
 
