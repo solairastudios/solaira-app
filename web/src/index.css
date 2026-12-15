@@ -731,3 +731,30 @@ html[data-tema="claro"] { --tr-col: #F1F2F4; --tr-col-sobre: #E2E6EC; --tr-card:
 .tarefa-travada td { opacity: .5; }
 .tarefa-travada td:last-child, .tarefa-travada td:nth-child(3) { opacity: .7; }
 .tarefa-sep td { padding-top: 16px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted2, var(--muted)); border-bottom: 0; }
+
+/* chat interno */
+.chat-botao { position: relative; }
+.chat-n { background: #D92D20; color: #fff; border-radius: 999px; min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+.chat-botao .chat-n { position: absolute; top: -6px; right: -6px; }
+.online-chat { cursor: pointer; border-radius: 8px; }
+.online-chat:hover { background: var(--soft, rgba(255,255,255,.06)); }
+.chat-fundo { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.35); display: flex; justify-content: flex-end; }
+.chat { width: min(400px, 100%); height: 100%; background: var(--card); border-left: 1px solid var(--line); display: flex; flex-direction: column; }
+.chat-cab { display: flex; align-items: center; gap: 10px; padding: 14px 14px; border-bottom: 1px solid var(--line); }
+.chat-cab > b { flex: 1; }
+.chat-lista { overflow-y: auto; flex: 1; padding: 6px; }
+.chat-pessoa { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; cursor: pointer; }
+.chat-pessoa:hover, .chat-pessoa:focus-visible { background: var(--soft, rgba(255,255,255,.06)); }
+.chat-pessoa-txt { flex: 1; min-width: 0; display: block; }
+.chat-pessoa-txt .sub { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-msgs { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.chat-dia { text-align: center; font-size: 11.5px; color: var(--muted); margin: 8px 0 4px; }
+.chat-dia::first-letter { text-transform: uppercase; }
+.chat-msgs > div { display: flex; flex-direction: column; gap: 6px; }
+.chat-bolha { max-width: 82%; padding: 8px 11px; border-radius: 14px; font-size: 14px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-bolha small { display: block; font-size: 10.5px; opacity: .65; margin-top: 2px; }
+.chat-bolha.meu { align-self: flex-end; background: var(--ink); color: var(--bg, #0B0C0E); border-bottom-right-radius: 4px; }
+.chat-bolha.dele { align-self: flex-start; background: var(--soft, rgba(255,255,255,.08)); border-bottom-left-radius: 4px; }
+.chat-bolha a { color: inherit; text-decoration: underline; }
+.chat-envio { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); align-items: flex-end; }
+.chat-envio textarea { flex: 1; resize: none; max-height: 120px; min-height: 42px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--soft, transparent); color: var(--ink); font: inherit; }
