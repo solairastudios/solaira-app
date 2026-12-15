@@ -7,6 +7,7 @@ import Mes from '../componentes/Mes'
 import JobModal from '../componentes/JobModal'
 import JobParceiro from '../componentes/JobParceiro'
 import AvisoAcustica from '../componentes/TermoAcustica'
+import LembreteParceiro from '../componentes/LembreteParceiro'
 import { CompromissoSolaira, RecadosParceiro } from '../componentes/ParceiroExtras'
 import { ConviteAvisos } from '../componentes/Notificacoes'
 import { useSessao } from '../sessao'
@@ -62,6 +63,7 @@ export default function Agenda() {
       {parceiro && <RecadosParceiro />}
       {parceiro && <ConviteAvisos />}
       {parceiro && <AvisoAcustica />}
+      {parceiro && <LembreteParceiro />}
       <div className="topo">
         <div><div className="sub">Agendamentos do estúdio</div><h1>{titulo}</h1></div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
