@@ -8,6 +8,7 @@ import Agenda from './paginas/Agenda'
 import Clientes from './paginas/Clientes'
 import Backups from './paginas/Backups'
 import Tarefas from './paginas/Tarefas'
+import Seguranca from './paginas/Seguranca'
 import Equipe from './paginas/Equipe'
 import Telao from './paginas/Telao'
 import Orcamentos from './paginas/Orcamentos'
@@ -81,6 +82,7 @@ function Layout({ children }) {
         </>}
         {admin && <><div className="secao">ADMIN</div><NavLink className="nav" to="/equipe">Equipe e acessos</NavLink></>}
         {!parceiro && <Online />}
+        <NavLink className="nav" to="/seguranca">Segurança</NavLink>
         <div className="usuario">
           <span className="av" style={{ background: perfil?.cor || 'var(--ink)' }}>{iniciais(perfil?.nome)}</span>
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -125,6 +127,7 @@ export default function App() {
         <Route path="/agendamentos" element={<Agenda />} />
         <Route path="/equipamentos" element={<Equipamentos />} />
         <Route path="/demandas" element={<Parceiro />} />
+        <Route path="/seguranca" element={<Seguranca />} />
         <Route path="*" element={<Navigate to="/agendamentos" />} />
       </Routes>
     </Layout>
@@ -153,6 +156,7 @@ export default function App() {
             <Route path="/faturas" element={gestao ? <Faturas /> : <Navigate to="/" />} />
             <Route path="/uso" element={gestao ? <UsoEstudio /> : <Navigate to="/" />} />
             <Route path="/historico" element={gestao ? <HistoricoPagina /> : <Navigate to="/" />} />
+            <Route path="/seguranca" element={<Seguranca />} />
             <Route path="/equipe" element={admin ? <Equipe /> : <Navigate to="/" />} />
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>
