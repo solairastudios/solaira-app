@@ -45,7 +45,7 @@ export default function RegistroTeatro({ job }) {
     {novo && <div className="reg-form">
       <b>{REGISTRO[novo.tipo][0]} {REGISTRO[novo.tipo][1]}</b>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <label className="campo" style={{ flex: '1 1 160px' }}>Horário<input type="datetime-local" value={novo.quando} onChange={(e) => setNovo({ ...novo, quando: e.target.value })} /></label>
+        <label className="campo" style={{ flex: '1 1 160px' }}>Horário<input type="datetime-local" autoComplete="off" value={novo.quando} onChange={(e) => setNovo({ ...novo, quando: e.target.value })} /></label>
         {['chegada', 'saida', 'abertura', 'fechamento'].includes(novo.tipo) && <label className="campo" style={{ flex: '1 1 160px' }}>{PERGUNTA[novo.tipo]}<input value={novo.quem} onChange={(e) => setNovo({ ...novo, quem: e.target.value })} placeholder={novo.tipo === 'fechamento' ? 'Ex.: Daniel, turno da noite' : ''} /></label>}
       </div>
       {['limpeza', 'ocorrencia', 'nota', 'fechamento', 'abertura'].includes(novo.tipo) && <label className="campo">{['abertura', 'fechamento'].includes(novo.tipo) ? 'Observação (opcional)' : PERGUNTA[novo.tipo]}<input value={novo.texto} onChange={(e) => setNovo({ ...novo, texto: e.target.value })} /></label>}

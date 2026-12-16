@@ -110,8 +110,8 @@ export default function JobParceiro({ job, espacos, onFechar }) {
           <label className="campo" style={{ gridColumn: '1 / -1' }}>Cliente<input required value={f.cliente_parceiro} onChange={muda('cliente_parceiro')} placeholder="Ex.: Banda X, Empresa Y" /></label>
           <label className="campo">Tipo<select value={f.tipo} onChange={muda('tipo')}>{Object.entries(TIPOS_PARCEIRO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
           <label className="campo">Sala<select value={f.espaco_id} onChange={(e) => setF({ ...f, espaco_id: e.target.value, salas_extras: [] })}>{salas.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select></label>
-          <label className="campo">Início<input type="datetime-local" value={f.inicio} max={parceriaAte ? parceriaAte + 'T23:59' : undefined} onChange={muda('inicio')} /></label>
-          <label className="campo">Fim<input type="datetime-local" value={f.fim} onChange={muda('fim')} /></label>
+          <label className="campo">Início<input type="datetime-local" autoComplete="off" value={f.inicio} max={parceriaAte ? parceriaAte + 'T23:59' : undefined} onChange={muda('inicio')} /></label>
+          <label className="campo">Fim<input type="datetime-local" autoComplete="off" value={f.fim} onChange={muda('fim')} /></label>
         </div>
         {choqueSala && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>Sala ocupada das {hora(choqueSala.inicio)} às {hora(choqueSala.fim)} ({dataCurta(choqueSala.inicio)}).</div>}
         {f.espaco_id === idInteiro && <div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>O estúdio inteiro precisa da aprovação do estúdio.</div>}

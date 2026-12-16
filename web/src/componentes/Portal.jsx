@@ -364,8 +364,8 @@ function CartaoModal({ card, modo, somenteLeitura, marcas = [], pessoas = [], on
             {modo === 'equipe' && <>
               <label className="campo">Coluna<select value={f.coluna} onChange={muda('coluna')}>{COLUNAS.map((c) => <option key={c.k} value={c.k}>{c.nome}</option>)}</select></label>
               <label className="campo">Entrega prevista<input type="date" value={f.entrega_prevista} onChange={muda('entrega_prevista')} /></label>
-              <label className="campo">Gravação · início<input type="datetime-local" value={f.gravacao_em} onChange={muda('gravacao_em')} /></label>
-              <label className="campo">Gravação · fim (opcional)<input type="datetime-local" value={f.gravacao_fim} onChange={muda('gravacao_fim')} /></label>
+              <label className="campo">Gravação · início<input type="datetime-local" autoComplete="off" value={f.gravacao_em} onChange={muda('gravacao_em')} /></label>
+              <label className="campo">Gravação · fim (opcional)<input type="datetime-local" autoComplete="off" value={f.gravacao_fim} onChange={muda('gravacao_fim')} /></label>
               <div className="campo" style={{ gridColumn: '1 / -1' }}>Etiquetas
                 <div className="tr-etqs">
                   {f.etiquetas.map((t) => <button type="button" key={t} className="tr-etq grande" style={{ background: corEtiqueta(t) }} onClick={() => setF({ ...f, etiquetas: f.etiquetas.filter((x) => x !== t) })} title="Tirar">{t} ×</button>)}
