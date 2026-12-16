@@ -60,6 +60,7 @@ export default function Financeiro() {
                   <td style={{ textAlign: 'right', fontWeight: 700, color: l.tipo === 'receita' ? '#0E7A5F' : undefined }}>{l.tipo === 'receita' ? '+' : '−'} {brl(l.valor)}</td>
                   <td><span className={'pill ' + (ok ? 'p-grn' : vencido ? 'p-red' : 'p-amb')}>{ok ? (l.tipo === 'receita' ? 'Recebido' : 'Pago') : vencido ? 'Vencido' : (l.tipo === 'receita' ? 'A receber' : 'A pagar')}</span></td>
                   <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
+                    {l.tipo === 'receita' && l.job_id && <button className="btn sec peq" onClick={() => supabase.from('lancamentos').update({ nota_enviada_em: l.nota_enviada_em ? null : new Date().toISOString().slice(0, 10) }).eq('id', l.id)} title="Marcar que a nota fiscal foi enviada ao cliente">{l.nota_enviada_em ? '✓ Nota enviada' : 'Nota enviada?'}</button>}{' '}
                     <button className="btn sec peq" onClick={() => marcar(l)}>{ok ? 'Desfazer' : l.tipo === 'receita' ? 'Recebi' : 'Paguei'}</button>{' '}
                     <button className="btn sec peq" onClick={() => setAberto(l)}>Editar</button>
                   </td>
