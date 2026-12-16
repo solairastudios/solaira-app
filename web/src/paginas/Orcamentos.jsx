@@ -10,7 +10,7 @@ import { ConversaInterna, Cutucar, MOTIVOS_PERDA } from '../componentes/Orcament
 const brl = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const STATUS = {
   pedido: ['Solicitação de preço', 'p-red'], montando: ['Em montagem', 'p-amb'], enviado: ['Enviado ao cliente', 'p-blu'],
-  aprovado: ['Aprovado', 'p-grn'], concluido: ['Concluído', 'p-gry'], recusado: ['Recusado', 'p-gry'],
+  aprovado: ['Aprovado', 'p-grn'], concluido: ['Concluído', 'p-gry'], recusado: ['Não aconteceu', 'p-gry'],
 }
 export const CATEGORIAS_ORC = ['Evento', 'Podcast', 'Gravação de vídeo', 'Foto', 'VT / Publicidade', 'Locação de estúdio', 'Áudio / Mixagem', 'Outro']
 const TIPO_DA_CATEGORIA = { Evento: 'gravacao_video', Podcast: 'podcast', 'Gravação de vídeo': 'gravacao_video', Foto: 'foto', 'VT / Publicidade': 'gravacao_video', 'Locação de estúdio': 'locacao', 'Áudio / Mixagem': 'mixagem', Outro: 'outro' }
@@ -31,6 +31,7 @@ export default function Orcamentos() {
   const [params, setParams] = useSearchParams()
   const [servicosAberto, setServicosAberto] = useState(false)
   const [filtro, setFiltro] = useState('abertos')
+  const [arquivando, setArquivando] = useState(null)
   const [cat, setCat] = useState('')
   const [sel, setSel] = useState([])
   const [lote, setLote] = useState(null)
@@ -50,6 +51,8 @@ export default function Orcamentos() {
   const abertos = lista.filter((o) => ['pedido', 'montando'].includes(o.status))
   const GRUPOS = { abertos: ['pedido', 'montando'], enviado: ['enviado'], aprovado: ['aprovado'], concluido: ['concluido'], recusado: ['recusado'], todos: Object.keys(STATUS) }
   const visiveis = lista.filter((o) => GRUPOS[filtro].includes(o.status) && (!cat || o.categoria === cat))
+  const somaVis = visiveis.reduce((a, o) => a + total(o), 0)
+  const porMotivo = Object.entries(visiveis.reduce((m, o) => { const k = o.motivo_perda || 'Sem motivo registrado'; const x = m[k] || { n: 0, v: 0 }; return { ...m, [k]: { n: x.n + 1, v: x.v + total(o) } } }, {})).sort((a, b) => b[1].v - a[1].v)
   const conta = (g) => lista.filter((o) => GRUPOS[g].includes(o.status)).length
   const marcado = (id) => sel.includes(id)
   const alternar = (id) => setSel(marcado(id) ? sel.filter((x) => x !== id) : [...sel, id])
@@ -86,13 +89,25 @@ export default function Orcamentos() {
       </div>
       {filtro === 'enviado' && !!enviados.length && <div className="card" style={{ marginBottom: 12 }}><h2 className="rotulo">Acompanhamento</h2>{enviados.map((o) => <Cutucar key={o.id} o={o} escuro={false} />)}</div>}
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
-        {[['abertos', 'A responder'], ['enviado', 'Enviados'], ['aprovado', 'Aprovados'], ['concluido', 'Concluídos'], ['recusado', 'Recusados'], ['todos', 'Todos']].map(([k, v]) => (
+        {[['abertos', 'A responder'], ['enviado', 'Enviados'], ['aprovado', 'Aprovados'], ['concluido', 'Concluídos'], ['recusado', 'Não aconteceram'], ['todos', 'Todos']].map(([k, v]) => (
           <button key={k} className={'btn peq ' + (filtro === k ? '' : 'sec')} onClick={() => setFiltro(k)}>{v} <span style={{ opacity: .6 }}>{conta(k)}</span></button>
         ))}
         <select value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Categoria" style={{ background: 'var(--card)', color: 'var(--ink)', border: '1px solid var(--line)', borderRadius: 10, padding: '6px 10px' }}>
           <option value="">Todas as categorias</option>{CATEGORIAS_ORC.map((c) => <option key={c}>{c}</option>)}
         </select>
       </div>
+      <div className="sub" style={{ marginBottom: 8 }}>{visiveis.length} orçamento{visiveis.length === 1 ? '' : 's'} · {brl(somaVis)}{filtro === 'recusado' ? ' que não aconteceram' : ''}</div>
+      {filtro === 'recusado' && !!visiveis.length && (
+        <div className="card" style={{ marginBottom: 12 }}>
+          <h2 className="rotulo">Por que não aconteceram</h2>
+          {porMotivo.map(([m, x]) => (
+            <div key={m} style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 6 }}>
+              <span style={{ flex: 1 }}><b>{m}</b></span>
+              <span className="sub">{x.n} · {brl(x.v)} · {somaVis ? Math.round(x.v / somaVis * 100) : 0}% do valor</span>
+            </div>
+          ))}
+        </div>
+      )}
       {!!sel.length && (
         <div className="lote-barra">
           <b>{sel.length} selecionado(s)</b>
@@ -115,12 +130,13 @@ export default function Orcamentos() {
                   <td><b>{o.numero}</b></td>
                   <td><b>{o.clientes?.nome || '—'}</b><div className="sub">{o.projeto}</div></td>
                   <td className="sub">{o.categoria || '—'}</td>
-                  <td><span className={'pill ' + (STATUS[o.status] || STATUS.pedido)[1]}>{(STATUS[o.status] || STATUS.pedido)[0]}</span>{o.ajuda_status === 'pedida' && <div><span className="pill" style={{ background: '#7C5CFF', color: '#fff', marginTop: 4 }}>precisa da gestão</span></div>}{o.status === 'recusado' && o.motivo_perda && <div className="sub">{o.motivo_perda}</div>}{['pedido', 'montando'].includes(o.status) && <div className="sub" style={{ color: 'var(--red-ink)' }}>há {horasAtras(o.pedido_em)} h</div>}</td>
+                  <td><span className={'pill ' + (STATUS[o.status] || STATUS.pedido)[1]}>{(STATUS[o.status] || STATUS.pedido)[0]}</span>{o.status === 'recusado' && o.motivo_perda && <div className="sub">{o.motivo_perda}{o.perda_obs ? ' · ' + o.perda_obs : ''}</div>}{o.ajuda_status === 'pedida' && <div><span className="pill" style={{ background: '#7C5CFF', color: '#fff', marginTop: 4 }}>precisa da gestão</span></div>}{o.status === 'recusado' && o.motivo_perda && <div className="sub">{o.motivo_perda}</div>}{['pedido', 'montando'].includes(o.status) && <div className="sub" style={{ color: 'var(--red-ink)' }}>há {horasAtras(o.pedido_em)} h</div>}</td>
                   <td className="sub">{o.evento_dia ? dataBR(o.evento_dia) : o.data_a_definir ? 'a definir' : '—'}{o.evento_cidade ? ' · ' + o.evento_cidade : ''}</td>
                   <td style={{ textAlign: 'right', fontWeight: 700 }}>{brl(total(o))}</td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                     <button className="btn peq" disabled={!total(o)} title={total(o) ? 'Gerar o PDF e enviar ao cliente' : 'Adicione um serviço com valor para gerar o PDF'} onClick={(e) => { e.stopPropagation(); setAberto({ ...o, _previa: true }) }}>PDF / Enviar</button>{' '}
-                    <button className="btn sec peq" onClick={(e) => { e.stopPropagation(); setAberto(o) }}>Editar</button></td>
+                    <button className="btn sec peq" onClick={(e) => { e.stopPropagation(); setAberto(o) }}>Editar</button>
+                    {o.status !== 'recusado' && <button className="btn sec peq" style={{ marginLeft: 6 }} onClick={(e) => { e.stopPropagation(); setArquivando(o) }} title="Não aconteceu: guardar na aba Não aconteceram com o motivo">Arquivar</button>}</td>
                 </tr>
               ))}
             </tbody>
@@ -128,6 +144,7 @@ export default function Orcamentos() {
         )}
       </div>
       {aberto && <Editor orc={aberto} onFechar={() => setAberto(null)} />}
+      {arquivando && <ArquivarOrcamento orc={arquivando} onFechar={() => setArquivando(null)} onFeito={(m) => { setArquivando(null); setMsgLote(m) }} />}
       {lote && <LotePDF orcs={lote} onFim={(ok) => { setLote(null); if (ok) setMsgLote(`✓ PDF com ${ok} orçamento(s) baixado.`) }} />}
       {servicosAberto && <Servicos onFechar={() => setServicosAberto(false)} />}
     </>
@@ -213,6 +230,35 @@ function Agenda({ dia }) {
   )
 }
 
+// Marca o orçamento como "não aconteceu", com o motivo, para estudar depois
+function ArquivarOrcamento({ orc, onFechar, onFeito }) {
+  const [motivo, setMotivo] = useState(orc.motivo_perda || MOTIVOS_PERDA[0])
+  const [obs, setObs] = useState(orc.perda_obs || '')
+  const [erro, setErro] = useState('')
+  const [salvando, setSalvando] = useState(false)
+  async function arquivar() {
+    setSalvando(true); setErro('')
+    const r = await supabase.from('orcamentos').update({ status: 'recusado', motivo_perda: motivo, perda_obs: obs.trim() || null, arquivado_em: new Date().toISOString() }).eq('id', orc.id)
+    setSalvando(false)
+    if (r.error) { setErro(r.error.message); return }
+    onFeito(`✓ Orçamento ${orc.numero || ''} arquivado em "Não aconteceram" (${motivo}).`)
+  }
+  return (
+    <div className="modal-fundo" style={{ zIndex: 60 }} onClick={onFechar}>
+      <div className="modal" role="dialog" aria-label="Arquivar orçamento" style={{ width: 'min(520px, 100%)' }} onClick={(e) => e.stopPropagation()}>
+        <h2>Não aconteceu</h2>
+        <div className="sub" style={{ whiteSpace: 'normal' }}>{orc.numero ? orc.numero + ' · ' : ''}{orc.projeto || 'Orçamento'}. Vai para a aba "Não aconteceram", junto com o motivo, para a gente estudar depois.</div>
+        <div className="form">
+          <label className="campo" style={{ gridColumn: '1 / -1' }}>Por que não aconteceu?<select value={motivo} onChange={(e) => setMotivo(e.target.value)}>{MOTIVOS_PERDA.map((m) => <option key={m}>{m}</option>)}</select></label>
+          <label className="campo" style={{ gridColumn: '1 / -1' }}>O que mais vale lembrar (opcional)<textarea rows={3} value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Ex.: acharam caro frente ao concorrente, pediam 20% de desconto" /></label>
+        </div>
+        {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8 }}>{erro}</div>}
+        <div className="acoes"><button className="btn sec" onClick={onFechar}>Cancelar</button><button className="btn" disabled={salvando} onClick={arquivar}>Arquivar</button></div>
+      </div>
+    </div>
+  )
+}
+
 function Editor({ orc, onFechar }) {
   const { perfil } = useSessao()
   const clientes = useDados(() => supabase.from('clientes').select('*').order('nome'), ['clientes']).dados || []
@@ -239,6 +285,7 @@ function Editor({ orc, onFechar }) {
   const [calculando, setCalculando] = useState(false)
   const [gerarAoAprovar, setGerarAoAprovar] = useState(true)
   const [responsavel, setResponsavel] = useState('')
+  const [arquivandoEd, setArquivandoEd] = useState(false)
   const muda = (k) => (e) => setF({ ...f, [k]: e.target.value })
 
   useEffect(() => { supabase.from('perfis').select('nome').eq('id', orc.responsavel_id || perfil.id).single().then(({ data }) => setResponsavel(data?.nome || '')) }, [orc.responsavel_id, perfil.id])
@@ -317,6 +364,18 @@ function Editor({ orc, onFechar }) {
     return jobId
   }
 
+  async function reabrir() {
+    const r = await supabase.from('orcamentos').update({ status: 'montando', arquivado_em: null }).eq('id', id)
+    if (r.error) { setErro(r.error.message); return }
+    onFechar()
+  }
+  async function excluir() {
+    if (!window.confirm(`Excluir o orçamento ${numero || ''} de vez? Não dá para desfazer. Se foi um serviço que não aconteceu, use "Não aconteceu · arquivar" para guardar o motivo.`)) return
+    await supabase.from('orcamento_itens').delete().eq('orcamento_id', id)
+    const r = await supabase.from('orcamentos').delete().eq('id', id)
+    if (r.error) { setErro('Não foi possível excluir: ' + r.error.message); return }
+    onFechar()
+  }
   async function salvar(extra = {}) {
     setErro(''); setAviso('')
     if (!f.projeto) { setErro('Escreva a descrição da proposta.'); return false }
@@ -325,7 +384,7 @@ function Editor({ orc, onFechar }) {
       ...f, ...extra, cliente_id: f.cliente_id || null, contato_id: f.contato_id || null, desconto: Number(f.desconto) || 0,
       evento_dia: f.data_a_definir ? null : f.evento_dia || null, evento_inicio: f.data_a_definir ? null : f.evento_inicio || null, evento_fim: f.data_a_definir ? null : f.evento_fim || null,
       evento_local: f.local_a_definir ? null : f.evento_local || null, evento_cidade: f.local_a_definir ? null : f.evento_cidade || null, deslocamento_km: f.deslocamento_km === '' ? null : Number(f.deslocamento_km),
-      categoria: f.categoria || null, motivo_perda: f.motivo_perda || null, responsavel_id: orc.responsavel_id || perfil.id,
+      categoria: f.categoria || null, motivo_perda: f.motivo_perda || null, arquivado_em: st === 'recusado' ? (orc.arquivado_em || new Date().toISOString()) : null, responsavel_id: orc.responsavel_id || perfil.id,
       enviado_em: st === 'enviado' && !orc.enviado_em ? new Date().toISOString() : orc.enviado_em || null,
       aprovado_em: st === 'aprovado' && !orc.aprovado_em ? new Date().toISOString() : orc.aprovado_em || null,
     }
@@ -441,7 +500,11 @@ function Editor({ orc, onFechar }) {
         </div>
         {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8 }}>{erro}</div>}
         {aviso && <div className="pill p-grn" style={{ whiteSpace: 'normal', padding: 8 }}>{aviso}</div>}
+        {arquivandoEd && <ArquivarOrcamento orc={{ ...orc, id, numero }} onFechar={() => setArquivandoEd(false)} onFeito={() => { setArquivandoEd(false); onFechar() }} />}
         <div className="acoes">
+          {id && f.status !== 'recusado' && <button className="btn sec" style={{ marginRight: 'auto' }} onClick={() => setArquivandoEd(true)} title="Não aconteceu: guardar na aba Não aconteceram com o motivo">Não aconteceu · arquivar</button>}
+          {id && f.status === 'recusado' && <button className="btn sec" style={{ marginRight: 'auto' }} onClick={reabrir}>Reabrir orçamento</button>}
+          {id && !orc.job_id && ['pedido', 'montando', 'recusado'].includes(f.status) && <button className="btn sec" onClick={excluir} title="Apagar de vez (só para orçamento feito por engano)">Excluir</button>}
           <button className="btn sec" onClick={onFechar}>Fechar</button>
           <button className="btn sec" onClick={async () => { if (await salvar()) { if (!vaiAprovar) onFechar() } }}>Salvar</button>
           <button className="btn" onClick={async () => { if (await salvar()) setVer(true) }}>Gerar PDF e enviar</button>
