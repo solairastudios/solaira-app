@@ -4,6 +4,7 @@ import { useDados } from '../dados'
 import { useSessao } from '../sessao'
 import { DIAS, hora, paraInput } from '../util'
 import TarefaModal from './TarefaModal'
+import DataHora from './DataHora'
 
 export function usePessoas() {
   return useDados(() => supabase.from('perfis').select('id,nome,cor,funcao').eq('ativo', true).neq('papel', 'pendente').not('papel', 'in', '(telao,cliente,parceiro)').order('nome'), ['perfis']).dados || []
@@ -84,7 +85,7 @@ export function NovaDemanda({ pessoas, onFechar }) {
         <div className="form">
           <label className="campo" style={{ gridColumn: '1 / -1' }}>O que precisa ser feito<input required autoFocus value={f.titulo} onChange={muda('titulo')} placeholder="Ex.: Manutenção do tripé grande" /></label>
           <label className="campo">Para quem<select required value={f.responsavel_id} onChange={muda('responsavel_id')}><option value="">—</option>{pessoas.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select></label>
-          <label className="campo">Até quando<input type="datetime-local" value={f.prazo} onChange={muda('prazo')} /></label>
+          <label className="campo">Até quando<DataHora value={f.prazo} onChange={muda('prazo')} /></label>
           <label className="campo">Tipo<select value={f.categoria} onChange={muda('categoria')}><option value="geral">Geral</option><option value="backup">Backup</option><option value="edicao">Edição</option><option value="entrega">Entrega ao cliente</option><option value="manutencao">Manutenção</option><option value="limpeza">Limpeza</option><option value="job">Produção</option></select></label>
           <label className="campo">Ligada a um evento (opcional)<select value={f.job_id} onChange={muda('job_id')}><option value="">—</option>{jobs.map((j) => <option key={j.id} value={j.id}>{new Date(j.inicio).toLocaleDateString('pt-BR')} · {j.titulo}</option>)}</select></label>
           <label className="campo" style={{ gridColumn: '1 / -1' }}>Detalhes (opcional)<textarea value={f.descricao} onChange={muda('descricao')} /></label>

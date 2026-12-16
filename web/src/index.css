@@ -758,3 +758,7 @@ html[data-tema="claro"] { --tr-col: #F1F2F4; --tr-col-sobre: #E2E6EC; --tr-card:
 .chat-bolha a { color: inherit; text-decoration: underline; }
 .chat-envio { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); align-items: flex-end; }
 .chat-envio textarea { flex: 1; resize: none; max-height: 120px; min-height: 42px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--soft, transparent); color: var(--ink); font: inherit; }
+.data-hora { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+.data-hora input[type=date] { flex: 1 1 auto; min-width: 0; }
+.data-hora select { min-height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 8px; font-size: 14px; background: var(--soft); color: var(--ink); }
+.data-hora span[aria-hidden] { font-weight: 700; color: var(--muted2); }

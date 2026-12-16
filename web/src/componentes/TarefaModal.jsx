@@ -6,6 +6,7 @@ import { useSessao } from '../sessao'
 import { dataCurta, hora, paraInput } from '../util'
 import { Delegar, usePessoas } from './Delegar'
 import { VIAS } from './PosProducao'
+import DataHora from './DataHora'
 
 const CATS = { geral: 'Geral', job: 'Produção', backup: 'Backup', edicao: 'Edição', entrega: 'Entrega ao cliente', montagem: 'Montagem', manutencao: 'Manutenção', limpeza: 'Limpeza', social: 'Social media', cobranca: 'Cobrança' }
 const quando = (d) => d ? `${dataCurta(d)} ${hora(d)}` : '—'
@@ -178,7 +179,7 @@ export default function TarefaModal({ id: idInicial, onFechar }) {
         <div className="tarefa-info">
           {t.jobs && <div><span className="sub">Evento</span><b>{t.jobs.titulo}</b><span className="sub">{dataCurta(t.jobs.inicio)} {hora(t.jobs.inicio)} · {t.jobs.local_externo || t.jobs.espacos?.nome || ''}</span></div>}
           <div><span className="sub">Quem faz</span><Delegar t={t} pessoas={pessoas} />{t.quem && <span className="sub">pedido por {t.quem.nome.split(' ')[0]}{t.delegado_em ? ' em ' + quando(t.delegado_em) : ''}</span>}</div>
-          <div><span className="sub">Prazo</span>{gestao && ed ? <input type="datetime-local" value={ed.prazo} onChange={(e) => setEd({ ...ed, prazo: e.target.value })} aria-label="Prazo" /> : <b>{quando(t.prazo)}</b>}</div>
+          <div><span className="sub">Prazo</span>{gestao && ed ? <DataHora value={ed.prazo} onChange={(e) => setEd({ ...ed, prazo: e.target.value })} aria-label="Prazo" /> : <b>{quando(t.prazo)}</b>}</div>
           {t.bloqueio && <div><span className="sub">Depende de</span><b>{t.bloqueio.titulo.replace(/ · .*$/, '')}</b><span className="sub">{t.bloqueio.status === 'feita' ? '✓ já foi feita' : 'ainda não foi feita'}</span></div>}
         </div>
 
@@ -230,7 +231,7 @@ export default function TarefaModal({ id: idInicial, onFechar }) {
                 <textarea rows={3} autoFocus value={devolver.motivo} onChange={(e) => setDevolver({ ...devolver, motivo: e.target.value })} placeholder="O que deu errado e o que precisa ser refeito" />
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <label className="sub" style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: 1 }}>Quem refaz<select className="delegar" value={devolver.quem} onChange={(e) => setDevolver({ ...devolver, quem: e.target.value })}><option value="">—</option>{pessoas.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select></label>
-                  <label className="sub" style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: 1 }}>Até quando<input type="datetime-local" value={devolver.prazo} onChange={(e) => setDevolver({ ...devolver, prazo: e.target.value })} /></label>
+                  <label className="sub" style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: 1 }}>Até quando<DataHora value={devolver.prazo} onChange={(e) => setDevolver({ ...devolver, prazo: e.target.value })} /></label>
                 </div>
                 <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}><button className="btn sec" onClick={() => setDevolver(null)}>Cancelar</button><button className="btn" style={{ background: '#F04438', color: '#fff' }} disabled={!devolver.motivo.trim()} onClick={devolverTarefa}>Devolver</button></div>
                 <span className="sub">Cria uma nova tarefa “Refazer”, ligada a esta, e avisa a pessoa no dashboard.</span>

@@ -5,6 +5,7 @@ import { useSessao } from '../sessao'
 import { REGISTRO } from './PortalTeatro'
 import { FichaEditar, FichaVer, useFicha } from './FichaTeatro'
 import { ConversaPedido } from './PortalTeatro'
+import DataHora from './DataHora'
 
 const paraInput = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 const PERGUNTA = { abertura: 'Quem do teatro abriu?', fechamento: 'Quem do teatro fechou?', limpeza: 'Como estava? (ex.: teatro limpo, camarim sujo)', ocorrencia: 'O que aconteceu? (ex.: lâmpada queimada na vara 3)', nota: 'Anotação', chegada: 'Quem chegou?', saida: 'Quem saiu?' }
@@ -45,7 +46,7 @@ export default function RegistroTeatro({ job }) {
     {novo && <div className="reg-form">
       <b>{REGISTRO[novo.tipo][0]} {REGISTRO[novo.tipo][1]}</b>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <label className="campo" style={{ flex: '1 1 160px' }}>Horário<input type="datetime-local" value={novo.quando} onChange={(e) => setNovo({ ...novo, quando: e.target.value })} /></label>
+        <label className="campo" style={{ flex: '1 1 160px' }}>Horário<DataHora value={novo.quando} onChange={(e) => setNovo({ ...novo, quando: e.target.value })} /></label>
         {['chegada', 'saida', 'abertura', 'fechamento'].includes(novo.tipo) && <label className="campo" style={{ flex: '1 1 160px' }}>{PERGUNTA[novo.tipo]}<input value={novo.quem} onChange={(e) => setNovo({ ...novo, quem: e.target.value })} placeholder={novo.tipo === 'fechamento' ? 'Ex.: Daniel, turno da noite' : ''} /></label>}
       </div>
       {['limpeza', 'ocorrencia', 'nota', 'fechamento', 'abertura'].includes(novo.tipo) && <label className="campo">{['abertura', 'fechamento'].includes(novo.tipo) ? 'Observação (opcional)' : PERGUNTA[novo.tipo]}<input value={novo.texto} onChange={(e) => setNovo({ ...novo, texto: e.target.value })} /></label>}

@@ -33,7 +33,7 @@ export default function PedidosTeatro({ onCriar, onAbrirJob }) {
     if (p.dia_antes === 'sim') {
       const v = new Date([...dias].sort()[0] + 'T12:00:00'); v.setDate(v.getDate() - 1)
       const vd = v.toISOString().slice(0, 10)
-      await supabase.from('jobs').insert({ titulo: `Montagem da luz (véspera) · ${p.evento}`, tipo: 'evento_externo', status: 'confirmado', cliente_id: p.cliente_id, espaco_id: externo?.id,
+      await supabase.from('jobs').insert({ titulo: `Montagem da luz (véspera) · ${p.evento}`, tipo: 'evento_externo', captura: false, status: 'confirmado', cliente_id: p.cliente_id, espaco_id: externo?.id,
         local_externo: p.local || 'Teatro Municipal Maestro Franklin', inicio: new Date(vd + 'T14:00:00-03:00').toISOString(), fim: new Date(vd + 'T22:00:00-03:00').toISOString(), criado_por: perfil?.id,
         sem_captacao: true, necessidades: 'MONTAGEM DA ILUMINAÇÃO na véspera · o teatro confirmou que estará liberado.', observacoes: 'Criado ao confirmar o pedido do teatro. Ajuste o horário se precisar.', equipamentos: [], produtos: [], apoio: [], salas_extras: [] })
     }
@@ -91,7 +91,7 @@ export function jobDoPedido(p, espacos) {
   const ini = quando(p, 'inicio'), fim = p.fim ? quando(p, 'fim') : new Date(ini.getTime() + 3 * 3600000)
   return {
     titulo: `${p.evento}${p.cliente_final ? ' · ' + p.cliente_final : ''} · Teatro`,
-    tipo: 'evento_externo', cliente_id: p.cliente_id, espaco_id: externo?.id || '', local_externo: p.local || 'Teatro Municipal Maestro Franklin',
+    tipo: 'evento_externo', captura: false, cliente_id: p.cliente_id, espaco_id: externo?.id || '', local_externo: p.local || 'Teatro Municipal Maestro Franklin',
     inicio: ini.toISOString(), fim: fim.toISOString(), montagem_inicio: new Date(ini.getTime() - 2 * 3600000).toISOString(),
     necessidades: [(p.servicos || []).length ? 'SERVIÇOS: ' + p.servicos.join(' · ') : '', p.dia_antes ? 'MONTAGEM: ' + DIA_ANTES_TXT[p.dia_antes].replace(/^\S+ /, '') : '', p.carregadores ? 'CARREGADORES: ' + textoCarga(p.carregadores) : '', p.detalhes ? 'PEDIDO DO TEATRO: ' + p.detalhes : ''].filter(Boolean).join('\n'),
     observacoes: `Pedido feito pelo Portal Teatro Municipal${p.pagante_nome ? ' · quem paga: ' + p.pagante_nome : ''}${(p.dias || []).length > 1 ? ' · dias pedidos: ' + p.dias.map(dia).join(', ') + ' (crie um agendamento para cada dia ou use Repetir)' : ''}.`,

@@ -56,7 +56,7 @@ export function iniciais(nome = '') {
   return nome.trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('') || '?'
 }
 
-// valor para <input type="datetime-local">
+// valor para <input type="datetime-local" autoComplete="off">
 export function paraInput(d) {
   const x = new Date(d)
   const p = (n) => String(n).padStart(2, '0')

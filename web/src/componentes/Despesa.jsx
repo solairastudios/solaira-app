@@ -5,6 +5,7 @@ import { useSessao } from '../sessao'
 import { dataCurta } from '../util'
 import { useAliquota, repasse, custoTotal } from './imposto'
 import Repasse from './Repasse'
+import DataHora from './DataHora'
 
 export const CATEGORIAS_DESPESA = ['Combustível', 'Alimentação', 'Material e manutenção', 'Transporte e pedágio', 'Hospedagem', 'Serviço de terceiro', 'Outros']
 const brl = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -76,7 +77,7 @@ export default function DespesaModal({ inicial = {}, onFechar }) {
       <h2>Nova despesa</h2>
       <div className="form">
         <label className="campo">Valor (R$)<input autoFocus inputMode="decimal" placeholder="0,00" value={d.valor} onChange={(e) => setD({ ...d, valor: e.target.value })} style={{ fontSize: 22, fontWeight: 700 }} /></label>
-        <label className="campo">{d.status === 'pago' ? 'Quando' : 'Pagar até'}<input type="datetime-local" value={d.quando} onChange={(e) => setD({ ...d, quando: e.target.value })} /></label>
+        <label className="campo">{d.status === 'pago' ? 'Quando' : 'Pagar até'}<DataHora value={d.quando} onChange={(e) => setD({ ...d, quando: e.target.value })} /></label>
         <div className="campo" style={{ gridColumn: '1 / -1' }}>Situação
           <div style={{ display: 'flex', gap: 6 }}>{[['pago', '✓ Já pago'], ['a_pagar', '⏳ A pagar']].map(([k, n]) => <button type="button" key={k} className={'btn peq ' + (d.status === k ? '' : 'sec')} onClick={() => setD({ ...d, status: k })}>{n}</button>)}</div>
         </div>

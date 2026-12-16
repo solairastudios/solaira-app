@@ -30,7 +30,9 @@ export function useDados(consulta, tabelas = [], deps = []) {
 export async function gerarRotinas(job) {
   const { data: regras } = await supabase.from('regras_rotina').select('*').eq('ativa', true)
   if (!regras) return
-  const aplicaveis = regras.filter((r) => (r.quando_tipo && r.quando_tipo === job.tipo) || (r.quando_espaco && r.quando_espaco === job.espaco_id))
+  // sem filmagem/foto/gravação não há material para fazer backup
+  const semCaptura = job.captura === false
+  const aplicaveis = regras.filter((r) => !(semCaptura && /backup/i.test(r.tarefa_titulo))).filter((r) => (r.quando_tipo && r.quando_tipo === job.tipo) || (r.quando_espaco && r.quando_espaco === job.espaco_id))
   if (!aplicaveis.length) return
   const linhas = aplicaveis.map((r) => {
     const base = r.horas_relativas < 0 ? new Date(job.inicio) : new Date(job.fim)

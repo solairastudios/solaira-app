@@ -11,6 +11,7 @@ import ConflitoSala, { useConflitos } from './ConflitoSala'
 import RegistroTeatro from './RegistroTeatro'
 import { DemandasDoJob } from './Demandas'
 import { TermoDoJob } from './TermoAcustica'
+import DataHora from './DataHora'
 
 export const APOIO = { camarim: 'Camarim pronto', cafe: 'Café', coffee_break: 'Coffee break', agua: 'Água', recepcao: 'Recepção do cliente' }
 const GRANDES = ['podcast', 'evento_externo', 'transmissao']
@@ -24,6 +25,8 @@ export function antecedencia(tipo, onde, cenario) {
 }
 
 // equipamentos de banda (amplificadores, bateria, retorno) só aparecem nesses tipos
+// tipos que, por padrão, gravam/filmam/fotografam (geram material, cartão e backup)
+export const CAPTURA = ['gravacao_audio', 'gravacao_video', 'foto', 'podcast', 'transmissao']
 export const MUSICA = ['gravacao_audio', 'ensaio']
 export const PADRAO_ENSAIO = ['JBL 1', 'JBL 2', 'Bateria', 'Amplificador de guitarra', 'Amplificador de baixo', 'Caixa de retorno (antiga)']
 const fmtDia = (d) => new Date(d).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })
@@ -50,6 +53,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     destaque: job?.destaque || false,
     apoio: job?.apoio || [],
     cenario_montado: job?.cenario_montado || false,
+    captura: job?.captura ?? CAPTURA.includes(job?.tipo || 'gravacao_video'),
     obs_parceiros: job?.obs_parceiros || '',
     fundo_infinito: job?.fundo_infinito || '', fundo_pintado: job?.fundo_pintado ?? null, fundo_pintor: job?.fundo_pintor || '',
     tem_foto: job?.tem_foto || false,
@@ -118,7 +122,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     })
   }, [f.equipamentos.join(','), f.inicio, f.fim, f.montagem_inicio, equips.length])
   function mudarTipo(t) {
-    const x = { ...f, tipo: t, destaque: GRANDES.includes(t) ? true : f.destaque }
+    const x = { ...f, tipo: t, destaque: GRANDES.includes(t) ? true : f.destaque, captura: CAPTURA.includes(t) }
     if (!MUSICA.includes(t)) x.equipamentos = f.equipamentos.filter((id) => !equips.find((e) => e.id === id)?.de_banda)
     if (t === 'ensaio') {
       x.espaco_id = porNome('Estúdio 1') || x.espaco_id
@@ -304,9 +308,9 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
         {job?.de_parceiro && <TermoDoJob job={job} />}
         <div className="form">
           <div className="form-secao">1 · Quando e onde</div>
-          <label className="campo">Início<input type="datetime-local" required value={f.inicio} onChange={muda('inicio')} /></label>
-          <label className="campo">Fim<input type="datetime-local" required value={f.fim} onChange={muda('fim')} /></label>
-          {!pessoal && <label className="campo">Chegada / montagem<input type="datetime-local" value={f.montagem_inicio} onChange={(e) => { setChegadaManual(true); setF({ ...f, montagem_inicio: e.target.value }) }} />
+          <label className="campo">Início<DataHora required value={f.inicio} onChange={muda('inicio')} /></label>
+          <label className="campo">Fim<DataHora required value={f.fim} onChange={muda('fim')} /></label>
+          {!pessoal && <label className="campo">Chegada / montagem<DataHora value={f.montagem_inicio} onChange={(e) => { setChegadaManual(true); setF({ ...f, montagem_inicio: e.target.value }) }} />
             <span className="sub">{chegadaManual ? <>ajustada à mão · <button type="button" className="link-btn" onClick={() => setChegadaManual(false)}>voltar ao padrão</button></> : minAntes ? `automático: ${minAntes >= 60 ? minAntes / 60 + 'h' : minAntes + ' min'} antes do início` : 'sem chegada antecipada'}</span></label>}
           {novo && <label className="campo">Repetir
             <select value={rep.tipo} onChange={(e) => setRep({ ...rep, tipo: e.target.value })}>
@@ -371,7 +375,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
           </label>}
           {usaE3 && <Estudio3 f={f} setF={setF} pessoas={pessoas} equips={equips} />}
           {inteiro && <div className="campo" style={{ gridColumn: '1 / -1' }}><div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 10 }}>Usa todas as salas: {admin ? 'como você é administrador, fica confirmado direto.' : 'precisa da autorização do Henrique. Marque a reunião de alinhamento; o pedido aparece para ele aprovar.'}</div></div>}
-          {inteiro && <label className="campo">Reunião de alinhamento<input type="datetime-local" value={f.reuniao_em} onChange={muda('reuniao_em')} /></label>}
+          {inteiro && <label className="campo">Reunião de alinhamento<DataHora value={f.reuniao_em} onChange={muda('reuniao_em')} /></label>}
           {externo && <label className="campo">Endereço / local externo<input value={f.local_externo} onChange={muda('local_externo')} placeholder="Ex.: Teatro Maestro Franklin" /></label>}
           {pessoal && <label className="campo">Onde (opcional)<input value={f.local_externo} onChange={muda('local_externo')} placeholder="Ex.: médico, escola do filho" /></label>}
           {tipoEspaco === 'sala' && !inteiro && f.salas_extras.filter((x) => x !== f.espaco_id).length > 0 && <div className="campo" style={{ gridColumn: '1 / -1' }}><div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 10, display: 'block' }}>Este agendamento ocupa <b>{1 + f.salas_extras.filter((x) => x !== f.espaco_id).length} salas</b>: {[f.espaco_id, ...f.salas_extras.filter((x) => x !== f.espaco_id)].map((id) => espacos.find((e) => e.id === id)?.nome).filter(Boolean).join(', ')}. Confira se todas são mesmo necessárias, porque elas ficam bloqueadas para os outros nesse horário.</div></div>}
@@ -406,6 +410,9 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
             <input type="checkbox" checked={f.cenario_montado} onChange={muda('cenario_montado')} style={{ minHeight: 0, width: 18, height: 18 }} /> <span><b>{['gravacao_audio', 'mixagem', 'ensaio'].includes(f.tipo) ? 'Estúdio já configurado para receber a gravação' : 'Equipamentos e cenário já montados'}</b> <span className="sub">· continuidade de outro dia, chegada de 30 min</span></span>
           </label>}
           {!pessoal && <label className="campo" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, gridColumn: '1 / -1' }}>
+            <input type="checkbox" checked={!!f.captura} onChange={muda('captura')} style={{ minHeight: 0, width: 18, height: 18 }} /> <span><b>Vai ter filmagem, foto ou gravação</b> <span className="sub">· só assim a Torre pede câmera e cartão e o backup entra nas tarefas</span></span>
+          </label>}
+          {!pessoal && <label className="campo" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, gridColumn: '1 / -1' }}>
             <input type="checkbox" checked={f.destaque} onChange={muda('destaque')} style={{ minHeight: 0, width: 18, height: 18 }} /> <span><b>Em destaque no dashboard</b> <span className="sub">· externo, podcast ou gravação grande que pede mais cuidado</span></span>
           </label>}
           {!pessoal && !!equips.length && <div className="campo" style={{ gridColumn: '1 / -1' }}>Equipamentos reservados
@@ -438,7 +445,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
             {!pessoas.length && <span className="vazio">Libere a equipe em "Equipe e acessos" para escalar pessoas.</span>}
           </div>
         </div>
-        {!pessoal && <div className="campo">Câmeras e cartões
+        {!pessoal && (f.captura || cams.length > 0) && <div className="campo">Câmeras e cartões
           {cams.map((c, i) => {
             const opcoes = cartoes.filter((x) => x.status === 'livre' || x.job_id === job?.id || x.id === c.cartao_id)
             return (

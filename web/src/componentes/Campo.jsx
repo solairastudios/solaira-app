@@ -8,6 +8,7 @@ import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { useSessao } from '../sessao'
 import { dataCurta, hora } from '../util'
+import DataHora from './DataHora'
 
 const Reconhecimento = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition)
 const sa = (t) => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -90,7 +91,7 @@ export function useEventoAgora() {
   const { perfil } = useSessao()
   const agora = new Date()
   const ini = new Date(agora.getTime() - 14 * 3600000).toISOString(), fim = new Date(agora.getTime() + 14 * 3600000).toISOString()
-  const jobs = useDados(() => supabase.from('jobs').select('id,titulo,inicio,fim,montagem_inicio,equipe_toda,job_equipe(perfil_id)').neq('status', 'cancelado').neq('tipo', 'pessoal').lt('inicio', fim).gt('fim', ini).order('inicio'), ['jobs'], [ini.slice(0, 13)]).dados || []
+  const jobs = useDados(() => supabase.from('jobs').select('id,titulo,inicio,fim,montagem_inicio,equipe_toda,captura,job_equipe(perfil_id)').neq('status', 'cancelado').neq('tipo', 'pessoal').lt('inicio', fim).gt('fim', ini).order('inicio'), ['jobs'], [ini.slice(0, 13)]).dados || []
   const meus = jobs.filter((j) => j.equipe_toda || (j.job_equipe || []).some((e) => e.perfil_id === perfil?.id))
   const agoraMs = agora.getTime()
   const rolando = meus.find((j) => new Date(j.montagem_inicio || j.inicio).getTime() - 3600000 <= agoraMs && agoraMs <= new Date(j.fim).getTime() + 2 * 3600000)
@@ -102,7 +103,7 @@ export function BotaoCampo({ grande, lateral, flutuante, jobId, titulo }) {
   const [aberto, setAberto] = useState(false)
   const alvo = jobId ? { id: jobId, titulo } : rolando
   return <>
-    {grande && rolando && <button className="campo-botao" onClick={() => setAberto(true)}><span className="campo-mic"><Torre tamanho={26} /></span><span><b>Falar com a Torre</b><small>{rolando.titulo} · fale a câmera, o cartão ou um problema</small></span></button>}
+    {grande && rolando && <button className="campo-botao" onClick={() => setAberto(true)}><span className="campo-mic"><Torre tamanho={26} /></span><span><b>Falar com a Torre</b><small>{rolando.titulo} · {rolando.captura === false ? 'fale um problema, uma reposição ou uma demanda' : 'fale a câmera, o cartão ou um problema'}</small></span></button>}
     {grande && !rolando && <button className="campo-botao calmo" onClick={() => setAberto(true)}><span className="campo-mic"><Torre tamanho={26} /></span><span><b>Falar com a Torre</b><small>Pergunte suas pendências, como ficou um trabalho, ou peça uma demanda</small></span></button>}
     {lateral && <button className={'atalho torre' + (rolando ? ' ao-vivo' : '')} onClick={() => setAberto(true)} aria-label="Falar com a Torre" title="Falar com a Torre"><Torre /></button>}
     {flutuante && <button className={'torre-flutuante' + (rolando ? ' ao-vivo' : '')} onClick={() => setAberto(true)} aria-label="Falar com a Torre" title="Falar com a Torre"><Torre tamanho={26} /></button>}
@@ -220,7 +221,7 @@ function JanelaCampo({ jobPadrao, hoje, onFechar }) {
         </label>
         {!conferir && <>
         {Reconhecimento && <button type="button" className={'campo-falar' + (ouvindo ? ' on' : '')} onClick={falar}>{ouvindo ? 'Parar' : 'Toque e fale'}</button>}
-        <textarea rows={3} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Ex.: Estou na câmera A6400 nº 3, cartão 9 · Quais são minhas pendências? · Preciso que a Débora mande as fotos até sexta" />
+        <textarea rows={3} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={jobPadrao?.captura === false ? 'Ex.: Pifou o retorno do palco · Está acabando a fita · Quais são minhas pendências? · Preciso que a Débora mande o relatório até sexta' : 'Ex.: Estou na câmera A6400 nº 3, cartão 9 · Quais são minhas pendências? · Preciso que a Débora mande as fotos até sexta'} />
         {!texto && !pergunta && !feito && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{['Quais são minhas pendências?', 'Quantos backups estão faltando?', 'Como ficou o orçamento da Liciana?', 'Me lembra de ligar para o cliente amanhã', 'Urgente, gente: acabou a fita gaffer'].map((x) => <button key={x} type="button" className="btn sec peq" onClick={() => setTexto(x)}>{x}</button>)}</div>}
         {!!previa.length && <div className="conclui" style={{ borderColor: '#2E90FA', background: 'rgba(46,144,250,.07)' }}><b style={{ fontSize: 13 }}>O que eu entendi</b>{previa.map((a, k) => <div key={k} style={{ fontSize: 13.5 }}>{ROT[a.tipo](a)}</div>)}</div>}
         </>}
@@ -231,7 +232,7 @@ function JanelaCampo({ jobPadrao, hoje, onFechar }) {
           {conferir.map((a, k) => <div key={k} className="campo-item">
             {a.tipo === 'cartao' && <><span>Cartão</span><input value={a.numero} onChange={(e) => mudar(k, 'numero', e.target.value)} style={{ width: 70 }} inputMode="numeric" /><span>na câmera</span><input value={a.camera} onChange={(e) => mudar(k, 'camera', e.target.value)} style={{ flex: 1, minWidth: 140 }} /><small className="sub" style={{ width: '100%' }}>fica com você + tarefa de backup amanhã às 12h</small></>}
             {a.tipo === 'problema' && <><span>Problema</span><input value={a.texto} onChange={(e) => mudar(k, 'texto', e.target.value)} style={{ flex: 1, minWidth: 160 }} /><select className="delegar" value={a.equipamento || ''} onChange={(e) => { const eq = equips.find((x) => x.id === e.target.value); mudar(k, 'equipamento', eq?.id || null); mudar(k, 'equipamentoNome', eq?.nome || null) }}><option value="">equipamento: nenhum</option>{equips.map((e) => <option key={e.id} value={e.id}>{e.nome} → manutenção</option>)}</select></>}
-            {a.tipo === 'demanda' && <><span>Demanda</span><input value={a.texto} onChange={(e) => mudar(k, 'texto', e.target.value)} style={{ flex: 1, minWidth: 180 }} placeholder="o que precisa ser feito" /><span>para</span><select className="delegar" value={a.pessoa} onChange={(e) => mudar(k, 'pessoa', e.target.value)}><option value="todos">todo mundo (urgente)</option><option value="eu">mim mesmo</option><option value="">ninguém ainda</option>{pessoas.filter((p) => p.id !== perfil?.id).map((p) => <option key={p.id} value={p.id}>{p.nome.split(' ')[0]}</option>)}</select><span>até</span><input type="datetime-local" value={a.prazo} onChange={(e) => mudar(k, 'prazo', e.target.value)} /></>}
+            {a.tipo === 'demanda' && <><span>Demanda</span><input value={a.texto} onChange={(e) => mudar(k, 'texto', e.target.value)} style={{ flex: 1, minWidth: 180 }} placeholder="o que precisa ser feito" /><span>para</span><select className="delegar" value={a.pessoa} onChange={(e) => mudar(k, 'pessoa', e.target.value)}><option value="todos">todo mundo (urgente)</option><option value="eu">mim mesmo</option><option value="">ninguém ainda</option>{pessoas.filter((p) => p.id !== perfil?.id).map((p) => <option key={p.id} value={p.id}>{p.nome.split(' ')[0]}</option>)}</select><span>até</span><DataHora value={a.prazo} onChange={(e) => mudar(k, 'prazo', e.target.value)} /></>}
             {a.tipo === 'repor' && <><span>Repor</span><input value={a.texto} onChange={(e) => mudar(k, 'texto', e.target.value)} style={{ flex: 1, minWidth: 160 }} /></>}
             <button type="button" className="btn sec peq" onClick={() => tirar(k)} aria-label="Tirar">✕</button>
           </div>)}
