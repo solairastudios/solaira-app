@@ -38,7 +38,7 @@ export default function Adicionais() {
     .neq('status', 'cancelado').neq('tipo', 'pessoal').gte('fim', ini.toISOString()).lt('inicio', fim.toISOString()).order('inicio'), ['jobs'], [ini.getTime()]).dados || []
   const reg = useDados(() => pessoa ? supabase.from('adicionais').select('*').eq('perfil_id', pessoa) : Promise.resolve({ data: [] }), ['adicionais'], [pessoa])
   const salvos = Object.fromEntries((reg.dados || []).map((r) => [r.job_id, r]))
-  const externo = (j) => j.tipo === 'evento_externo' || espacos.find((e) => e.id === j.espaco_id)?.tipo === 'externo'
+  const externo = (j) => j.tipo === 'evento_externo' || /teatro/i.test(j.titulo) || espacos.find((e) => e.id === j.espaco_id)?.tipo === 'externo'
 
   const linhas = jobs.filter((j) => externo(j) && (j.equipe_toda || (j.job_equipe || []).some((e) => e.perfil_id === pessoa)))
     .map((j) => {
@@ -67,11 +67,11 @@ export default function Adicionais() {
     setMsg(error ? 'Não enviou: ' + error.message : `Enviado para ${nomes[destino]}: virou uma tarefa para conferir.`)
   }
 
-  const gestores = perfis.filter((p) => ['financeiro', 'admin'].includes(p.papel) && p.id !== perfil?.id)
+  const gestores = perfis.filter((p) => (p.papel === 'admin' || /^d[eé]bora/i.test(p.nome)) && p.id !== perfil?.id) // conferência: só Henrique e Débora
   return (
     <>
       <div className="topo">
-        <div><div className="sub">Eventos externos fora do horário de serviço ({INI}h–{FIM}h, seg a sex)</div><h1>Adicionais</h1></div>
+        <div><div className="sub">Eventos externos e do teatro fora do horário de serviço ({INI}h–{FIM}h, seg a sex)</div><h1>Adicionais</h1></div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <select className="delegar" aria-label="Pessoa" value={pessoa} onChange={(e) => setPessoaId(e.target.value)}>{perfis.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select>
           <button className="btn sec" onClick={() => setMes(new Date(mes.getFullYear(), mes.getMonth() - 1, 1))} aria-label="Mês anterior">‹</button>
