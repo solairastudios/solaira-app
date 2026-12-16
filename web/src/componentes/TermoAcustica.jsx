@@ -93,24 +93,64 @@ export function JanelaTermo({ job, onFechar }) {
   )
 }
 
-// Faixa na tela do parceiro: agendamentos futuros com bateria e sem termo
+// Pendência do termo: some só quando o parceiro confirma. Vira advertência a 48h do agendamento ou depois dele.
+const JANELA_DIAS = 60
+const desde = () => new Date(Date.now() - JANELA_DIAS * 864e5).toISOString()
+export function situacao(j) {
+  const ms = new Date(j.inicio).getTime() - Date.now()
+  if (new Date(j.fim).getTime() < Date.now()) return 'passou'
+  return ms <= 48 * 36e5 ? 'urgente' : 'pendente'
+}
+
+function usePendenciasAcustica(parceiroId) {
+  const bat = useBateriaIds()
+  const jobs = useDados(() => {
+    if (!bat.length) return Promise.resolve({ data: [] })
+    let q = supabase.from('jobs').select('id,titulo,inicio,fim,equipamentos,criado_por').eq('de_parceiro', true).neq('status', 'cancelado').gte('fim', desde()).overlaps('equipamentos', bat).order('inicio')
+    if (parceiroId) q = q.eq('criado_por', parceiroId)
+    return q
+  }, ['jobs'], [parceiroId, bat.join()]).dados || []
+  const termos = useDados(() => supabase.from('termos_acustica').select('job_id'), ['termos_acustica']).dados || []
+  return jobs.filter((j) => !termos.some((x) => x.job_id === j.id))
+}
+
+// Faixa na tela do parceiro: agendamentos com bateria e sem termo (fica até regularizar)
 export default function AvisoAcustica() {
   const { perfil } = useSessao()
-  const bat = useBateriaIds()
-  const jobs = useDados(() => perfil?.id ? supabase.from('jobs').select('id,titulo,inicio,fim,equipamentos').eq('criado_por', perfil.id).eq('de_parceiro', true).gte('fim', new Date().toISOString()).neq('status', 'cancelado').order('inicio') : Promise.resolve({ data: [] }), ['jobs'], [perfil?.id]).dados || []
-  const termos = useDados(() => perfil?.id ? supabase.from('termos_acustica').select('job_id').eq('parceiro_id', perfil.id) : Promise.resolve({ data: [] }), ['termos_acustica'], [perfil?.id]).dados || []
+  const pend = usePendenciasAcustica(perfil?.id || 'sem-perfil')
   const [abrir, setAbrir] = useState(null)
-  const pend = jobs.filter((j) => (j.equipamentos || []).some((id) => bat.includes(id)) && !termos.some((x) => x.job_id === j.id))
-  if (!pend.length) return null
+  if (!perfil?.id || !pend.length) return null
+  const adv = pend.some((j) => situacao(j) !== 'pendente')
   return (
     <>
-      <div className="card" style={{ border: '1px solid var(--red-ink)', marginBottom: 12 }}>
-        <b>Falta confirmar a proteção acústica para usar a bateria</b>
-        <div className="sub" style={{ whiteSpace: 'normal' }}>Sem proteção acústica nas janelas, não será possível realizar a atividade. Confirme cada agendamento abaixo.</div>
-        {pend.map((j) => <div key={j.id} style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}><span style={{ flex: 1 }}><b>{j.titulo}</b><div className="sub">{dataCurta(j.inicio)} às {hora(j.inicio)}</div></span><button className="btn peq" onClick={() => setAbrir(j)}>Ler e confirmar</button></div>)}
+      <div className="card" role="alert" style={{ border: '2px solid var(--red-ink)', marginBottom: 12 }}>
+        <b>{adv ? 'ADVERTÊNCIA: termo de proteção acústica não confirmado' : 'Pendência: falta confirmar a proteção acústica para usar a bateria'}</b>
+        <div className="sub" style={{ whiteSpace: 'normal' }}>Sem proteção acústica nas janelas, não será possível realizar a atividade. Este aviso continua aparecendo até você confirmar cada agendamento abaixo.</div>
+        {pend.map((j) => {
+          const st = situacao(j)
+          return <div key={j.id} style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}><span style={{ flex: 1 }}><b>{j.titulo}</b><div className="sub">{dataCurta(j.inicio)} às {hora(j.inicio)}{st === 'passou' ? ' · já aconteceu sem o termo' : st === 'urgente' ? ' · em menos de 48 horas' : ''}</div></span><button className="btn peq" onClick={() => setAbrir(j)}>Ler e confirmar</button></div>
+        })}
       </div>
       {abrir && <JanelaTermo job={abrir} onFechar={() => setAbrir(null)} />}
     </>
+  )
+}
+
+// Dashboard da gestão: parceiros com termo pendente
+export function PendenciasAcustica() {
+  const pend = usePendenciasAcustica(null)
+  const nomes = useDados(() => supabase.from('perfis').select('id,nome,empresa').eq('papel', 'parceiro'), ['perfis']).dados || []
+  if (!pend.length) return null
+  const quem = (id) => { const p = nomes.find((x) => x.id === id); return p ? (p.empresa || p.nome) : 'Parceiro' }
+  return (
+    <div className="card" style={{ border: '1px solid var(--red-ink)', marginBottom: 12 }}>
+      <b>Proteção acústica sem confirmação · {pend.length}</b>
+      <div className="sub" style={{ whiteSpace: 'normal' }}>O parceiro vê o aviso até confirmar o termo.</div>
+      {pend.map((j) => {
+        const st = situacao(j)
+        return <div key={j.id} style={{ marginTop: 6 }}><b>{j.titulo}</b> <span className="sub">{quem(j.criado_por)} · {dataCurta(j.inicio)} às {hora(j.inicio)}{st === 'passou' ? ' · já aconteceu' : st === 'urgente' ? ' · em menos de 48 h' : ''}</span></div>
+      })}
+    </div>
   )
 }
 

@@ -8,6 +8,7 @@ import Agenda from './paginas/Agenda'
 import Clientes from './paginas/Clientes'
 import Backups from './paginas/Backups'
 import Tarefas from './paginas/Tarefas'
+import AvisoAcustica from './componentes/TermoAcustica'
 import Seguranca from './paginas/Seguranca'
 import Equipe from './paginas/Equipe'
 import Telao from './paginas/Telao'
@@ -94,7 +95,7 @@ function Layout({ children }) {
       </aside>
       {!parceiro && <BotaoCampo flutuante />}
       <Busca flutuante />
-      <main className="conteudo">{children}</main>
+      <main className="conteudo">{parceiro && <AvisoAcustica />}{children}</main>
       <AvisosAoVivo />
       {!parceiro && <ChatPainel />}
     </div>
