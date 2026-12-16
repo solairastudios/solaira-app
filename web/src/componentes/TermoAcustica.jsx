@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { useSessao } from '../sessao'
@@ -95,6 +95,7 @@ export function JanelaTermo({ job, onFechar }) {
 
 // Pendência do termo: some só quando o parceiro confirma. Vira advertência a 48h do agendamento ou depois dele.
 const JANELA_DIAS = 60
+const VIGENCIA = '2026-12-16T00:00:00-03:00' // o termo vale para agendamentos a partir daqui
 const desde = () => new Date(Date.now() - JANELA_DIAS * 864e5).toISOString()
 export function situacao(j) {
   const ms = new Date(j.inicio).getTime() - Date.now()
@@ -106,7 +107,7 @@ function usePendenciasAcustica(parceiroId) {
   const bat = useBateriaIds()
   const jobs = useDados(() => {
     if (!bat.length) return Promise.resolve({ data: [] })
-    let q = supabase.from('jobs').select('id,titulo,inicio,fim,equipamentos,criado_por').eq('de_parceiro', true).neq('status', 'cancelado').gte('fim', desde()).overlaps('equipamentos', bat).order('inicio')
+    let q = supabase.from('jobs').select('id,titulo,inicio,fim,equipamentos,criado_por').eq('de_parceiro', true).neq('status', 'cancelado').gte('fim', desde()).gte('inicio', VIGENCIA).overlaps('equipamentos', bat).order('inicio')
     if (parceiroId) q = q.eq('criado_por', parceiroId)
     return q
   }, ['jobs'], [parceiroId, bat.join()]).dados || []
@@ -114,13 +115,26 @@ function usePendenciasAcustica(parceiroId) {
   return jobs.filter((j) => !termos.some((x) => x.job_id === j.id))
 }
 
+const TIPO_ADV = { menos_48h: 'a menos de 48 h do agendamento', realizado_sem_termo: 'agendamento realizado sem o termo' }
+const quando = (d) => new Date(d).toLocaleDateString('pt-BR') + ' às ' + new Date(d).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+function useVistas() {
+  return useDados(() => supabase.from('advertencia_vistas').select('advertencia_id,visto_em').order('visto_em'), ['advertencia_vistas']).dados || []
+}
+function useAdvertencias() {
+  return useDados(() => supabase.from('advertencias_acustica').select('*').order('registrada_em', { ascending: false }).limit(200), ['advertencias_acustica']).dados || []
+}
+
 // Faixa na tela do parceiro: agendamentos com bateria e sem termo (fica até regularizar)
 export default function AvisoAcustica() {
   const { perfil } = useSessao()
   const pend = usePendenciasAcustica(perfil?.id || 'sem-perfil')
   const [abrir, setAbrir] = useState(null)
-  if (!perfil?.id || !pend.length) return null
+  const regs = useAdvertencias()
   const adv = pend.some((j) => situacao(j) !== 'pendente')
+  const temReg = regs.some((r) => pend.some((j) => j.id === r.job_id))
+  // cada abertura do app com a advertência na tela fica registrada (no máximo uma vez a cada 30 min)
+  useEffect(() => { if (temReg) supabase.rpc('marcar_advertencias_vistas').then(() => {}) }, [temReg])
+  if (!perfil?.id || !pend.length) return null
   return (
     <>
       <div className="card" role="alert" style={{ border: '2px solid var(--red-ink)', marginBottom: 12 }}>
@@ -128,7 +142,7 @@ export default function AvisoAcustica() {
         <div className="sub" style={{ whiteSpace: 'normal' }}>Sem proteção acústica nas janelas, não será possível realizar a atividade. Este aviso continua aparecendo até você confirmar cada agendamento abaixo.</div>
         {pend.map((j) => {
           const st = situacao(j)
-          return <div key={j.id} style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}><span style={{ flex: 1 }}><b>{j.titulo}</b><div className="sub">{dataCurta(j.inicio)} às {hora(j.inicio)}{st === 'passou' ? ' · já aconteceu sem o termo' : st === 'urgente' ? ' · em menos de 48 horas' : ''}</div></span><button className="btn peq" onClick={() => setAbrir(j)}>Ler e confirmar</button></div>
+          return <div key={j.id} style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}><span style={{ flex: 1 }}><b>{j.titulo}</b><div className="sub">{dataCurta(j.inicio)} às {hora(j.inicio)}{st === 'passou' ? ' · já aconteceu sem o termo' : st === 'urgente' ? ' · em menos de 48 horas' : ''}</div>{regs.filter((r) => r.job_id === j.id).map((r) => <div key={r.id} className="sub" style={{ color: 'var(--red-ink)' }}>Advertência registrada em {quando(r.registrada_em)}</div>)}</span><button className="btn peq" onClick={() => setAbrir(j)}>Ler e confirmar</button></div>
         })}
       </div>
       {abrir && <JanelaTermo job={abrir} onFechar={() => setAbrir(null)} />}
@@ -136,20 +150,44 @@ export default function AvisoAcustica() {
   )
 }
 
-// Dashboard da gestão: parceiros com termo pendente
+// Dashboard da gestão: termos pendentes e advertências registradas
 export function PendenciasAcustica() {
   const pend = usePendenciasAcustica(null)
+  const regs = useAdvertencias()
+  const termos = useDados(() => supabase.from('termos_acustica').select('job_id,aceito_em'), ['termos_acustica']).dados || []
+  const vistas = useVistas()
   const nomes = useDados(() => supabase.from('perfis').select('id,nome,empresa').eq('papel', 'parceiro'), ['perfis']).dados || []
-  if (!pend.length) return null
+  if (!pend.length && !regs.length) return null
   const quem = (id) => { const p = nomes.find((x) => x.id === id); return p ? (p.empresa || p.nome) : 'Parceiro' }
   return (
     <div className="card" style={{ border: '1px solid var(--red-ink)', marginBottom: 12 }}>
-      <b>Proteção acústica sem confirmação · {pend.length}</b>
-      <div className="sub" style={{ whiteSpace: 'normal' }}>O parceiro vê o aviso até confirmar o termo.</div>
-      {pend.map((j) => {
-        const st = situacao(j)
-        return <div key={j.id} style={{ marginTop: 6 }}><b>{j.titulo}</b> <span className="sub">{quem(j.criado_por)} · {dataCurta(j.inicio)} às {hora(j.inicio)}{st === 'passou' ? ' · já aconteceu' : st === 'urgente' ? ' · em menos de 48 h' : ''}</span></div>
-      })}
+      {!!pend.length && <>
+        <b>Proteção acústica sem confirmação · {pend.length}</b>
+        <div className="sub" style={{ whiteSpace: 'normal' }}>O parceiro vê o aviso até confirmar o termo.</div>
+        {pend.map((j) => {
+          const st = situacao(j)
+          return <div key={j.id} style={{ marginTop: 6 }}><b>{j.titulo}</b> <span className="sub">{quem(j.criado_por)} · {dataCurta(j.inicio)} às {hora(j.inicio)}{st === 'passou' ? ' · já aconteceu' : st === 'urgente' ? ' · em menos de 48 h' : ''}</span></div>
+        })}
+      </>}
+      {!!regs.length && <>
+        <b style={{ display: 'block', marginTop: pend.length ? 14 : 0 }}>Advertências registradas · {regs.length}</b>
+        <div className="sub" style={{ whiteSpace: 'normal' }}>Ficam guardadas: não podem ser editadas nem apagadas.</div>
+        {regs.map((r) => {
+          const t = termos.find((x) => x.job_id === r.job_id)
+          const v = vistas.filter((x) => x.advertencia_id === r.id)
+          return (
+            <div key={r.id} style={{ marginTop: 10, paddingTop: 8, borderTop: '1px solid var(--line)' }}>
+              <b>{r.titulo}</b>
+              <div className="sub" style={{ whiteSpace: 'normal' }}>
+                {quem(r.parceiro_id)} · agendamento de {quando(r.inicio)}{r.fim ? ' até ' + new Date(r.fim).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : ''}, usando bateria
+              </div>
+              <div className="sub" style={{ whiteSpace: 'normal' }}>
+                Advertência registrada em {quando(r.registrada_em)} ({TIPO_ADV[r.tipo]}) · mostrada ao parceiro {v.length} {v.length === 1 ? 'vez' : 'vezes'}{v.length ? ' (a última em ' + quando(v[v.length - 1].visto_em) + ')' : ''} · {t ? 'regularizada: termo confirmado em ' + quando(t.aceito_em) : 'termo não confirmado'}
+              </div>
+            </div>
+          )
+        })}
+      </>}
     </div>
   )
 }
@@ -158,7 +196,10 @@ export function PendenciasAcustica() {
 export function TermoDoJob({ job }) {
   const bat = useBateriaIds()
   const termos = useTermos(job?.id)
+  const regs = useAdvertencias().filter((r) => r.job_id === job?.id)
+  const vistas = useVistas()
   if (!job?.de_parceiro || !(job.equipamentos || []).some((id) => bat.includes(id))) return null
-  if (termos.length) return <TermoAceito termo={termos[0]} />
-  return <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 12 }}>Usa bateria e o parceiro ainda não confirmou o termo de proteção acústica das janelas.</div>
+  const advs = regs.map((r) => <div key={r.id} className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 8 }}>Advertência registrada em {quando(r.registrada_em)} ({TIPO_ADV[r.tipo]}). {(() => { const v = vistas.filter((x) => x.advertencia_id === r.id); return v.length ? 'Mostrada ao parceiro ' + v.length + (v.length === 1 ? ' vez' : ' vezes') + ' (a última em ' + quando(v[v.length - 1].visto_em) + ').' : 'O parceiro ainda não viu.' })()}</div>)
+  if (termos.length) return <><TermoAceito termo={termos[0]} />{advs}</>
+  return <><div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 12 }}>Usa bateria e o parceiro ainda não confirmou o termo de proteção acústica das janelas.</div>{advs}</>
 }
