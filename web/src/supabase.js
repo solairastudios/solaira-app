@@ -6,7 +6,7 @@ const key = import.meta.env.VITE_SUPABASE_KEY || 'sb_publishable_YJxsasfOUz1pulD
 
 // "Ver como": enquanto o admin simula outra pessoa, nada é gravado no banco.
 export const simulacao = { ativa: false }
-const RPC_LEITURA = ['agenda_ocupacao', 'buscar', 'pessoas_portal']
+const RPC_LEITURA = ['agenda_ocupacao', 'buscar', 'pessoas_portal', 'minhas_sessoes']
 function fetchSeguro(input, opts = {}) {
   const u = typeof input === 'string' ? input : input.url
   const metodo = (opts.method || 'GET').toUpperCase()
