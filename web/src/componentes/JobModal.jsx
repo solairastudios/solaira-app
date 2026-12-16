@@ -55,7 +55,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     cenario_montado: job?.cenario_montado || false,
     captura: job?.captura ?? CAPTURA.includes(job?.tipo || 'gravacao_video'),
     obs_parceiros: job?.obs_parceiros || '',
-    fundo_infinito: job?.fundo_infinito || '', fundo_pintado: job?.fundo_pintado ?? null, fundo_pintor: job?.fundo_pintor || '',
+    fundo_infinito: job?.fundo_infinito || '', fundo_pintado: job?.fundo_pintado ?? null, fundo_pintor: job?.fundo_pintor || '', fundo_pintou_por: job?.fundo_pintou_por || '', fundo_motivo: job?.fundo_motivo || '',
     tem_foto: job?.tem_foto || false,
     salas_extras: job?.salas_extras || [],
     tem_video: job?.tem_video || false,
@@ -181,12 +181,16 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
       fundo_infinito: usaE3 && f.fundo_infinito ? f.fundo_infinito : null,
       fundo_pintado: usaE3 && f.fundo_infinito ? f.fundo_pintado : null,
       fundo_pintor: usaE3 && f.fundo_infinito && f.fundo_pintado === false ? f.fundo_pintor || null : null,
+      fundo_pintou_por: usaE3 && f.fundo_infinito && f.fundo_pintado === true ? f.fundo_pintou_por.trim() || null : null,
+      fundo_motivo: usaE3 && !f.fundo_infinito ? f.fundo_motivo.trim() || null : null,
     }
     const bloqueado = cams.map((c) => cartoes.find((x) => x.id === c.cartao_id)).find((x) => x && x.status === 'sem_backup' && x.job_id !== job?.id)
     if (bloqueado) { setErro(`O cartão ${bloqueado.numero} tem material sem backup (${bloqueado.conteudo || ''}). Faça o backup antes de usar.`); setSalvando(false); return }
     if (new Date(dados.fim) <= new Date(dados.inicio)) { setErro('O fim precisa ser depois do início.'); setSalvando(false); return }
     if (dados.fundo_infinito && dados.fundo_pintado == null) { setErro('Estúdio 3: diga se o fundo infinito já está pintado.'); setSalvando(false); return }
     if (dados.fundo_infinito && dados.fundo_pintado === false && !dados.fundo_pintor) { setErro('Estúdio 3: escolha quem vai pintar o fundo infinito.'); setSalvando(false); return }
+    if (usaE3 && !dados.fundo_infinito && !dados.fundo_motivo) { setErro('Estúdio 3: explique por que não vai usar o fundo infinito (não precisa pintar).'); setSalvando(false); return }
+    if (dados.fundo_infinito && dados.fundo_pintado === true && !dados.fundo_pintou_por) { setErro('Estúdio 3: diga quem pintou o fundo infinito.'); setSalvando(false); return }
     const r22 = regra22h(dados, espacos, equips)
     if (r22 === 'bloqueio') { setErro(MSG_BARULHO_22H); setSalvando(false); return }
 
