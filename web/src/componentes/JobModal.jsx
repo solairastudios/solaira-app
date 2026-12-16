@@ -43,7 +43,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     espaco_id: job?.espaco_id || espacos[0]?.id || '',
     local_externo: job?.local_externo || '',
     inicio: paraInput(job?.inicio || agora),
-    fim: paraInput(job?.fim || new Date(agora.getTime() + 3 * 3600000)),
+    fim: paraInput(job?.fim || new Date(Math.min(agora.getTime() + 3 * 3600000, Math.max(new Date(agora.getFullYear(), agora.getMonth(), agora.getDate(), 22).getTime(), agora.getTime() + 1800000)))), // novo: 3h, sem passar das 22h
     montagem_inicio: job?.montagem_inicio ? paraInput(job.montagem_inicio) : '',
     reuniao_em: job?.reuniao_em ? paraInput(job.reuniao_em) : '',
     equipe_toda: job?.equipe_toda || false,
@@ -91,6 +91,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
   const tipoEspaco = espacos.find((e) => e.id === f.espaco_id)?.tipo || 'sala'
   const externo = tipoEspaco === 'externo'
   const pessoal = tipoEspaco === 'pessoal' || f.tipo === 'pessoal'
+  const noEstudio = !pessoal && !externo // estúdio funciona das 7h às 22h
   const salas = espacos.filter((e) => e.tipo === 'sala')
   const [rep, setRep] = useState({ tipo: '', ate: '', dias: [] })
   const minAntes = antecedencia(f.tipo, tipoEspaco, f.cenario_montado)
@@ -312,9 +313,9 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
         {job?.de_parceiro && <TermoDoJob job={job} />}
         <div className="form">
           <div className="form-secao">1 · Quando e onde</div>
-          <label className="campo">Início<DataHora required value={f.inicio} onChange={muda('inicio')} /></label>
-          <label className="campo">Fim<DataHora required value={f.fim} onChange={muda('fim')} /></label>
-          {!pessoal && <label className="campo">Chegada / montagem<DataHora value={f.montagem_inicio} onChange={(e) => { setChegadaManual(true); setF({ ...f, montagem_inicio: e.target.value }) }} />
+          <label className="campo">Início<DataHora required value={f.inicio} onChange={muda('inicio')} {...(noEstudio ? { de: '07:00', ate: '21:30' } : {})} /></label>
+          <label className="campo">Fim<DataHora required value={f.fim} onChange={muda('fim')} {...(noEstudio ? { de: '07:30', ate: '22:00' } : {})} /></label>
+          {!pessoal && <label className="campo">Chegada / montagem<DataHora value={f.montagem_inicio} {...(noEstudio ? { de: '07:00', ate: '21:30' } : {})} onChange={(e) => { setChegadaManual(true); setF({ ...f, montagem_inicio: e.target.value }) }} />
             <span className="sub">{chegadaManual ? <>ajustada à mão · <button type="button" className="link-btn" onClick={() => setChegadaManual(false)}>voltar ao padrão</button></> : minAntes ? `automático: ${minAntes >= 60 ? minAntes / 60 + 'h' : minAntes + ' min'} antes do início` : 'sem chegada antecipada'}</span></label>}
           {novo && <label className="campo">Repetir
             <select value={rep.tipo} onChange={(e) => setRep({ ...rep, tipo: e.target.value })}>
