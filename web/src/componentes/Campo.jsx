@@ -91,7 +91,7 @@ export function useEventoAgora() {
   const { perfil } = useSessao()
   const agora = new Date()
   const ini = new Date(agora.getTime() - 14 * 3600000).toISOString(), fim = new Date(agora.getTime() + 14 * 3600000).toISOString()
-  const jobs = useDados(() => supabase.from('jobs').select('id,titulo,inicio,fim,montagem_inicio,equipe_toda,job_equipe(perfil_id)').neq('status', 'cancelado').neq('tipo', 'pessoal').lt('inicio', fim).gt('fim', ini).order('inicio'), ['jobs'], [ini.slice(0, 13)]).dados || []
+  const jobs = useDados(() => supabase.from('jobs').select('id,titulo,inicio,fim,montagem_inicio,equipe_toda,captura,job_equipe(perfil_id)').neq('status', 'cancelado').neq('tipo', 'pessoal').lt('inicio', fim).gt('fim', ini).order('inicio'), ['jobs'], [ini.slice(0, 13)]).dados || []
   const meus = jobs.filter((j) => j.equipe_toda || (j.job_equipe || []).some((e) => e.perfil_id === perfil?.id))
   const agoraMs = agora.getTime()
   const rolando = meus.find((j) => new Date(j.montagem_inicio || j.inicio).getTime() - 3600000 <= agoraMs && agoraMs <= new Date(j.fim).getTime() + 2 * 3600000)
@@ -103,7 +103,7 @@ export function BotaoCampo({ grande, lateral, flutuante, jobId, titulo }) {
   const [aberto, setAberto] = useState(false)
   const alvo = jobId ? { id: jobId, titulo } : rolando
   return <>
-    {grande && rolando && <button className="campo-botao" onClick={() => setAberto(true)}><span className="campo-mic"><Torre tamanho={26} /></span><span><b>Falar com a Torre</b><small>{rolando.titulo} · fale a câmera, o cartão ou um problema</small></span></button>}
+    {grande && rolando && <button className="campo-botao" onClick={() => setAberto(true)}><span className="campo-mic"><Torre tamanho={26} /></span><span><b>Falar com a Torre</b><small>{rolando.titulo} · {rolando.captura === false ? 'fale um problema, uma reposição ou uma demanda' : 'fale a câmera, o cartão ou um problema'}</small></span></button>}
     {grande && !rolando && <button className="campo-botao calmo" onClick={() => setAberto(true)}><span className="campo-mic"><Torre tamanho={26} /></span><span><b>Falar com a Torre</b><small>Pergunte suas pendências, como ficou um trabalho, ou peça uma demanda</small></span></button>}
     {lateral && <button className={'atalho torre' + (rolando ? ' ao-vivo' : '')} onClick={() => setAberto(true)} aria-label="Falar com a Torre" title="Falar com a Torre"><Torre /></button>}
     {flutuante && <button className={'torre-flutuante' + (rolando ? ' ao-vivo' : '')} onClick={() => setAberto(true)} aria-label="Falar com a Torre" title="Falar com a Torre"><Torre tamanho={26} /></button>}
@@ -221,7 +221,7 @@ function JanelaCampo({ jobPadrao, hoje, onFechar }) {
         </label>
         {!conferir && <>
         {Reconhecimento && <button type="button" className={'campo-falar' + (ouvindo ? ' on' : '')} onClick={falar}>{ouvindo ? 'Parar' : 'Toque e fale'}</button>}
-        <textarea rows={3} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Ex.: Estou na câmera A6400 nº 3, cartão 9 · Quais são minhas pendências? · Preciso que a Débora mande as fotos até sexta" />
+        <textarea rows={3} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={jobPadrao?.captura === false ? 'Ex.: Pifou o retorno do palco · Está acabando a fita · Quais são minhas pendências? · Preciso que a Débora mande o relatório até sexta' : 'Ex.: Estou na câmera A6400 nº 3, cartão 9 · Quais são minhas pendências? · Preciso que a Débora mande as fotos até sexta'} />
         {!texto && !pergunta && !feito && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{['Quais são minhas pendências?', 'Quantos backups estão faltando?', 'Como ficou o orçamento da Liciana?', 'Me lembra de ligar para o cliente amanhã', 'Urgente, gente: acabou a fita gaffer'].map((x) => <button key={x} type="button" className="btn sec peq" onClick={() => setTexto(x)}>{x}</button>)}</div>}
         {!!previa.length && <div className="conclui" style={{ borderColor: '#2E90FA', background: 'rgba(46,144,250,.07)' }}><b style={{ fontSize: 13 }}>O que eu entendi</b>{previa.map((a, k) => <div key={k} style={{ fontSize: 13.5 }}>{ROT[a.tipo](a)}</div>)}</div>}
         </>}

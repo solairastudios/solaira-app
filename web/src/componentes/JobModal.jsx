@@ -25,6 +25,8 @@ export function antecedencia(tipo, onde, cenario) {
 }
 
 // equipamentos de banda (amplificadores, bateria, retorno) só aparecem nesses tipos
+// tipos que, por padrão, gravam/filmam/fotografam (geram material, cartão e backup)
+export const CAPTURA = ['gravacao_audio', 'gravacao_video', 'foto', 'podcast', 'transmissao']
 export const MUSICA = ['gravacao_audio', 'ensaio']
 export const PADRAO_ENSAIO = ['JBL 1', 'JBL 2', 'Bateria', 'Amplificador de guitarra', 'Amplificador de baixo', 'Caixa de retorno (antiga)']
 const fmtDia = (d) => new Date(d).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })
@@ -51,6 +53,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     destaque: job?.destaque || false,
     apoio: job?.apoio || [],
     cenario_montado: job?.cenario_montado || false,
+    captura: job?.captura ?? CAPTURA.includes(job?.tipo || 'gravacao_video'),
     obs_parceiros: job?.obs_parceiros || '',
     fundo_infinito: job?.fundo_infinito || '', fundo_pintado: job?.fundo_pintado ?? null, fundo_pintor: job?.fundo_pintor || '',
     tem_foto: job?.tem_foto || false,
@@ -119,7 +122,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     })
   }, [f.equipamentos.join(','), f.inicio, f.fim, f.montagem_inicio, equips.length])
   function mudarTipo(t) {
-    const x = { ...f, tipo: t, destaque: GRANDES.includes(t) ? true : f.destaque }
+    const x = { ...f, tipo: t, destaque: GRANDES.includes(t) ? true : f.destaque, captura: CAPTURA.includes(t) }
     if (!MUSICA.includes(t)) x.equipamentos = f.equipamentos.filter((id) => !equips.find((e) => e.id === id)?.de_banda)
     if (t === 'ensaio') {
       x.espaco_id = porNome('Estúdio 1') || x.espaco_id
@@ -407,6 +410,9 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
             <input type="checkbox" checked={f.cenario_montado} onChange={muda('cenario_montado')} style={{ minHeight: 0, width: 18, height: 18 }} /> <span><b>{['gravacao_audio', 'mixagem', 'ensaio'].includes(f.tipo) ? 'Estúdio já configurado para receber a gravação' : 'Equipamentos e cenário já montados'}</b> <span className="sub">· continuidade de outro dia, chegada de 30 min</span></span>
           </label>}
           {!pessoal && <label className="campo" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, gridColumn: '1 / -1' }}>
+            <input type="checkbox" checked={!!f.captura} onChange={muda('captura')} style={{ minHeight: 0, width: 18, height: 18 }} /> <span><b>Vai ter filmagem, foto ou gravação</b> <span className="sub">· só assim a Torre pede câmera e cartão e o backup entra nas tarefas</span></span>
+          </label>}
+          {!pessoal && <label className="campo" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, gridColumn: '1 / -1' }}>
             <input type="checkbox" checked={f.destaque} onChange={muda('destaque')} style={{ minHeight: 0, width: 18, height: 18 }} /> <span><b>Em destaque no dashboard</b> <span className="sub">· externo, podcast ou gravação grande que pede mais cuidado</span></span>
           </label>}
           {!pessoal && !!equips.length && <div className="campo" style={{ gridColumn: '1 / -1' }}>Equipamentos reservados
@@ -439,7 +445,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
             {!pessoas.length && <span className="vazio">Libere a equipe em "Equipe e acessos" para escalar pessoas.</span>}
           </div>
         </div>
-        {!pessoal && <div className="campo">Câmeras e cartões
+        {!pessoal && (f.captura || cams.length > 0) && <div className="campo">Câmeras e cartões
           {cams.map((c, i) => {
             const opcoes = cartoes.filter((x) => x.status === 'livre' || x.job_id === job?.id || x.id === c.cartao_id)
             return (
