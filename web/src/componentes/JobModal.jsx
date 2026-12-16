@@ -11,6 +11,7 @@ import ConflitoSala, { useConflitos } from './ConflitoSala'
 import RegistroTeatro from './RegistroTeatro'
 import { DemandasDoJob } from './Demandas'
 import { TermoDoJob } from './TermoAcustica'
+import DataHora from './DataHora'
 
 export const APOIO = { camarim: 'Camarim pronto', cafe: 'Café', coffee_break: 'Coffee break', agua: 'Água', recepcao: 'Recepção do cliente' }
 const GRANDES = ['podcast', 'evento_externo', 'transmissao']
@@ -304,9 +305,9 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
         {job?.de_parceiro && <TermoDoJob job={job} />}
         <div className="form">
           <div className="form-secao">1 · Quando e onde</div>
-          <label className="campo">Início<input type="datetime-local" autoComplete="off" required value={f.inicio} onChange={muda('inicio')} /></label>
-          <label className="campo">Fim<input type="datetime-local" autoComplete="off" required value={f.fim} onChange={muda('fim')} /></label>
-          {!pessoal && <label className="campo">Chegada / montagem<input type="datetime-local" autoComplete="off" value={f.montagem_inicio} onChange={(e) => { setChegadaManual(true); setF({ ...f, montagem_inicio: e.target.value }) }} />
+          <label className="campo">Início<DataHora required value={f.inicio} onChange={muda('inicio')} /></label>
+          <label className="campo">Fim<DataHora required value={f.fim} onChange={muda('fim')} /></label>
+          {!pessoal && <label className="campo">Chegada / montagem<DataHora value={f.montagem_inicio} onChange={(e) => { setChegadaManual(true); setF({ ...f, montagem_inicio: e.target.value }) }} />
             <span className="sub">{chegadaManual ? <>ajustada à mão · <button type="button" className="link-btn" onClick={() => setChegadaManual(false)}>voltar ao padrão</button></> : minAntes ? `automático: ${minAntes >= 60 ? minAntes / 60 + 'h' : minAntes + ' min'} antes do início` : 'sem chegada antecipada'}</span></label>}
           {novo && <label className="campo">Repetir
             <select value={rep.tipo} onChange={(e) => setRep({ ...rep, tipo: e.target.value })}>
@@ -371,7 +372,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
           </label>}
           {usaE3 && <Estudio3 f={f} setF={setF} pessoas={pessoas} equips={equips} />}
           {inteiro && <div className="campo" style={{ gridColumn: '1 / -1' }}><div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 10 }}>Usa todas as salas: {admin ? 'como você é administrador, fica confirmado direto.' : 'precisa da autorização do Henrique. Marque a reunião de alinhamento; o pedido aparece para ele aprovar.'}</div></div>}
-          {inteiro && <label className="campo">Reunião de alinhamento<input type="datetime-local" autoComplete="off" value={f.reuniao_em} onChange={muda('reuniao_em')} /></label>}
+          {inteiro && <label className="campo">Reunião de alinhamento<DataHora value={f.reuniao_em} onChange={muda('reuniao_em')} /></label>}
           {externo && <label className="campo">Endereço / local externo<input value={f.local_externo} onChange={muda('local_externo')} placeholder="Ex.: Teatro Maestro Franklin" /></label>}
           {pessoal && <label className="campo">Onde (opcional)<input value={f.local_externo} onChange={muda('local_externo')} placeholder="Ex.: médico, escola do filho" /></label>}
           {tipoEspaco === 'sala' && !inteiro && f.salas_extras.filter((x) => x !== f.espaco_id).length > 0 && <div className="campo" style={{ gridColumn: '1 / -1' }}><div className="pill p-amb" style={{ whiteSpace: 'normal', padding: 10, display: 'block' }}>Este agendamento ocupa <b>{1 + f.salas_extras.filter((x) => x !== f.espaco_id).length} salas</b>: {[f.espaco_id, ...f.salas_extras.filter((x) => x !== f.espaco_id)].map((id) => espacos.find((e) => e.id === id)?.nome).filter(Boolean).join(', ')}. Confira se todas são mesmo necessárias, porque elas ficam bloqueadas para os outros nesse horário.</div></div>}

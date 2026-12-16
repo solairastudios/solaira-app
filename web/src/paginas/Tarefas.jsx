@@ -9,6 +9,7 @@ import TarefaModal from '../componentes/TarefaModal'
 import Icone from '../componentes/Icone'
 import { usePosProducao, ETAPAS } from '../componentes/PosProducao'
 import { motivoTrava } from '../travaTarefa'
+import DataHora from '../componentes/DataHora'
 
 // ordem em que o trabalho acontece, para ordenar por tipo
 const ORDEM_TIPO = ['montagem', 'campo', 'job', 'backup', 'edicao', 'entrega', 'cobranca', 'limpeza', 'manutencao', 'social', 'geral']
@@ -142,7 +143,7 @@ function NovaTarefa({ t, pessoas, abertas, onFechar }) {
           <label className="campo" style={{ gridColumn: '1 / -1' }}>O que precisa ser feito<input required value={f.titulo} onChange={muda('titulo')} placeholder="Ex.: Renderizar áudio do jingle" /></label>
           <label className="campo">Tipo<select value={f.categoria} onChange={muda('categoria')}>{Object.entries(CATEGORIAS).filter(([k]) => !f.job_id || etapas.includes(k)).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
           <label className="campo">Responsável<select value={f.responsavel_id} onChange={muda('responsavel_id')}><option value="">—</option>{pessoas.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select></label>
-          <label className="campo">Prazo<input type="datetime-local" autoComplete="off" value={f.prazo} onChange={muda('prazo')} /></label>
+          <label className="campo">Prazo<DataHora value={f.prazo} onChange={muda('prazo')} /></label>
           <label className="campo">Prioridade<select value={f.prioridade} onChange={muda('prioridade')}><option value={1}>Alta</option><option value={2}>Normal</option><option value={3}>Baixa</option></select></label>
           <label className="campo" style={{ gridColumn: '1 / -1' }}>Relacionar a uma pós-produção (opcional)
             <select value={f.job_id} onChange={escolheProjeto}><option value="">Não relacionar</option>{posProducoes.map((g) => <option key={g.job.id} value={g.job.id}>{g.job.titulo}{g.job.clientes?.nome && !g.job.titulo.includes(g.job.clientes.nome) ? ' · ' + g.job.clientes.nome : ''}</option>)}</select>

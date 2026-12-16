@@ -5,6 +5,7 @@ import { useDados } from '../dados'
 import { useSessao } from '../sessao'
 import { dataCurta, hora } from '../util'
 import { useBase } from './Agenda'
+import DataHora from '../componentes/DataHora'
 
 const ST_CARTAO = {
   livre: { txt: 'livre', bg: 'rgba(18,183,106,.14)', cor: 'var(--green-ink)' },
@@ -260,7 +261,7 @@ function MaterialModal({ m, jobs, cartoes, pessoas, eu, pol, gestao, onFechar })
           <label className="campo" style={{ gridColumn: '1 / -1' }}>Material<input required value={f.titulo} onChange={muda('titulo')} placeholder="Ex.: Fotos GCMS Rosário" /></label>
           <label className="campo">Tipo<select value={f.tipo} onChange={muda('tipo')}><option value="video">Vídeo</option><option value="audio">Áudio</option><option value="foto">Foto</option><option value="outro">Outro</option></select></label>
           <label className="campo">Agendamento (gravação)<select value={f.job_id} onChange={(e) => { const j = jobs.find((x) => x.id === e.target.value); setF({ ...f, job_id: e.target.value, gravado_em: j && !f.gravado_em ? paraLocal(j.inicio) : f.gravado_em }) }}><option value="">— escolha —</option>{jobs.map((j) => <option key={j.id} value={j.id}>{dataCurta(j.inicio)} · {j.titulo}</option>)}</select></label>
-          <label className="campo">Gravado em<input type="datetime-local" autoComplete="off" value={f.gravado_em} onChange={muda('gravado_em')} /></label>
+          <label className="campo">Gravado em<DataHora value={f.gravado_em} onChange={muda('gravado_em')} /></label>
           <label className="campo">Cartão<select value={f.cartao_id} onChange={muda('cartao_id')}><option value="">—</option>{cartoes.map((c) => <option key={c.id} value={c.id}>{c.numero}</option>)}</select></label>
           <label className="campo">Tamanho<input value={f.tamanho} onChange={muda('tamanho')} placeholder="Ex.: 212 GB" /></label>
           <label className="campo">Onde está<select value={f.status} onChange={muda('status')}><option value="pendente">{f.tipo === 'audio' ? 'Pendente / mixando' : 'Pendente (só no cartão)'}</option><option value="nao_definido">Não sabemos onde está</option><option value="hd">No HD</option><option value="drive">No HD + Drive</option><option value="entregue">Entregue / postado</option>{m.status === 'apagado' && <option value="apagado">Removido</option>}</select></label>
