@@ -6,6 +6,12 @@ import { brl } from '../paginas/Fornecedores'
 
 const DESDE = '2026-12-16T00:00:00-03:00' // só locações a partir daqui perguntam
 
+// Quem recebe cada etapa: Débora emite a nota fiscal, Rafaela cobra.
+export async function perfilPor(inicioNome) {
+  const { data } = await supabase.from('perfis').select('id,nome').ilike('nome', inicioNome + '%').in('papel', ['financeiro', 'admin']).limit(1)
+  return data?.[0]?.id || null
+}
+
 // Rotina da gestão: locação por hora terminou → "Gerar fatura?" (verde, com cifrão). Só gestão e admin.
 export default function FaturaLocacao() {
   const tarifas = (useDados(() => supabase.from('configuracoes').select('valor').eq('chave', 'tarifas_hora'), ['configuracoes']).dados || [])[0]?.valor || { padrao: 150, ensaio: 60 }
@@ -29,6 +35,8 @@ function Cartao({ j, tarifa }) {
     if (l.error) { setOcupado(false); return setErro(l.error.message) }
     const r = await supabase.from('jobs').update({ fatura_decisao: 'sim', fatura_lancamento: l.data.id }).eq('id', j.id)
     if (r.error) setErro(r.error.message)
+    const debora = await perfilPor('Débora')
+    await supabase.from('tarefas').insert({ titulo: `Emitir a nota fiscal · ${j.titulo} · ${brl(v)}`, descricao: `Cliente: ${j.clientes?.nome || '—'}. Depois de emitir, marque "Nota emitida" no Financeiro: a Rafaela recebe a tarefa de enviar e cobrar.`, categoria: 'fatura', job_id: j.id, responsavel_id: debora, prazo: new Date(Date.now() + 86400000).toISOString(), prioridade: 1, origem_id: l.data.id })
     setOcupado(false)
   }
   async function nao() {

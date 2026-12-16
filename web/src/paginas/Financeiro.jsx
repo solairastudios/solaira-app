@@ -3,6 +3,7 @@ import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { dataCurta, MESES } from '../util'
 import { useBase } from './Agenda'
+import { perfilPor } from '../componentes/FaturaLocacao'
 
 const brl = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const TIPOS = { despesa: 'Despesa / conta', receita: 'Recebimento de cliente', pagamento_equipe: 'Pagamento da equipe' }
@@ -22,6 +23,13 @@ export default function Financeiro() {
   const saidas = soma((l) => l.tipo !== 'receita')
   const aPagar = soma((l) => l.tipo !== 'receita' && l.status === 'a_pagar')
 
+  async function notaEmitida(l) {
+    if (l.nota_enviada_em) return supabase.from('lancamentos').update({ nota_enviada_em: null }).eq('id', l.id)
+    await supabase.from('lancamentos').update({ nota_enviada_em: new Date().toISOString().slice(0, 10) }).eq('id', l.id)
+    await supabase.from('tarefas').update({ status: 'feita', concluida_em: new Date().toISOString() }).eq('origem_id', l.id).eq('categoria', 'fatura').neq('status', 'feita')
+    const rafaela = await perfilPor('Rafaela')
+    await supabase.from('tarefas').insert({ titulo: `Enviar a nota e cobrar · ${l.descricao.replace('Fatura · ', '')} · ${brl(l.valor)}`, descricao: `${l.clientes?.nome || 'Cliente'}. Vence em ${l.vencimento ? dataCurta(l.vencimento + 'T12:00') : '—'}. Marque "Recebi" no Financeiro quando pagar.`, categoria: 'cobranca', job_id: l.job_id, responsavel_id: rafaela, prazo: new Date().toISOString(), prioridade: 1, origem_id: l.id })
+  }
   async function marcar(l) {
     const novo = l.tipo === 'receita' ? (l.status === 'recebido' ? 'a_receber' : 'recebido') : (l.status === 'pago' ? 'a_pagar' : 'pago')
     await supabase.from('lancamentos').update({ status: novo, pago_em: ['pago', 'recebido'].includes(novo) ? new Date().toISOString().slice(0, 10) : null }).eq('id', l.id)
@@ -60,7 +68,7 @@ export default function Financeiro() {
                   <td style={{ textAlign: 'right', fontWeight: 700, color: l.tipo === 'receita' ? '#0E7A5F' : undefined }}>{l.tipo === 'receita' ? '+' : '−'} {brl(l.valor)}</td>
                   <td><span className={'pill ' + (ok ? 'p-grn' : vencido ? 'p-red' : 'p-amb')}>{ok ? (l.tipo === 'receita' ? 'Recebido' : 'Pago') : vencido ? 'Vencido' : (l.tipo === 'receita' ? 'A receber' : 'A pagar')}</span></td>
                   <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
-                    {l.tipo === 'receita' && l.job_id && <button className="btn sec peq" onClick={() => supabase.from('lancamentos').update({ nota_enviada_em: l.nota_enviada_em ? null : new Date().toISOString().slice(0, 10) }).eq('id', l.id)} title="Marcar que a nota fiscal foi enviada ao cliente">{l.nota_enviada_em ? '✓ Nota enviada' : 'Nota enviada?'}</button>}{' '}
+                    {l.tipo === 'receita' && l.job_id && <button className="btn sec peq" onClick={() => notaEmitida(l)} title="A Débora emitiu a nota fiscal: a Rafaela recebe a tarefa de enviar e cobrar">{l.nota_enviada_em ? '✓ Nota emitida' : 'Nota emitida?'}</button>}{' '}
                     <button className="btn sec peq" onClick={() => marcar(l)}>{ok ? 'Desfazer' : l.tipo === 'receita' ? 'Recebi' : 'Paguei'}</button>{' '}
                     <button className="btn sec peq" onClick={() => setAberto(l)}>Editar</button>
                   </td>
