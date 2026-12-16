@@ -19,7 +19,6 @@ import PedidosTeatro, { jobDoPedido } from '../componentes/PedidosTeatro'
 import PainelDemandas from '../componentes/Demandas'
 import { PendenciasAcustica } from '../componentes/TermoAcustica'
 import FaturaLocacao from '../componentes/FaturaLocacao'
-import Incentivo from '../componentes/Incentivo'
 import FecharEvento, { AvisoFechamento } from '../componentes/FecharEvento'
 
 // Fechar o evento fica guardado, mas desligado até a parte financeira estar definida
@@ -134,7 +133,6 @@ export default function Inicio() {
         </div>
       </div>
 
-      <Incentivo />
       <PedidosTeatro onCriar={(p) => setPedidoJob(p)} onAbrirJob={async (id) => { const { data } = await supabase.from('jobs').select('*').eq('id', id).maybeSingle(); if (data) setAberto(data) }} />
       <PainelDemandas onAbrirJob={async (id) => { const { data } = await supabase.from('jobs').select('*').eq('id', id).maybeSingle(); if (data) setAberto(data) }} />
       {FECHAR_EVENTO && <AvisoFechamento onAbrir={setFechando} />}
