@@ -20,7 +20,7 @@ export function useBase() {
 }
 
 export default function Agenda() {
-  const [modo, setModoBruto] = useState(() => { try { return localStorage.getItem('agenda-modo') || 'semana' } catch { return 'semana' } })
+  const [modo, setModoBruto] = useState(() => { try { return localStorage.getItem('agenda-modo') || (window.innerWidth <= 860 ? 'mes' : 'semana') } catch { return 'semana' } })
   const setModo = (m) => { setModoBruto(m); try { localStorage.setItem('agenda-modo', m) } catch {} }
   const [inicio, setInicio] = useState(inicioSemana())
   const [ref, setRef] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1) })
