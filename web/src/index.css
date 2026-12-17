@@ -334,15 +334,6 @@ button.porta { font: inherit; color: inherit; text-align: left; cursor: pointer;
 .mes-ev:hover { background: rgba(255,255,255,.1); }
 .mes-h { color: var(--muted2); font-variant-numeric: tabular-nums; }
 .mes-mais { all: unset; cursor: pointer; font-size: 11px; color: var(--muted2); padding: 0 5px; }
-/* celular: o calendário do mês rola para o lado e cada dia tem largura para ler o nome do evento */
-@media (max-width: 700px) {
-  .mes { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 6px; }
-  .mes > * { min-width: 700px; }
-  .mes-dia { min-height: 96px; padding: 3px; }
-  .mes-ev { font-size: 11px; }
-  .mes-linha { flex-direction: column; }
-  .mes-t, .mes-ev.duplo .mes-t, .mes-ev.trio .mes-t { -webkit-line-clamp: 3; }
-}
 .bk-abas { display: grid; grid-template-columns: 1.4fr 1fr .8fr; gap: 8px; margin-bottom: 10px; }
 .bk-aba { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); color: var(--muted2); font-weight: 700; font-size: 14px; }
 .bk-aba b { font-size: 18px; color: var(--ink); }
@@ -789,3 +780,20 @@ html[data-tema="claro"] { --tr-col: #F1F2F4; --tr-col-sobre: #E2E6EC; --tr-card:
 }
 
 .orc-modal .so-cards { flex-direction: column; gap: 8px; }
+
+/* celular: o mês em fila vertical, um dia embaixo do outro */
+.mes-v-mes { font-size: 15px; font-weight: 700; padding: 14px 0 6px; color: var(--ink); }
+.mes-v-dia { display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.mes-v-num { all: unset; cursor: pointer; width: 44px; flex: none; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.mes-v-num small { font-size: 10.5px; font-weight: 700; letter-spacing: 1px; color: var(--muted2); }
+.mes-v-num b { font-size: 17px; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.mes-v-dia.hoje .mes-v-num b { background: #F4F2EE; color: #0B0C0E; }
+.mes-v-evs { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; min-height: 30px; }
+.mes-vev { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 1px; cursor: pointer; border-left: 4px solid #D9488A; background: rgba(255,255,255,.05); border-radius: 8px; padding: 8px 10px; }
+.mes-vev.pes { border-left: 2px dotted var(--line); color: var(--muted); background: transparent; }
+.mes-vev .mv-h { font-size: 12px; color: var(--muted2); font-variant-numeric: tabular-nums; }
+.mes-vev .mv-t { font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
+.mes-vev .mv-onde { font-size: 12px; color: var(--muted2); }
+.mv-livre { font-size: 12px; color: var(--muted); padding: 6px 0; cursor: copy; }
+.mes-v-dia.bloq { opacity: .45; }
+.mes-v-mes::first-letter { text-transform: uppercase; }
