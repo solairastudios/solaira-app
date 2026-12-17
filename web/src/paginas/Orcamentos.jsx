@@ -36,7 +36,7 @@ export default function Orcamentos() {
   const [sel, setSel] = useState([])
   const [lote, setLote] = useState(null)
   const [msgLote, setMsgLote] = useState('')
-  const lista = useDados(() => supabase.from('orcamentos').select('*, clientes(nome), pediu:ajuda_pedida_por(nome), orcamento_itens(quantidade, valor_unitario)').order('pedido_em', { ascending: false }), ['orcamentos', 'orcamento_itens']).dados || []
+  const lista = useDados(() => supabase.from('orcamentos').select('*, clientes(nome), pediu:ajuda_pedida_por(nome), orcamento_itens(quantidade, valor_unitario), orcamento_respostas(tipo, nome, mensagem, criado_em)').order('pedido_em', { ascending: false }), ['orcamentos', 'orcamento_itens', 'orcamento_respostas']).dados || []
 
   const abrirId = params.get('abrir')
   useEffect(() => { if (abrirId && lista.length) { const o = lista.find((x) => x.id === abrirId); if (o) { setAberto(o); setParams({}, { replace: true }) } } }, [abrirId, lista.length])
@@ -130,11 +130,15 @@ export default function Orcamentos() {
                   <td><b>{o.numero}</b></td>
                   <td><b>{o.clientes?.nome || '—'}</b><div className="sub">{o.projeto}</div></td>
                   <td className="sub">{o.categoria || '—'}</td>
-                  <td><span className={'pill ' + (STATUS[o.status] || STATUS.pedido)[1]}>{(STATUS[o.status] || STATUS.pedido)[0]}</span>{o.status === 'recusado' && o.motivo_perda && <div className="sub">{o.motivo_perda}{o.perda_obs ? ' · ' + o.perda_obs : ''}</div>}{o.ajuda_status === 'pedida' && <div><span className="pill" style={{ background: '#7C5CFF', color: '#fff', marginTop: 4 }}>precisa da gestão</span></div>}{o.status === 'recusado' && o.motivo_perda && <div className="sub">{o.motivo_perda}</div>}{['pedido', 'montando'].includes(o.status) && <div className="sub" style={{ color: 'var(--red-ink)' }}>há {horasAtras(o.pedido_em)} h</div>}</td>
+                  <td><span className={'pill ' + (STATUS[o.status] || STATUS.pedido)[1]}>{(STATUS[o.status] || STATUS.pedido)[0]}</span>{o.status === 'recusado' && o.motivo_perda && <div className="sub">{o.motivo_perda}{o.perda_obs ? ' · ' + o.perda_obs : ''}</div>}{(() => { const rs = [...(o.orcamento_respostas || [])].sort((a, b) => b.criado_em.localeCompare(a.criado_em)); const r = rs[0]; return <>
+                    {r?.tipo === 'aprovou' && <div><span className="pill p-grn" style={{ marginTop: 4 }}>Cliente aprovou · {r.nome}</span></div>}
+                    {r?.tipo === 'ajuste' && <div><span className="pill p-amb" style={{ marginTop: 4 }}>Pediu ajuste · {r.nome}</span><div className="sub" style={{ whiteSpace: 'normal' }}>{r.mensagem}</div></div>}
+                    {o.link_visto_em && !r && <div className="sub">Cliente abriu o link{o.link_visto_vezes > 1 ? ` (${o.link_visto_vezes}x)` : ''} · {new Date(o.link_visto_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</div>}
+                  </> })()}{o.ajuda_status === 'pedida' && <div><span className="pill" style={{ background: '#7C5CFF', color: '#fff', marginTop: 4 }}>precisa da gestão</span></div>}{o.status === 'recusado' && o.motivo_perda && <div className="sub">{o.motivo_perda}</div>}{['pedido', 'montando'].includes(o.status) && <div className="sub" style={{ color: 'var(--red-ink)' }}>há {horasAtras(o.pedido_em)} h</div>}</td>
                   <td className="sub">{o.evento_dia ? dataBR(o.evento_dia) : o.data_a_definir ? 'a definir' : '—'}{o.evento_cidade ? ' · ' + o.evento_cidade : ''}</td>
                   <td style={{ textAlign: 'right', fontWeight: 700 }}>{brl(total(o))}</td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                    <button className="btn peq" disabled={!total(o)} title={total(o) ? 'Gerar o PDF e enviar ao cliente' : 'Adicione um serviço com valor para gerar o PDF'} onClick={(e) => { e.stopPropagation(); setAberto({ ...o, _previa: true }) }}>PDF / Enviar</button>{' '}
+                    <button className="btn peq" disabled={!total(o)} title={total(o) ? 'Gerar o PDF e enviar ao cliente' : 'Adicione um serviço com valor para gerar o PDF'} onClick={(e) => { e.stopPropagation(); setAberto({ ...o, _previa: true }) }}>Enviar</button>{' '}
                     <button className="btn sec peq" onClick={(e) => { e.stopPropagation(); setAberto(o) }}>Editar</button>
                     {o.status !== 'recusado' && <button className="btn sec peq" style={{ marginLeft: 6 }} onClick={(e) => { e.stopPropagation(); setArquivando(o) }} title="Não aconteceu: guardar na aba Não aconteceram com o motivo">Arquivar</button>}</td>
                 </tr>
@@ -281,6 +285,7 @@ function Editor({ orc, onFechar }) {
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
   const [ver, setVer] = useState(!!orc._previa)
+  const [orcId, setOrcId] = useState(orc.id || null)
   const [rota, setRota] = useState(null)
   const [calculando, setCalculando] = useState(false)
   const [gerarAoAprovar, setGerarAoAprovar] = useState(true)
@@ -407,7 +412,7 @@ function Editor({ orc, onFechar }) {
   }
 
   if (ver && itens === null) return <div className="modal-fundo"><div className="pill p-amb">Preparando o PDF…</div></div>
-  if (ver) return <Visualizar numero={numero} f={f} cliente={cliente} contato={contato} responsavel={responsavel} itens={itens} subtotal={subtotal} total={total} onVoltar={() => setVer(false)}
+  if (ver) return <Visualizar orcId={orcId} numero={numero} f={f} cliente={cliente} contato={contato} responsavel={responsavel} itens={itens} subtotal={subtotal} total={total} onVoltar={() => setVer(false)}
     onEnviado={() => ['pedido', 'montando'].includes(f.status) && salvar({ status: 'enviado' })} />
 
   return (
@@ -507,7 +512,7 @@ function Editor({ orc, onFechar }) {
           {id && !orc.job_id && ['pedido', 'montando', 'recusado'].includes(f.status) && <button className="btn sec" onClick={excluir} title="Apagar de vez (só para orçamento feito por engano)">Excluir</button>}
           <button className="btn sec" onClick={onFechar}>Fechar</button>
           <button className="btn sec" onClick={async () => { if (await salvar()) { if (!vaiAprovar) onFechar() } }}>Salvar</button>
-          <button className="btn" onClick={async () => { if (await salvar()) setVer(true) }}>Gerar PDF e enviar</button>
+          <button className="btn" onClick={async () => { const id = await salvar(); if (id) { setOrcId(id); setVer(true) } }}>Enviar ao cliente</button>
         </div>
       </div>
     </div>
@@ -524,7 +529,7 @@ function dataEvento(f) {
 }
 const nomeArquivo = (numero, cliente) => `Orcamento ${numero || ''} ${cliente || ''}`.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w .-]/g, '').replace(/\s+/g, ' ').trim() + '.pdf'
 
-function Visualizar({ numero, f, cliente, contato, responsavel, itens, subtotal, total, onVoltar, onEnviado }) {
+function Visualizar({ orcId, numero, f, cliente, contato, responsavel, itens, subtotal, total, onVoltar, onEnviado }) {
   const folha = useRef(null)
   const [larg, setLarg] = useState(window.innerWidth)
   const [gerando, setGerando] = useState('')
@@ -547,6 +552,25 @@ function Visualizar({ numero, f, cliente, contato, responsavel, itens, subtotal,
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a'); a.href = url; a.download = arquivo; a.click()
     setTimeout(() => URL.revokeObjectURL(url), 4000)
+  }
+  async function link(tipo) {
+    setAviso('')
+    setGerando('Criando o link…')
+    try {
+      const { data: token, error } = await supabase.rpc('orcamento_link', { p_orc: orcId })
+      if (error || !token) { setAviso('Não consegui criar o link agora. Tente de novo.'); return }
+      const url = `${window.location.origin}/orcamento/${token}`
+      const texto = `Olá${contato?.nome ? ', ' + contato.nome.split(' ')[0] : ''}! Segue o orçamento ${numero} · ${f.projeto} da Solaira Studios. Você pode ver, baixar o PDF, aprovar ou pedir ajustes por aqui: ${url}`
+      if (tipo === 'copiar') {
+        try { await navigator.clipboard.writeText(texto); setAviso('Mensagem com o link copiada. É só colar no WhatsApp ou no e-mail.') } catch { setAviso('Link: ' + url) }
+      } else {
+        let fone = (contato?.telefone || cliente?.telefone || '').replace(/\D/g, '')
+        if (fone && !fone.startsWith('55')) fone = '55' + fone
+        window.open(`https://wa.me/${fone}?text=${encodeURIComponent(texto)}`, '_blank')
+        setAviso('Abri o WhatsApp com a mensagem e o link.')
+      }
+      onEnviado?.()
+    } finally { setGerando('') }
   }
   async function acao(tipo) {
     setGerando(tipo === 'whats' ? 'Preparando para o WhatsApp…' : tipo === 'email' ? 'Preparando o e-mail…' : 'Gerando PDF…')
@@ -582,9 +606,11 @@ function Visualizar({ numero, f, cliente, contato, responsavel, itens, subtotal,
         <div className="previa-barra">
           <button className="btn sec" onClick={onVoltar}>← Editar</button>
           <span className="sub" style={{ flex: 1, minWidth: 120 }}>Prévia do PDF · {arquivo}</span>
+          <button className="btn" disabled={!!gerando || !orcId} onClick={() => link('whats')} style={{ background: '#25D366', color: '#05230F' }}>Enviar link no WhatsApp</button>
+          <button className="btn sec" disabled={!!gerando || !orcId} onClick={() => link('copiar')}>Copiar link</button>
+          <button className="btn sec" disabled={!!gerando} onClick={() => acao('whats')}>Enviar PDF no WhatsApp</button>
+          <button className="btn sec" disabled={!!gerando} onClick={() => acao('email')}>PDF por e-mail</button>
           <button className="btn sec" disabled={!!gerando} onClick={() => acao('baixar')}>Baixar PDF</button>
-          <button className="btn sec" disabled={!!gerando} onClick={() => acao('email')}>Enviar por e-mail</button>
-          <button className="btn" disabled={!!gerando} onClick={() => acao('whats')} style={{ background: '#25D366', color: '#05230F' }}>Enviar no WhatsApp</button>
         </div>
         {gerando && <div className="pill p-amb">{gerando}</div>}
         {aviso && <div className="pill p-grn" style={{ whiteSpace: 'normal', padding: '8px 12px', maxWidth: 794 }}>{aviso}</div>}
