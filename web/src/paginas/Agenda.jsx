@@ -86,7 +86,7 @@ export default function Agenda() {
           {!cel && <button className="btn sec" onClick={voltar} aria-label={modo === 'mes' ? 'Mês anterior' : 'Semana anterior'}>‹</button>}
           <button className="btn sec" onClick={irHoje}>Hoje</button>
           {!cel && <button className="btn sec" onClick={avancar} aria-label={modo === 'mes' ? 'Próximo mês' : 'Próxima semana'}>›</button>}
-          {gestao && !parceiro && <button className="btn sec" onClick={() => setLivres(true)}>Horários livres</button>}
+          {!parceiro && <button className="btn sec" onClick={() => setLivres(true)}>Horários livres</button>}
           <button className="btn" onClick={() => setAberto({})}>+ Agendar</button>
         </div>
       </div>
