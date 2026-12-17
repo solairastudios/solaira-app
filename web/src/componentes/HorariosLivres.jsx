@@ -14,7 +14,7 @@ export default function HorariosLivres({ espacos = [], onFechar }) {
   const { perfil } = useSessao()
   const salas = espacos.filter((e) => e.tipo === 'sala' && !e.nome?.startsWith('Estúdio inteiro'))
   const [onde, setOnde] = useState('') // id da sala ou 'eu'
-  const [dur, setDur] = useState(2)
+  const [dur, setDur] = useState(1)
   const [de, setDe] = useState(9)
   const [ate, setAte] = useState(18)
   const [dias, setDias] = useState(14)
@@ -86,15 +86,21 @@ export default function HorariosLivres({ espacos = [], onFechar }) {
   const msgLink = () => `Olá! Aqui estão alguns horários para a nossa ${assunto.toLowerCase()}. É só tocar no que for melhor para você:\n${link}`
   async function copiarLink(txt) { try { await navigator.clipboard.writeText(txt); setAviso('Copiado. É só colar no WhatsApp.') } catch { setAviso('Não consegui copiar. Selecione o link abaixo.') } }
   const ofertas = useDados(() => supabase.from('ofertas_horario').select('id,titulo,status,slots,escolha,criado_em,expira_em').order('criado_em', { ascending: false }).limit(5), ['ofertas_horario']).dados || []
+  // hora a hora: cada início em hora cheia dentro das faixas livres (reunião de até 1h)
+  const horas = useMemo(() => lista.map(({ d, janelas }) => ({ d, hs: janelas.flatMap((j) => {
+    const r = []; let t = Math.ceil(j.ini.getTime() / 3600000) * 3600000
+    while (t + dur * 3600000 <= j.fim.getTime()) { r.push({ id: `h${t}`, ini: new Date(t) }); t += 3600000 }
+    return r
+  }) })).filter((x) => x.hs.length), [lista, dur])
   const minutos = (d) => d.getHours() * 60 + d.getMinutes()
   const escolhida = (id) => marcados[id] !== false
   const texto = () => {
-    const linhas = lista.map(({ d, janelas }) => {
-      const js = janelas.filter((j) => escolhida(j.id)).map((j) => `${horaTxt(minutos(j.ini))} às ${horaTxt(minutos(j.fim))}`)
-      return js.length ? `• ${DIAS_LONGOS[d.getDay()]}, ${dm(d)}: ${js.join(' e ')}` : null
+    const linhas = horas.map(({ d, hs }) => {
+      const js = hs.filter((h) => escolhida(h.id)).map((h) => horaTxt(minutos(h.ini)))
+      return js.length ? `• ${DIAS_LONGOS[d.getDay()]}, ${dm(d)}: ${js.length > 1 ? js.slice(0, -1).join(', ') + ' e ' + js[js.length - 1] : js[0]}` : null
     }).filter(Boolean)
     if (!linhas.length) return ''
-    return `Olá! Estes são os horários que tenho disponíveis (mínimo de ${DURACOES.find(([v]) => v === dur)?.[1] || dur + ' h'}):\n\n${linhas.join('\n')}\n\nMe diga qual prefere que eu já deixo reservado.`
+    return `Olá! Estes são os horários que tenho disponíveis (reunião de ${DURACOES.find(([v]) => v === dur)?.[1] || dur + ' h'}):\n\n${linhas.join('\n')}\n\nMe diga qual prefere que eu já deixo reservado.`
   }
   async function copiar() {
     const t = texto()
@@ -106,7 +112,7 @@ export default function HorariosLivres({ espacos = [], onFechar }) {
     if (!t) return setAviso('Marque pelo menos um horário.')
     if (navigator.share) { try { await navigator.share({ text: t }) } catch {} } else copiar()
   }
-  const total = lista.reduce((s, x) => s + x.janelas.filter((j) => escolhida(j.id)).length, 0)
+  const total = horas.reduce((s, x) => s + x.hs.filter((h) => escolhida(h.id)).length, 0)
 
   return (
     <div className="modal-fundo" onClick={onFechar}>
@@ -140,16 +146,13 @@ export default function HorariosLivres({ espacos = [], onFechar }) {
         </div>
         {modo === 'faixas' ? <>
         <div style={{ flexShrink: 0, minHeight: 150, maxHeight: '38vh', overflowY: 'auto', marginTop: 12, borderTop: '1px solid var(--line)' }}>
-          {!lista.length && <div className="vazio">Nenhum horário livre com esses filtros.</div>}
-          {lista.map(({ d, janelas }) => (
+          {!horas.length && <div className="vazio">Nenhum horário livre com esses filtros.</div>}
+          {horas.map(({ d, hs }) => (
             <div key={+d} style={{ padding: '8px 0', borderBottom: '1px solid var(--line2)' }}>
               <b style={{ textTransform: 'capitalize' }}>{DIAS_LONGOS[d.getDay()]}, {dm(d)}</b>
-              {janelas.map((j) => (
-                <label key={j.id} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '4px 0' }}>
-                  <input type="checkbox" checked={escolhida(j.id)} onChange={(e) => setMarcados({ ...marcados, [j.id]: e.target.checked })} />
-                  {horaTxt(minutos(j.ini))} às {horaTxt(minutos(j.fim))}
-                </label>
-              ))}
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+                {hs.map((h) => <button type="button" key={h.id} aria-pressed={escolhida(h.id)} className={'btn peq ' + (escolhida(h.id) ? '' : 'sec')} onClick={() => setMarcados({ ...marcados, [h.id]: !escolhida(h.id) })}>{horaTxt(minutos(h.ini))}</button>)}
+              </div>
             </div>
           ))}
         </div>
