@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { useSessao } from '../sessao'
@@ -11,7 +11,7 @@ const dm = (d) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth()
 
 // Horários livres para passar ao cliente: escolhe o espaço (ou a agenda pessoal), a duração e copia.
 export default function HorariosLivres({ espacos = [], onFechar }) {
-  const { perfil } = useSessao()
+  const { perfil, gestao } = useSessao() // só a gestão envia ao cliente; a equipe só consulta
   const salas = espacos.filter((e) => e.tipo === 'sala' && !e.nome?.startsWith('Estúdio inteiro'))
   const [onde, setOnde] = useState('') // id da sala ou 'eu'
   const [dur, setDur] = useState(1)
@@ -31,8 +31,11 @@ export default function HorariosLivres({ espacos = [], onFechar }) {
   const alvo = onde || salas[0]?.id || ''
   const hoje = new Date(); hoje.setHours(0, 0, 0, 0)
   const limite = addDias(hoje, dias + 1)
-  const jobs = useDados(() => supabase.from('jobs').select('id,inicio,fim,montagem_inicio,espaco_id,salas_extras,equipe_toda,tipo,job_equipe(perfil_id)')
-    .neq('status', 'cancelado').lt('inicio', limite.toISOString()).gt('fim', new Date().toISOString()), ['jobs'], [dias]).dados || []
+  const consulta = useDados(() => supabase.from('jobs').select('id,inicio,fim,montagem_inicio,espaco_id,salas_extras,equipe_toda,tipo,job_equipe(perfil_id)')
+    .neq('status', 'cancelado').lt('inicio', limite.toISOString()).gt('fim', new Date().toISOString()), ['jobs'], [dias])
+  const jobs = consulta.dados || []
+  // ao trocar sala/agenda, busca de novo para nunca mostrar agenda velha
+  useEffect(() => { consulta.recarregar() }, [alvo, dias]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const ocupa = (j) => {
     // equipe toda: só é livre quando ninguém da equipe tem compromisso
@@ -122,10 +125,10 @@ export default function HorariosLivres({ espacos = [], onFechar }) {
       <div className="modal" style={{ width: 'min(560px, 100%)' }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Horários livres">
         <div className="sub">Para passar ao cliente</div>
         <h2>Horários livres</h2>
-        <div className="seg" style={{ marginBottom: 10 }}>
+        {gestao && <div className="seg" style={{ marginBottom: 10 }}>
           <button type="button" className={'btn peq ' + (modo === 'faixas' ? '' : 'sec')} onClick={() => { setModo('faixas'); setAviso('') }}>Copiar faixas livres</button>
           <button type="button" className={'btn peq ' + (modo === 'link' ? '' : 'sec')} onClick={() => { setModo('link'); setAviso(''); setDur(1); setOnde('eu') }}>Gerar link para o cliente</button>
-        </div>
+        </div>}
         <div className="grade-form" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 10 }}>
           <label className="campo">Onde
             <select value={alvo} onChange={(e) => setOnde(e.target.value)}>
@@ -148,9 +151,11 @@ export default function HorariosLivres({ espacos = [], onFechar }) {
           </label>
           <label className="campo" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'end' }}><input type="checkbox" checked={fim} onChange={(e) => setFim(e.target.checked)} /> Incluir sábado e domingo</label>
         </div>
-        {modo === 'faixas' ? <>
+        {modo === 'faixas' || !gestao ? <>
         <div style={{ flexShrink: 0, minHeight: 150, maxHeight: '38vh', overflowY: 'auto', marginTop: 12, borderTop: '1px solid var(--line)' }}>
-          {!horas.length && <div className="vazio">Nenhum horário livre com esses filtros.</div>}
+          {consulta.erro && <div className="vazio" role="alert" style={{ color: 'var(--red-ink, #c0392b)' }}>Não consegui carregar a agenda ({consulta.erro}). Não confie nos horários abaixo.</div>}
+          {!consulta.dados && !consulta.erro && <div className="vazio">Carregando a agenda…</div>}
+          {consulta.dados && !horas.length && <div className="vazio">Nenhum horário livre com esses filtros.</div>}
           {horas.map(({ d, hs }) => (
             <div key={+d} style={{ padding: '8px 0', borderBottom: '1px solid var(--line2)' }}>
               <b style={{ textTransform: 'capitalize' }}>{DIAS_LONGOS[d.getDay()]}, {dm(d)}</b>
@@ -163,8 +168,8 @@ export default function HorariosLivres({ espacos = [], onFechar }) {
         {aviso && <div className="sub" role="status" style={{ marginTop: 8 }}>{aviso}</div>}
         <div className="acoes">
           <button className="btn sec" onClick={onFechar}>Fechar</button>
-          <button className="btn sec" onClick={compartilhar} disabled={!total}>Compartilhar</button>
-          <button className="btn" onClick={copiar} disabled={!total}>Copiar ({total})</button>
+          {gestao && <button className="btn sec" onClick={compartilhar} disabled={!total}>Compartilhar</button>}
+          {gestao && <button className="btn" onClick={copiar} disabled={!total}>Copiar ({total})</button>}
         </div>
         </> : <>
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 10, marginTop: 10 }}>
