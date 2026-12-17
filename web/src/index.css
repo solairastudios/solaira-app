@@ -340,7 +340,8 @@ button.porta { font: inherit; color: inherit; text-align: left; cursor: pointer;
   .mes > * { min-width: 700px; }
   .mes-dia { min-height: 96px; padding: 3px; }
   .mes-ev { font-size: 11px; }
-  .mes-t { -webkit-line-clamp: 3; }
+  .mes-linha { flex-direction: column; }
+  .mes-t, .mes-ev.duplo .mes-t, .mes-ev.trio .mes-t { -webkit-line-clamp: 3; }
 }
 .bk-abas { display: grid; grid-template-columns: 1.4fr 1fr .8fr; gap: 8px; margin-bottom: 10px; }
 .bk-aba { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); color: var(--muted2); font-weight: 700; font-size: 14px; }
