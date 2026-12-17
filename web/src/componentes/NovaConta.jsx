@@ -63,6 +63,7 @@ export default function NovaConta({ conta, onFechar }) {
   const [salvando, setSalvando] = useState(false)
   const arqRef = useRef()
   const muda = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  const pct = fixas.find((c) => c.id === f.conta_fixa_id)?.parceiro_pct || 50
   const valorNum = Number(String(f.valor).replace(/\./g, '').replace(',', '.')) || 0
 
   function usarCodigo(bruto) {
@@ -149,7 +150,7 @@ export default function NovaConta({ conta, onFechar }) {
         </div>
         <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 600 }}>
           <input type="checkbox" checked={f.parceiro} onChange={(e) => setF({ ...f, parceiro: e.target.checked })} />
-          O parceiro paga metade{f.parceiro && valorNum ? <span className="sub"> · parceiro deve {brl(valorNum / 2)}</span> : null}
+          {pct === 100 ? 'O parceiro paga tudo' : 'O parceiro paga metade'}{f.parceiro && valorNum ? <span className="sub"> · parceiro deve {brl(valorNum * pct / 100)}</span> : null}
         </label>
         {erro && <div role="alert" style={{ color: 'var(--red-ink)' }}>{erro}</div>}
         <div className="acoes">
