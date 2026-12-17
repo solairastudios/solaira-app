@@ -13,7 +13,9 @@ const quando = (d) => d ? `${dataCurta(d)} ${hora(d)}` : '—'
 // tarefas que geram algo para alguém (vídeo, nota fiscal, orçamento, áudio…) perguntam quem entrega
 const GERA_ENTREGA = ['edicao', 'geral', 'job', 'social', 'cobranca']
 // tarefas internas (equipamento, montagem, limpeza…) nunca geram entrega ao cliente
-const ehInterna = (t) => /equipament|separar|conferir|carregar|bateria|desmont|montar|montagem|guardar|limpar|limpeza|organizar|cabos?\b|lentes?\b|devolver|buscar|levar|embalar/i.test(t.titulo)
+const ehInterna = (t) => /equipament|separar|conferir|carregar|bateria|desmont|montar|montagem|guardar|limpar|limpeza|organizar|cabos?\b|lentes?\b|devolver|buscar|levar|embalar|test(e|ar|es)\b|confirmar|definir|criar o link/i.test(t.titulo)
+// só pergunta "quem vai entregar" quando a tarefa produz foto, vídeo ou áudio para o cliente
+const ehProduto = (t) => t.categoria === 'edicao' || /(?<![a-zà-ú])(foto|fotos|fotografia|v[ií]deo|v[ií]deos|[aá]udio|mixagem|mix|masteriza|master|cortes?|reels?|clipe|filme|document[aá]rio|trailer|teaser|galeria|edi[cç][aã]o|editar)(?![a-zà-ú])/i.test(t.titulo)
 const ehEnvio = (t) => t.categoria === 'entrega' || /^(enviar|entregar|mandar|encaminhar)\b/i.test(t.titulo)
 export const oQue = (titulo) => { const x = titulo.replace(/^Refazer:\s*/i, '').replace(/\s+·\s+.*$/, '').replace(/^(editar|fazer|emitir|gerar|criar|preparar|montar|finalizar|mixar|masterizar|gravar|produzir|tratar|escrever|elaborar)\s+(o |a |os |as |um |uma )?/i, '').trim(); return x ? x[0].toUpperCase() + x.slice(1) : x }
 export function mensagemPronta({ para, oque, evento, link }) {
@@ -100,7 +102,7 @@ export default function TarefaModal({ id: idInicial, onFechar }) {
     const { error } = await supabase.storage.from('anexos').upload(path, arq)
     return error ? null : path
   }
-  const perguntaEntrega = GERA_ENTREGA.includes(t.categoria) && !ehEnvio(t) && !ehInterna(t)
+  const perguntaEntrega = GERA_ENTREGA.includes(t.categoria) && !ehEnvio(t) && !ehInterna(t) && ehProduto(t)
   const entregaDados = ent || { quem: '', pessoa: '', oque: oQue(t.titulo), para: t.jobs?.clientes?.nome || '', tel: t.jobs?.clientes?.telefone || '', msg: '', msgEditada: false }
   const msgAuto = mensagemPronta({ para: entregaDados.para, oque: entregaDados.oque, evento: t.jobs?.titulo, link: conc.link.trim() || t.link })
   const msgFinal = entregaDados.msgEditada ? entregaDados.msg : msgAuto
