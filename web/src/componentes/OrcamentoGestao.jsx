@@ -5,7 +5,7 @@ import { useDados } from '../dados'
 import { useSessao } from '../sessao'
 import { dataCurta, hora } from '../util'
 
-export const MOTIVOS_PERDA = ['Preço', 'Data indisponível', 'Fechou com outra empresa', 'Cliente desistiu do projeto', 'Sem resposta do cliente', 'Prazo de entrega', 'Outro']
+export const MOTIVOS_PERDA = ['Preço', 'Data indisponível', 'Fechou com outra empresa', 'Cliente desistiu do projeto', 'Sem resposta do cliente', 'Demoramos para enviar o orçamento', 'Demoramos para responder o cliente', 'Prazo de entrega', 'Outro']
 const diasDesde = (d) => Math.floor((Date.now() - new Date(d)) / 86400000)
 const daquiA = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10) }
 
