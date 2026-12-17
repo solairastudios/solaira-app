@@ -89,6 +89,7 @@ export default function Agenda() {
           <button className="btn" onClick={() => setAberto({})}>+ Agendar</button>
         </div>
       </div>
+      {cel && <ListaCelular ancora={ancora} jobs={jobsVis || []} espacos={base.espacos} onJob={abrir} />}
       <div className="ev-lista">
         {!cartoes.length && <div className="vazio">Nenhum evento {modo === 'mes' ? 'a caminho neste mês' : 'a caminho nesta semana'}. Clique no calendário para agendar.</div>}
         {cartoes.map((j) => {
@@ -130,5 +131,38 @@ export default function Agenda() {
       {vendo && <CompromissoSolaira j={vendo} espacos={base.espacos} onFechar={() => setVendo(null)} />}
       {aberto && (parceiro ? <JobParceiro job={aberto} espacos={base.espacos} onFechar={() => setAberto(null)} /> : <JobModal job={aberto} {...base} onFechar={() => setAberto(null)} />)}
     </>
+  )
+}
+
+
+// Celular: o calendário em cores dá a visão geral; aqui embaixo vem o que está agendado, dia a dia, com hora, nome e local
+const DIAS_EXT = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
+function ListaCelular({ ancora, jobs, espacos, onJob }) {
+  const hoje = new Date(); hoje.setHours(0, 0, 0, 0)
+  const dias = Array.from({ length: 7 }, (_, i) => addDias(ancora, i))
+  const lista = dias.map((d) => ({
+    d, itens: jobs.filter((j) => !j.especial && new Date(j.inicio) >= d && new Date(j.inicio) < addDias(d, 1)).sort((a, b) => new Date(a.inicio) - new Date(b.inicio)),
+  })).filter((x) => x.itens.length)
+  return (
+    <div className="card" aria-label="O que está agendado" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <b>O que está agendado · próximos 7 dias</b>
+      {!lista.length && <div className="vazio">Nada agendado neste período.</div>}
+      {lista.map(({ d, itens }) => (
+        <div key={+d} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div className="sub" style={{ fontWeight: 700, textTransform: 'capitalize' }}>{+d === +hoje ? 'Hoje' : DIAS_EXT[d.getDay()]} · {dataCurta(d)}</div>
+          {itens.map((j) => {
+            const esp = espacos.find((e) => e.id === j.espaco_id)
+            return (
+              <button key={j.id} type="button" className="ev-card" onClick={() => onJob(j)} style={{ borderLeft: `4px solid ${esp?.cor || '#D9488A'}`, padding: '10px 12px' }}>
+                <div style={{ minWidth: 0 }}>
+                  <b style={{ fontSize: 14.5, whiteSpace: 'normal' }}>{j.titulo}</b>
+                  <div className="sub">{j.montagem_inicio && new Date(j.montagem_inicio) < new Date(j.inicio) ? `montagem ${hora(j.montagem_inicio)} · ` : ''}{hora(j.inicio)}–{hora(j.fim)}{(j.local_externo || esp?.nome) ? ` · ${j.local_externo || esp.nome}` : ''}</div>
+                </div>
+              </button>
+            )
+          })}
+        </div>
+      ))}
+    </div>
   )
 }
