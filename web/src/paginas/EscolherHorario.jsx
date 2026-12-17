@@ -42,6 +42,7 @@ export default function EscolherHorario() {
   if (feito) return caixa(<>
     <h2 style={{ marginTop: 6 }}>Horário confirmado ✅</h2>
     <p style={{ fontSize: 16, margin: '6px 0' }}><b style={{ textTransform: 'capitalize' }}>{fmtDia(feito.inicio)}</b>, às <b>{fmtHora(feito.inicio)}</b> ({FORMATO[feito.formato] || 'a combinar'})</p>
+    {feito.link && <p style={{ margin: '8px 0', wordBreak: 'break-all' }}>Link da reunião: <a href={/^https?:\/\//i.test(feito.link) ? feito.link : undefined} target="_blank" rel="noreferrer" style={{ color: 'var(--green-ink)' }}>{feito.link}</a></p>}
     <div className="sub" style={{ whiteSpace: 'normal' }}>{o.quem} já foi avisado e entra em contato pelo WhatsApp para os detalhes. Obrigado!</div>
   </>)
   if (o.estado === 'escolhida') return caixa(<>

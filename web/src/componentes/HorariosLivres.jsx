@@ -24,7 +24,8 @@ export default function HorariosLivres({ espacos = [], onFechar }) {
   const [modo, setModo] = useState('faixas') // 'faixas' = texto com faixas livres · 'link' = escolhe horários exatos e gera um link
   const [exatos, setExatos] = useState([]) // inícios escolhidos (ISO) no modo link
   const [assunto, setAssunto] = useState('Reunião')
-  const [formato, setFormato] = useState('tanto_faz')
+  const [formato, setFormato] = useState('online')
+  const [linkChamada, setLinkChamada] = useState('')
   const [link, setLink] = useState('')
   const [criando, setCriando] = useState(false)
   const alvo = onde || salas[0]?.id || ''
@@ -77,7 +78,7 @@ export default function HorariosLivres({ espacos = [], onFechar }) {
   async function gerarLink() {
     if (!exatos.length) return setAviso('Toque nos horários que quer oferecer.')
     setCriando(true); setAviso('')
-    const { data, error } = await supabase.rpc('oferta_criar', { p_titulo: assunto, p_formato: formato, p_duracao_min: Math.round(dur * 60), p_inicios: [...exatos].sort() })
+    const { data, error } = await supabase.rpc('oferta_criar', { p_titulo: assunto, p_formato: formato, p_duracao_min: Math.round(dur * 60), p_inicios: [...exatos].sort(), p_link: formato === 'presencial' ? null : linkChamada || null })
     setCriando(false)
     if (error) return setAviso('Não consegui criar o link: ' + error.message)
     setLink(`${window.location.origin}/horarios/${data}`)
@@ -163,10 +164,12 @@ export default function HorariosLivres({ espacos = [], onFechar }) {
           <label className="campo">Assunto<input value={assunto} onChange={(e) => { setAssunto(e.target.value); setLink('') }} maxLength={60} /></label>
           <label className="campo">Formato
             <select value={formato} onChange={(e) => { setFormato(e.target.value); setLink('') }}>
-              <option value="tanto_faz">Cliente escolhe</option><option value="presencial">Presencial</option><option value="online">Online</option>
+              <option value="online">Online</option><option value="presencial">Presencial</option><option value="tanto_faz">Cliente escolhe</option>
             </select>
           </label>
         </div>
+        {formato !== 'presencial' && <label className="campo" style={{ marginTop: 8 }}>Link da videochamada (opcional)<input value={linkChamada} onChange={(e) => { setLinkChamada(e.target.value); setLink('') }} placeholder="Cole o link do Meet, Zoom ou WhatsApp" inputMode="url" maxLength={300} /></label>}
+        {formato === 'online' && <div className="sub" style={{ marginTop: 6 }}>Online reserva só o seu horário, sem ocupar sala. Aparece no calendário como "{assunto} online".</div>}
         <div className="sub" style={{ marginTop: 10 }}>Toque nos horários que quer oferecer (até 8). Escolhidos: <b>{exatos.length}</b></div>
         <div style={{ maxHeight: '34vh', overflowY: 'auto', marginTop: 6, borderTop: '1px solid var(--line)' }}>
           {!chips.length && <div className="vazio">Nenhum horário livre com esses filtros.</div>}
