@@ -35,6 +35,8 @@ export default function HorariosLivres({ espacos = [], onFechar }) {
     .neq('status', 'cancelado').lt('inicio', limite.toISOString()).gt('fim', new Date().toISOString()), ['jobs'], [dias]).dados || []
 
   const ocupa = (j) => {
+    // equipe toda: só é livre quando ninguém da equipe tem compromisso
+    if (alvo === 'equipe') return j.tipo === 'pessoal' || j.equipe_toda || (j.job_equipe || []).length > 0
     if (alvo === 'eu') return j.tipo === 'pessoal' || espacos.find((e) => e.id === j.espaco_id)?.tipo === 'pessoal' || j.equipe_toda || (j.job_equipe || []).some((x) => x.perfil_id === perfil?.id)
     const esp = espacos.find((e) => e.id === j.espaco_id)
     if (j.tipo === 'pessoal' || esp?.tipo === 'pessoal' || esp?.tipo === 'externo') return false
@@ -100,6 +102,7 @@ export default function HorariosLivres({ espacos = [], onFechar }) {
       return js.length ? `• ${DIAS_LONGOS[d.getDay()]}, ${dm(d)}: ${js.length > 1 ? js.slice(0, -1).join(', ') + ' e ' + js[js.length - 1] : js[0]}` : null
     }).filter(Boolean)
     if (!linhas.length) return ''
+    if (alvo === 'equipe') return `Horários em que a equipe toda está livre (${DURACOES.find(([v]) => v === dur)?.[1] || dur + ' h'}):\n\n${linhas.join('\n')}`
     return `Olá! Estes são os horários que tenho disponíveis (reunião de ${DURACOES.find(([v]) => v === dur)?.[1] || dur + ' h'}):\n\n${linhas.join('\n')}\n\nMe diga qual prefere que eu já deixo reservado.`
   }
   async function copiar() {
@@ -128,6 +131,7 @@ export default function HorariosLivres({ espacos = [], onFechar }) {
             <select value={alvo} onChange={(e) => setOnde(e.target.value)}>
               {salas.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}
               <option value="eu">Minha agenda</option>
+              <option value="equipe">Equipe toda (todos livres)</option>
             </select>
           </label>
           <label className="campo">{modo === 'link' ? 'Duração da reunião' : 'Duração mínima'}
