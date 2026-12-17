@@ -12,6 +12,8 @@ const CATS = { geral: 'Geral', job: 'Produção', backup: 'Backup', edicao: 'Edi
 const quando = (d) => d ? `${dataCurta(d)} ${hora(d)}` : '—'
 // tarefas que geram algo para alguém (vídeo, nota fiscal, orçamento, áudio…) perguntam quem entrega
 const GERA_ENTREGA = ['edicao', 'geral', 'job', 'social', 'cobranca']
+// tarefas internas (equipamento, montagem, limpeza…) nunca geram entrega ao cliente
+const ehInterna = (t) => /equipament|separar|conferir|carregar|bateria|desmont|montar|montagem|guardar|limpar|limpeza|organizar|cabos?\b|lentes?\b|devolver|buscar|levar|embalar/i.test(t.titulo)
 const ehEnvio = (t) => t.categoria === 'entrega' || /^(enviar|entregar|mandar|encaminhar)\b/i.test(t.titulo)
 export const oQue = (titulo) => { const x = titulo.replace(/^Refazer:\s*/i, '').replace(/\s+·\s+.*$/, '').replace(/^(editar|fazer|emitir|gerar|criar|preparar|montar|finalizar|mixar|masterizar|gravar|produzir|tratar|escrever|elaborar)\s+(o |a |os |as |um |uma )?/i, '').trim(); return x ? x[0].toUpperCase() + x.slice(1) : x }
 export function mensagemPronta({ para, oque, evento, link }) {
@@ -98,7 +100,7 @@ export default function TarefaModal({ id: idInicial, onFechar }) {
     const { error } = await supabase.storage.from('anexos').upload(path, arq)
     return error ? null : path
   }
-  const perguntaEntrega = GERA_ENTREGA.includes(t.categoria) && !ehEnvio(t)
+  const perguntaEntrega = GERA_ENTREGA.includes(t.categoria) && !ehEnvio(t) && !ehInterna(t)
   const entregaDados = ent || { quem: '', pessoa: '', oque: oQue(t.titulo), para: t.jobs?.clientes?.nome || '', tel: t.jobs?.clientes?.telefone || '', msg: '', msgEditada: false }
   const msgAuto = mensagemPronta({ para: entregaDados.para, oque: entregaDados.oque, evento: t.jobs?.titulo, link: conc.link.trim() || t.link })
   const msgFinal = entregaDados.msgEditada ? entregaDados.msg : msgAuto
