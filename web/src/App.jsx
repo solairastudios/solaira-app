@@ -76,7 +76,7 @@ function Layout({ children }) {
           <div className="secao">GESTÃO</div>
           <NavLink className="nav" to="/clientes">Clientes</NavLink>
           <NavLink className="nav" to="/orcamentos">Orçamentos</NavLink>
-          <NavLink className="nav" to="/financeiro">Financeiro</NavLink>
+          {admin && <NavLink className="nav" to="/financeiro">Financeiro</NavLink>}
           <NavLink className="nav" to="/fornecedores">Fornecedores e despesas</NavLink>
           <NavLink className="nav" to="/uso">Uso do estúdio</NavLink>
           <NavLink className="nav" to="/adicionais">Adicionais</NavLink>
@@ -156,7 +156,7 @@ export default function App() {
             <Route path="/clientes" element={verClientes ? <Clientes /> : <Navigate to="/" />} />
             <Route path="/clientes/:id" element={verClientes ? <ClientePagina /> : <Navigate to="/" />} />
             <Route path="/orcamentos" element={gestao ? <Orcamentos /> : <Navigate to="/" />} />
-            <Route path="/financeiro" element={gestao ? <Financeiro /> : <Navigate to="/" />} />
+            <Route path="/financeiro" element={admin ? <Financeiro /> : <Navigate to="/" />} />
             <Route path="/fornecedores" element={gestao ? <Fornecedores /> : <Navigate to="/" />} />
             <Route path="/faturas" element={gestao ? <Faturas /> : <Navigate to="/" />} />
             <Route path="/uso" element={gestao ? <UsoEstudio /> : <Navigate to="/" />} />

@@ -140,7 +140,7 @@ export default function Inicio() {
       {gestao && <Aprovar onJob={setAberto} admin={admin} />}
       <BotaoCampo grande />
       <ConviteAvisos />
-      {gestao && <FaturaLocacao />}
+      {admin && <FaturaLocacao />}
       {gestao && <PendenciasAcustica />}
       <PedidosParaMim />
       <AlertaOrcamentos />
