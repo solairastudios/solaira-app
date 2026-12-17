@@ -139,7 +139,7 @@ export default function HorariosLivres({ espacos = [], onFechar }) {
           <label className="campo" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'end' }}><input type="checkbox" checked={fim} onChange={(e) => setFim(e.target.checked)} /> Incluir sábado e domingo</label>
         </div>
         {modo === 'faixas' ? <>
-        <div style={{ maxHeight: '38vh', overflowY: 'auto', marginTop: 12, borderTop: '1px solid var(--line)' }}>
+        <div style={{ flexShrink: 0, minHeight: 150, maxHeight: '38vh', overflowY: 'auto', marginTop: 12, borderTop: '1px solid var(--line)' }}>
           {!lista.length && <div className="vazio">Nenhum horário livre com esses filtros.</div>}
           {lista.map(({ d, janelas }) => (
             <div key={+d} style={{ padding: '8px 0', borderBottom: '1px solid var(--line2)' }}>
@@ -171,7 +171,7 @@ export default function HorariosLivres({ espacos = [], onFechar }) {
         {formato !== 'presencial' && <label className="campo" style={{ marginTop: 8 }}>Link da videochamada (opcional)<input value={linkChamada} onChange={(e) => { setLinkChamada(e.target.value); setLink('') }} placeholder="Cole o link do Meet, Zoom ou WhatsApp" inputMode="url" maxLength={300} /></label>}
         {formato === 'online' && <div className="sub" style={{ marginTop: 6 }}>Online reserva só o seu horário, sem ocupar sala. Aparece no calendário como "{assunto} online".</div>}
         <div className="sub" style={{ marginTop: 10 }}>Toque nos horários que quer oferecer (até 8). Escolhidos: <b>{exatos.length}</b></div>
-        <div style={{ maxHeight: '34vh', overflowY: 'auto', marginTop: 6, borderTop: '1px solid var(--line)' }}>
+        <div style={{ flexShrink: 0, minHeight: 150, maxHeight: '34vh', overflowY: 'auto', marginTop: 6, borderTop: '1px solid var(--line)' }}>
           {!chips.length && <div className="vazio">Nenhum horário livre com esses filtros.</div>}
           {chips.map(({ d, hs }) => (
             <div key={+d} style={{ padding: '8px 0', borderBottom: '1px solid var(--line2)' }}>
