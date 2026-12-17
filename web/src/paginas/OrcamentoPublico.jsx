@@ -73,7 +73,7 @@ export default function OrcamentoPublico() {
         <div style={{ fontSize: 20, fontWeight: 700, color: '#111214' }}>{o.projeto || 'Proposta'}</div>
         <div style={{ fontSize: 15, color: '#111214', marginTop: 2 }}>Total {brl(total)}</div>
         {o.validade && <div style={{ fontSize: 13, color: '#52525B' }}>Válido até {new Date(o.validade + 'T12:00').toLocaleDateString('pt-BR')}</div>}
-        {aprovado && <div role="status" style={{ marginTop: 10, background: '#DCFCE7', color: '#14532D', borderRadius: 10, padding: '10px 12px', fontSize: 15 }}>Orçamento aprovado. A equipe da Solaira vai entrar em contato para os próximos passos.</div>}
+        {aprovado && <div role="status" style={{ marginTop: 10, background: '#DCFCE7', color: '#14532D', borderRadius: 10, padding: '10px 12px', fontSize: 15 }}>Recebemos seu pedido para agendar. Vamos conferir a agenda e combinar os próximos passos com você. A data só fica confirmada depois do nosso retorno.</div>}
         {feito === 'ajuste' && <div role="status" style={{ marginTop: 10, background: '#DBEAFE', color: '#1E3A8A', borderRadius: 10, padding: '10px 12px', fontSize: 15 }}>Recebemos seu pedido de ajuste. Retornamos em breve com a nova proposta.</div>}
       </div>
 
@@ -86,20 +86,21 @@ export default function OrcamentoPublico() {
       <div style={{ maxWidth: 794, margin: '14px auto 0', background: '#fff', borderRadius: 14, padding: 16, boxSizing: 'border-box' }}>
         {!modo && <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {!aprovado && <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <button style={{ ...botao(true), minWidth: 150 }} onClick={() => { setModo('aprovar'); setErro('') }}>Aprovar orçamento</button>
+            <button style={{ ...botao(true), minWidth: 150 }} onClick={() => { setModo('aprovar'); setErro('') }}>Aprovar e pedir agendamento</button>
             <button style={{ ...botao(false), minWidth: 150 }} onClick={() => { setModo('ajuste'); setErro('') }}>Pedir ajuste</button>
           </div>}
           <button style={botao(false)} onClick={baixar} disabled={baixando}>{baixando ? 'Gerando PDF…' : 'Baixar PDF'}</button>
         </div>}
-        {modo && <form onSubmit={enviar} style={{ display: 'flex', flexDirection: 'column', gap: 10 }} aria-label={modo === 'ajuste' ? 'Pedir ajuste' : 'Aprovar orçamento'}>
-          <div style={{ fontSize: 17, fontWeight: 700, color: '#111214' }}>{modo === 'ajuste' ? 'O que você gostaria de ajustar?' : 'Confirmar aprovação'}</div>
+        {modo && <form onSubmit={enviar} style={{ display: 'flex', flexDirection: 'column', gap: 10 }} aria-label={modo === 'ajuste' ? 'Pedir ajuste' : 'Aprovar e pedir agendamento'}>
+          <div style={{ fontSize: 17, fontWeight: 700, color: '#111214' }}>{modo === 'ajuste' ? 'O que você gostaria de ajustar?' : 'Posso pedir o agendamento?'}</div>
+          {modo === 'aprovar' && <div style={{ fontSize: 14, color: '#52525B' }}>Ao aprovar, a Solaira recebe seu pedido e confirma a disponibilidade da data com você. Nada é agendado automaticamente.</div>}
           {modo === 'ajuste' && <textarea rows={4} style={caixa} value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Ex.: Podemos mudar a data para o dia 22? Gostaria de incluir edição." maxLength={2000} aria-label="Sua sugestão" />}
           <input style={caixa} value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Seu nome" autoComplete="name" aria-label="Seu nome" maxLength={120} />
           <input style={caixa} value={tel} onChange={(e) => setTel(e.target.value)} placeholder="Seu WhatsApp (opcional)" inputMode="tel" autoComplete="tel" aria-label="Seu WhatsApp" maxLength={40} />
           {erro && <div role="alert" style={{ color: '#B42318', fontSize: 14 }}>{erro}</div>}
           <div style={{ display: 'flex', gap: 10 }}>
             <button type="button" style={botao(false)} onClick={() => setModo(null)}>Voltar</button>
-            <button style={botao(true)} disabled={enviando}>{enviando ? 'Enviando…' : modo === 'ajuste' ? 'Enviar pedido' : 'Aprovar'}</button>
+            <button style={botao(true)} disabled={enviando}>{enviando ? 'Enviando…' : modo === 'ajuste' ? 'Enviar pedido' : 'Aprovar e pedir agendamento'}</button>
           </div>
         </form>}
       </div>

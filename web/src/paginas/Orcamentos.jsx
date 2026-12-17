@@ -26,6 +26,14 @@ async function calcularDeslocamento(destino) {
   return { km: Math.round(m.distance / 1000), min: Math.round(m.duration / 60), onde: g[0].display_name.split(',').slice(0, 3).join(',') }
 }
 
+function useCel() {
+  const [c, setC] = useState(() => window.matchMedia('(max-width: 860px)').matches)
+  useEffect(() => { const m = window.matchMedia('(max-width: 860px)'); const f = () => setC(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, [])
+  return c
+}
+const MONTAGENS = [[0, 'Sem'], [60, '1h antes'], [120, '2h antes'], [180, '3h antes'], [999, 'Dia todo']]
+const PASSOS = ['Quem e quando', 'Serviços e valores', 'Detalhes e envio']
+
 export default function Orcamentos() {
   const [aberto, setAberto] = useState(null)
   const [params, setParams] = useSearchParams()
@@ -131,7 +139,7 @@ export default function Orcamentos() {
                   <td><b>{o.clientes?.nome || '—'}</b><div className="sub">{o.projeto}</div></td>
                   <td className="sub">{o.categoria || '—'}</td>
                   <td><span className={'pill ' + (STATUS[o.status] || STATUS.pedido)[1]}>{(STATUS[o.status] || STATUS.pedido)[0]}</span>{o.status === 'recusado' && o.motivo_perda && <div className="sub">{o.motivo_perda}{o.perda_obs ? ' · ' + o.perda_obs : ''}</div>}{(() => { const rs = [...(o.orcamento_respostas || [])].sort((a, b) => b.criado_em.localeCompare(a.criado_em)); const r = rs[0]; return <>
-                    {r?.tipo === 'aprovou' && <div><span className="pill p-grn" style={{ marginTop: 4 }}>Cliente aprovou · {r.nome}</span></div>}
+                    {r?.tipo === 'aprovou' && <div><span className="pill p-grn" style={{ marginTop: 4 }}>Aprovou e pediu para agendar · {r.nome}</span></div>}
                     {r?.tipo === 'ajuste' && <div><span className="pill p-amb" style={{ marginTop: 4 }}>Pediu ajuste · {r.nome}</span><div className="sub" style={{ whiteSpace: 'normal' }}>{r.mensagem}</div></div>}
                     {o.link_visto_em && !r && <div className="sub">Cliente abriu o link{o.link_visto_vezes > 1 ? ` (${o.link_visto_vezes}x)` : ''} · {new Date(o.link_visto_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</div>}
                   </> })()}{o.ajuda_status === 'pedida' && <div><span className="pill" style={{ background: '#7C5CFF', color: '#fff', marginTop: 4 }}>precisa da gestão</span></div>}{o.status === 'recusado' && o.motivo_perda && <div className="sub">{o.motivo_perda}</div>}{['pedido', 'montando'].includes(o.status) && <div className="sub" style={{ color: 'var(--red-ink)' }}>há {horasAtras(o.pedido_em)} h</div>}</td>
@@ -271,6 +279,7 @@ function Editor({ orc, onFechar }) {
   const [f, setF] = useState({
     cliente_id: orc.cliente_id || '', contato_id: orc.contato_id || '', projeto: orc.projeto || '', descricao: orc.descricao || '', status: orc.status || 'pedido', categoria: orc.categoria || '',
     validade: orc.validade || validadePadrao, desconto: orc.desconto || 0,
+    montagem_min: orc.montagem_min ?? (/podcast/i.test(orc.categoria || '') ? 120 : 60),
     evento_dia: orc.evento_dia || '', evento_inicio: (orc.evento_inicio || '').slice(0, 5), evento_fim: (orc.evento_fim || '').slice(0, 5),
     data_a_definir: !!orc.data_a_definir, local_a_definir: !!orc.local_a_definir, evento_local: orc.evento_local || '', evento_cidade: orc.evento_cidade || '', deslocamento_km: orc.deslocamento_km ?? '',
     evento_data: orc.evento_data || '', prazo_entrega: orc.prazo_entrega || '', observacoes: orc.observacoes || '',
@@ -286,6 +295,8 @@ function Editor({ orc, onFechar }) {
   const [aviso, setAviso] = useState('')
   const [ver, setVer] = useState(!!orc._previa)
   const [orcId, setOrcId] = useState(orc.id || null)
+  const [passo, setPasso] = useState(1)
+  const celular = useCel()
   const [rota, setRota] = useState(null)
   const [calculando, setCalculando] = useState(false)
   const [gerarAoAprovar, setGerarAoAprovar] = useState(true)
@@ -338,7 +349,8 @@ function Editor({ orc, onFechar }) {
       const fim = o.evento_fim ? new Date(`${o.evento_dia}T${o.evento_fim.slice(0, 5)}`) : new Date(ini.getTime() + 3 * 3600000)
       const tipo = TIPO_DA_CATEGORIA[o.categoria] || 'outro'
       const fora = !!o.evento_local && !/solaira|est[uú]dio/i.test(o.evento_local)
-      const min = antecedencia(tipo, fora ? 'externo' : 'sala', false)
+      const mm = o.montagem_min
+      const min = mm == null ? antecedencia(tipo, fora ? 'externo' : 'sala', false) : mm === 999 ? Math.max(60, Math.round((ini - new Date(`${o.evento_dia}T08:00`)) / 60000)) : mm
       const { data: job } = await supabase.from('jobs').insert({
         titulo: o.projeto, tipo, status: 'confirmado', cliente_id: o.cliente_id, contato_id: o.contato_id,
         espaco_id: fora ? externo?.id || null : null, local_externo: [o.evento_local, o.evento_cidade].filter(Boolean).join(' · ') || null,
@@ -417,45 +429,52 @@ function Editor({ orc, onFechar }) {
 
   return (
     <div className="modal-fundo" onClick={onFechar}>
-      <div className="modal" style={{ width: 'min(920px, 100%)' }} onClick={(e) => e.stopPropagation()}>
+      <div className="modal orc-modal" data-passo={passo} style={{ width: 'min(920px, 100%)' }} onClick={(e) => e.stopPropagation()}>
         <h2>{numero ? `Orçamento ${numero}` : 'Novo orçamento'}</h2>
+        <div className="so-cel passos" aria-live="polite"><span>Passo {passo} de 3</span> · <b>{PASSOS[passo - 1]}</b><div className="passos-barra"><i style={{ width: `${passo * 33.4}%` }} /></div></div>
         <div className="form">
-          <ClienteBusca clientes={clientes} clienteId={f.cliente_id} onEscolher={(c, k) => setF((x) => ({ ...x, cliente_id: c, contato_id: k }))} />
-          <label className="campo">A/C (contato)<select value={f.contato_id} onChange={muda('contato_id')} disabled={!contatos.length}><option value="">{contatos.length ? '—' : 'sem contatos cadastrados'}</option>{contatos.map((c) => <option key={c.id} value={c.id}>{c.nome}{c.cargo ? ` · ${c.cargo}` : ''}{c.telefone ? ` · ${c.telefone}` : ''}</option>)}</select></label>
-          <label className="campo" style={{ gridColumn: '1 / -1' }}>Descrição da proposta<input value={f.projeto} onChange={muda('projeto')} placeholder="Ex.: Cobertura audiovisual · Festival de dança" /></label>
-          <label className="campo">Categoria<select value={f.categoria} onChange={muda('categoria')}><option value="">—</option>{CATEGORIAS_ORC.map((c) => <option key={c}>{c}</option>)}</select></label>
-          <label className="campo">Status<select value={f.status} onChange={muda('status')}>{Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v[0]}</option>)}</select></label>
-          {f.status === 'recusado' && <label className="campo" style={{ gridColumn: '1 / -1' }}>Por que não fechou?<select value={f.motivo_perda} onChange={muda('motivo_perda')}><option value="">—</option>{MOTIVOS_PERDA.map((m) => <option key={m}>{m}</option>)}</select></label>}
-          {vaiAprovar && <label className="campo" style={{ gridColumn: '1 / -1', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <div data-p="1" style={{ display: 'contents' }}><ClienteBusca clientes={clientes} clienteId={f.cliente_id} onEscolher={(c, k) => setF((x) => ({ ...x, cliente_id: c, contato_id: k }))} /></div>
+          <label className="campo" data-p="1">A/C (contato)<select value={f.contato_id} onChange={muda('contato_id')} disabled={!contatos.length}><option value="">{contatos.length ? '—' : 'sem contatos cadastrados'}</option>{contatos.map((c) => <option key={c.id} value={c.id}>{c.nome}{c.cargo ? ` · ${c.cargo}` : ''}{c.telefone ? ` · ${c.telefone}` : ''}</option>)}</select></label>
+          <label className="campo" data-p="1" style={{ gridColumn: '1 / -1' }}>Descrição da proposta<input value={f.projeto} onChange={muda('projeto')} placeholder="Ex.: Cobertura audiovisual · Festival de dança" /></label>
+          <label className="campo" data-p="1">Categoria<select value={f.categoria} onChange={muda('categoria')}><option value="">—</option>{CATEGORIAS_ORC.map((c) => <option key={c}>{c}</option>)}</select></label>
+          <label className="campo" data-p="3">Status<select value={f.status} onChange={muda('status')}>{Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v[0]}</option>)}</select></label>
+          {f.status === 'recusado' && <label className="campo" data-p="3" style={{ gridColumn: '1 / -1' }}>Por que não fechou?<select value={f.motivo_perda} onChange={muda('motivo_perda')}><option value="">—</option>{MOTIVOS_PERDA.map((m) => <option key={m}>{m}</option>)}</select></label>}
+          {vaiAprovar && <label className="campo" data-p="3" style={{ gridColumn: '1 / -1', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <input type="checkbox" checked={gerarAoAprovar} onChange={(e) => setGerarAoAprovar(e.target.checked)} style={{ minHeight: 0, width: 18, height: 18 }} />
             <span><b>Ao salvar, criar o agendamento e as tarefas</b> <span className="sub">· contatar o cliente para o briefing, confirmar equipe e equipamentos{f.evento_dia ? '' : ', marcar a data'}</span></span>
           </label>}
-          <label className="campo" style={{ gridColumn: '1 / -1' }}>Escopo · o que vamos entregar
+          <label className="campo" data-p="3" style={{ gridColumn: '1 / -1' }}>Escopo · o que vamos entregar
             <TextoAuto minRows={5} value={f.descricao} onChange={muda('descricao')} placeholder={'Cole aqui o que vamos entregar. Use - no começo da linha para tópicos e **texto** para negrito.\n- Captação em 2 câmeras do espetáculo inteiro\n- Fotografia com 2 fotógrafas\n- Edição do show completo'} />
           </label>
         </div>
 
-        <ConversaInterna orc={orc} garantirId={() => salvar()} />
+        <div data-p="3" style={{ display: 'contents' }}><ConversaInterna orc={orc} garantirId={() => salvar()} /></div>
         <div className="form">
-          <div className="campo">Data do evento
+          <div className="campo" data-p="1">Data do evento
             <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
               {f.data_a_definir ? <span className="pill p-amb" style={{ flex: 1, padding: '10px 12px' }}>A definir com o cliente</span> : <input type="date" value={f.evento_dia} onChange={muda('evento_dia')} style={{ flex: 1 }} />}
               <button type="button" className={'btn peq ' + (f.data_a_definir ? '' : 'sec')} onClick={() => setF({ ...f, data_a_definir: !f.data_a_definir })}>A definir</button>
             </div>
           </div>
-          {!f.data_a_definir && <div className="campo">Horário
+          {!f.data_a_definir && <div className="campo" data-p="1">Horário
             <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="time" value={f.evento_inicio} onChange={muda('evento_inicio')} aria-label="Início" /><span className="sub">até</span><input type="time" value={f.evento_fim} onChange={muda('evento_fim')} aria-label="Fim" /></div>
           </div>}
-          {f.evento_dia && !f.data_a_definir && <div className="campo" style={{ gridColumn: '1 / -1' }}><Agenda dia={f.evento_dia} /></div>}
-          <div className="campo">Local / endereço
+          {!f.data_a_definir && <div className="campo" data-p="1" style={{ gridColumn: '1 / -1' }}>Montagem antes do início
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }} role="radiogroup" aria-label="Montagem antes do início">
+              {MONTAGENS.map(([v, n]) => <button type="button" key={v} role="radio" aria-checked={f.montagem_min === v} className={'btn peq ' + (f.montagem_min === v ? '' : 'sec')} onClick={() => setF({ ...f, montagem_min: v })}>{n}</button>)}
+            </div>
+            <span className="sub">Estúdio costuma ser 1h, podcast 2h. Vira o horário de montagem no agendamento.</span>
+          </div>}
+          {f.evento_dia && !f.data_a_definir && <div className="campo" data-p="1" style={{ gridColumn: '1 / -1' }}><Agenda dia={f.evento_dia} /></div>}
+          <div className="campo" data-p="1">Local / endereço
             <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
               {f.local_a_definir ? <span className="pill p-amb" style={{ flex: 1, padding: '10px 12px' }}>A definir com o cliente</span> : <input value={f.evento_local} onChange={muda('evento_local')} placeholder="Ex.: Colégio X, Rua tal, 100 · ou Solaira Studios" style={{ flex: 1 }} />}
               <button type="button" className={'btn peq ' + (f.local_a_definir ? '' : 'sec')} onClick={() => setF({ ...f, local_a_definir: !f.local_a_definir })}>A definir</button>
             </div>
           </div>
-          {!f.local_a_definir && <label className="campo">Cidade<input value={f.evento_cidade} onChange={muda('evento_cidade')} onBlur={() => calcular()} placeholder="Ex.: Vassouras" /></label>}
+          {!f.local_a_definir && <label className="campo" data-p="1">Cidade<input value={f.evento_cidade} onChange={muda('evento_cidade')} onBlur={() => calcular()} placeholder="Ex.: Vassouras" /></label>}
           {!f.local_a_definir && (km > 0 || calculando || (f.evento_cidade && rota === false)) && (
-            <div className="campo" style={{ gridColumn: '1 / -1' }}>
+            <div className="campo" data-p="1" style={{ gridColumn: '1 / -1' }}>
               <div className={'pill ' + (km >= 30 ? 'p-amb' : 'p-blu')} style={{ whiteSpace: 'normal', padding: '10px 12px', lineHeight: 1.5 }}>
                 {calculando ? 'Calculando o deslocamento a partir do estúdio…' : !km ? 'Não consegui calcular a distância automaticamente. Informe os km abaixo.' : <>
                   <b>Deslocamento: ~{km} km de Volta Redonda até {f.evento_cidade || 'o local'}</b> · {km * 2} km ida e volta{rota?.min ? ` · cerca de ${rota.min >= 60 ? Math.floor(rota.min / 60) + 'h' + String(rota.min % 60).padStart(2, '0') : rota.min + ' min'} de viagem` : ''}. Será informado no orçamento como deslocamento incluso.
@@ -466,14 +485,14 @@ function Editor({ orc, onFechar }) {
           )}
         </div>
 
-        <div className="campo">Serviços e valores
+        <div className="campo" data-p="2">Serviços e valores
           {!itens.length && <div style={{ display: 'block', padding: '10px 12px', lineHeight: 1.45, borderRadius: 10, background: 'rgba(247,144,9,.12)', border: '1px solid rgba(247,144,9,.5)', color: 'var(--amber-ink)', fontSize: 13.5, fontWeight: 500 }}>Ainda sem valor. Toque em <b>+ Serviço com valor</b>, escreva o serviço (ex.: "Gravação audiovisual") e o valor. Depois toque em <b>Visualizar</b> para gerar o PDF.</div>}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             <button type="button" className={'btn peq ' + (itens.length ? 'sec' : '')} onClick={() => addItem()}>+ Serviço com valor</button>
             {servicos.map((s) => <button key={s.id} type="button" className="btn sec peq" onClick={() => addItem(s)}>+ {s.nome}</button>)}
           </div>
         </div>
-        <div style={{ overflowX: 'auto' }}>
+        <div className="so-desk" data-p="2" style={{ overflowX: 'auto' }}>
           <table className="tabela">
             <thead><tr><th>Serviço</th><th>Qtd</th><th>Valor un.</th><th style={{ textAlign: 'right' }}>Total</th><th></th></tr></thead>
             <tbody>
@@ -490,8 +509,21 @@ function Editor({ orc, onFechar }) {
           </table>
           {!itens.length && <div className="vazio">Adicione serviços acima.</div>}
         </div>
+        <div className="so-cel so-cards" data-p="2">
+          {itens.map((it, i) => (
+            <div key={i} className="card" style={{ padding: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <label className="campo">Serviço<input value={it.descricao} onChange={mudaItem(i, 'descricao')} aria-label="Serviço" placeholder="Serviço" /></label>
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,2fr) auto', gap: 8, alignItems: 'end' }}>
+                <label className="campo">Qtd<input type="number" inputMode="numeric" min="0" step="1" value={it.quantidade} onChange={mudaItem(i, 'quantidade')} aria-label="Quantidade" /></label>
+                <label className="campo">Valor un. (R$)<input type="number" inputMode="decimal" min="0" step="0.01" value={it.valor_unitario} onChange={mudaItem(i, 'valor_unitario')} aria-label="Valor unitário" /></label>
+                <button type="button" className="btn sec" onClick={() => setItens(itens.filter((_, j) => j !== i))} aria-label="Remover item">×</button>
+              </div>
+              <div style={{ textAlign: 'right', fontWeight: 700 }}>{brl(it.quantidade * it.valor_unitario)}</div>
+            </div>
+          ))}
+        </div>
 
-        <div className="form">
+        <div className="form" data-p="3">
           <label className="campo">Prazo de entrega<input value={f.prazo_entrega} onChange={muda('prazo_entrega')} placeholder="Ex.: fotos em 7 dias, vídeo em 15 dias" /></label>
           <label className="campo">Válido até<input type="date" value={f.validade} onChange={muda('validade')} /></label>
           {verDesconto
@@ -506,7 +538,15 @@ function Editor({ orc, onFechar }) {
         {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8 }}>{erro}</div>}
         {aviso && <div className="pill p-grn" style={{ whiteSpace: 'normal', padding: 8 }}>{aviso}</div>}
         {arquivandoEd && <ArquivarOrcamento orc={{ ...orc, id, numero }} onFechar={() => setArquivandoEd(false)} onFeito={() => { setArquivandoEd(false); onFechar() }} />}
-        <div className="acoes">
+        <div className="so-cel passos-nav" data-p="1">
+          <button type="button" className="btn" onClick={() => { setPasso(2); document.querySelector('.orc-modal')?.scrollTo?.(0, 0) }}>Continuar · serviços</button>
+        </div>
+        <div className="so-cel passos-nav" data-p="2">
+          <button type="button" className="btn sec" onClick={() => setPasso(1)}>Voltar</button>
+          <button type="button" className="btn" onClick={() => { setPasso(3); document.querySelector('.orc-modal')?.scrollTo?.(0, 0) }}>Continuar · detalhes</button>
+        </div>
+        <div className="acoes" data-p="3">
+          <button type="button" className="btn sec so-cel" onClick={() => setPasso(2)}>← Serviços</button>
           {id && f.status !== 'recusado' && <button className="btn sec" style={{ marginRight: 'auto' }} onClick={() => setArquivandoEd(true)} title="Não aconteceu: guardar na aba Não aconteceram com o motivo">Não aconteceu · arquivar</button>}
           {id && f.status === 'recusado' && <button className="btn sec" style={{ marginRight: 'auto' }} onClick={reabrir}>Reabrir orçamento</button>}
           {id && !orc.job_id && ['pedido', 'montando', 'recusado'].includes(f.status) && <button className="btn sec" onClick={excluir} title="Apagar de vez (só para orçamento feito por engano)">Excluir</button>}
