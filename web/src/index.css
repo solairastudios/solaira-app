@@ -334,7 +334,14 @@ button.porta { font: inherit; color: inherit; text-align: left; cursor: pointer;
 .mes-ev:hover { background: rgba(255,255,255,.1); }
 .mes-h { color: var(--muted2); font-variant-numeric: tabular-nums; }
 .mes-mais { all: unset; cursor: pointer; font-size: 11px; color: var(--muted2); padding: 0 5px; }
-@media (max-width: 700px) { .mes-dia { min-height: 68px; padding: 2px; } .mes-ev { font-size: 0; padding: 0; height: 7px; border-left-width: 0; border-radius: 3px; } .mes-ev:not(.pes) { background: var(--c, #D9488A); } .mes-ev .mes-h, .mes-ev .mes-onde, .mes-ev .mes-t { display: none; } }
+/* celular: o calendário do mês rola para o lado e cada dia tem largura para ler o nome do evento */
+@media (max-width: 700px) {
+  .mes { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 6px; }
+  .mes > * { min-width: 700px; }
+  .mes-dia { min-height: 96px; padding: 3px; }
+  .mes-ev { font-size: 11px; }
+  .mes-t { -webkit-line-clamp: 3; }
+}
 .bk-abas { display: grid; grid-template-columns: 1.4fr 1fr .8fr; gap: 8px; margin-bottom: 10px; }
 .bk-aba { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); color: var(--muted2); font-weight: 700; font-size: 14px; }
 .bk-aba b { font-size: 18px; color: var(--ink); }
