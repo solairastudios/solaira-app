@@ -5,7 +5,7 @@ import { useSessao } from '../sessao'
 import { addDias } from '../util'
 
 const DIAS_LONGOS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
-const DURACOES = [[1, '1 hora'], [1.5, '1h30'], [2, '2 horas'], [3, '3 horas'], [4, '4 horas'], [6, '6 horas']]
+const DURACOES = [[0.5, '30 min'], [1, '1 hora'], [1.5, '1h30'], [2, '2 horas'], [3, '3 horas'], [4, '4 horas'], [6, '6 horas']]
 const horaTxt = (m) => { const h = Math.floor(m / 60), mm = m % 60; return String(h).padStart(2, '0') + 'h' + (mm ? String(mm).padStart(2, '0') : '') }
 const dm = (d) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`
 
@@ -21,6 +21,12 @@ export default function HorariosLivres({ espacos = [], onFechar }) {
   const [fim, setFim] = useState(false)
   const [marcados, setMarcados] = useState({})
   const [aviso, setAviso] = useState('')
+  const [modo, setModo] = useState('faixas') // 'faixas' = texto com faixas livres · 'link' = escolhe horários exatos e gera um link
+  const [exatos, setExatos] = useState([]) // inícios escolhidos (ISO) no modo link
+  const [assunto, setAssunto] = useState('Reunião')
+  const [formato, setFormato] = useState('tanto_faz')
+  const [link, setLink] = useState('')
+  const [criando, setCriando] = useState(false)
   const alvo = onde || salas[0]?.id || ''
   const hoje = new Date(); hoje.setHours(0, 0, 0, 0)
   const limite = addDias(hoje, dias + 1)
@@ -61,6 +67,24 @@ export default function HorariosLivres({ espacos = [], onFechar }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobs, alvo, dur, de, ate, dias, fim])
 
+  // modo link: horários de início de 30 em 30 min dentro das faixas livres
+  const chips = useMemo(() => lista.map(({ d, janelas }) => ({ d, hs: janelas.flatMap((j) => {
+    const r = []; let t = Math.ceil(j.ini.getTime() / 1800000) * 1800000
+    while (t + dur * 3600000 <= j.fim.getTime()) { r.push(new Date(t)); t += 1800000 }
+    return r
+  }) })).filter((x) => x.hs.length), [lista, dur])
+  const alterna = (iso) => { setLink(''); setExatos((x) => x.includes(iso) ? x.filter((y) => y !== iso) : x.length >= 8 ? x : [...x, iso]) }
+  async function gerarLink() {
+    if (!exatos.length) return setAviso('Toque nos horários que quer oferecer.')
+    setCriando(true); setAviso('')
+    const { data, error } = await supabase.rpc('oferta_criar', { p_titulo: assunto, p_formato: formato, p_duracao_min: Math.round(dur * 60), p_inicios: [...exatos].sort() })
+    setCriando(false)
+    if (error) return setAviso('Não consegui criar o link: ' + error.message)
+    setLink(`${window.location.origin}/horarios/${data}`)
+  }
+  const msgLink = () => `Olá! Aqui estão alguns horários para a nossa ${assunto.toLowerCase()}. É só tocar no que for melhor para você:\n${link}`
+  async function copiarLink(txt) { try { await navigator.clipboard.writeText(txt); setAviso('Copiado. É só colar no WhatsApp.') } catch { setAviso('Não consegui copiar. Selecione o link abaixo.') } }
+  const ofertas = useDados(() => supabase.from('ofertas_horario').select('id,titulo,status,slots,escolha,criado_em,expira_em').order('criado_em', { ascending: false }).limit(5), ['ofertas_horario']).dados || []
   const minutos = (d) => d.getHours() * 60 + d.getMinutes()
   const escolhida = (id) => marcados[id] !== false
   const texto = () => {
@@ -88,14 +112,18 @@ export default function HorariosLivres({ espacos = [], onFechar }) {
       <div className="modal" style={{ width: 'min(560px, 100%)' }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Horários livres">
         <div className="sub">Para passar ao cliente</div>
         <h2>Horários livres</h2>
-        <div className="grade-form" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+        <div className="seg" style={{ marginBottom: 10 }}>
+          <button type="button" className={'btn peq ' + (modo === 'faixas' ? '' : 'sec')} onClick={() => { setModo('faixas'); setAviso('') }}>Copiar faixas livres</button>
+          <button type="button" className={'btn peq ' + (modo === 'link' ? '' : 'sec')} onClick={() => { setModo('link'); setAviso(''); setDur(1); setOnde('eu') }}>Gerar link para o cliente</button>
+        </div>
+        <div className="grade-form" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 10 }}>
           <label className="campo">Onde
             <select value={alvo} onChange={(e) => setOnde(e.target.value)}>
               {salas.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}
               <option value="eu">Minha agenda</option>
             </select>
           </label>
-          <label className="campo">Duração mínima
+          <label className="campo">{modo === 'link' ? 'Duração da reunião' : 'Duração mínima'}
             <select value={dur} onChange={(e) => setDur(Number(e.target.value))}>{DURACOES.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
           </label>
           <label className="campo">Atendo a partir das
@@ -109,6 +137,7 @@ export default function HorariosLivres({ espacos = [], onFechar }) {
           </label>
           <label className="campo" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'end' }}><input type="checkbox" checked={fim} onChange={(e) => setFim(e.target.checked)} /> Incluir sábado e domingo</label>
         </div>
+        {modo === 'faixas' ? <>
         <div style={{ maxHeight: '38vh', overflowY: 'auto', marginTop: 12, borderTop: '1px solid var(--line)' }}>
           {!lista.length && <div className="vazio">Nenhum horário livre com esses filtros.</div>}
           {lista.map(({ d, janelas }) => (
@@ -129,6 +158,48 @@ export default function HorariosLivres({ espacos = [], onFechar }) {
           <button className="btn sec" onClick={compartilhar} disabled={!total}>Compartilhar</button>
           <button className="btn" onClick={copiar} disabled={!total}>Copiar ({total})</button>
         </div>
+        </> : <>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 10, marginTop: 10 }}>
+          <label className="campo">Assunto<input value={assunto} onChange={(e) => { setAssunto(e.target.value); setLink('') }} maxLength={60} /></label>
+          <label className="campo">Formato
+            <select value={formato} onChange={(e) => { setFormato(e.target.value); setLink('') }}>
+              <option value="tanto_faz">Cliente escolhe</option><option value="presencial">Presencial</option><option value="online">Online</option>
+            </select>
+          </label>
+        </div>
+        <div className="sub" style={{ marginTop: 10 }}>Toque nos horários que quer oferecer (até 8). Escolhidos: <b>{exatos.length}</b></div>
+        <div style={{ maxHeight: '34vh', overflowY: 'auto', marginTop: 6, borderTop: '1px solid var(--line)' }}>
+          {!chips.length && <div className="vazio">Nenhum horário livre com esses filtros.</div>}
+          {chips.map(({ d, hs }) => (
+            <div key={+d} style={{ padding: '8px 0', borderBottom: '1px solid var(--line2)' }}>
+              <b style={{ textTransform: 'capitalize' }}>{DIAS_LONGOS[d.getDay()]}, {dm(d)}</b>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+                {hs.map((h) => { const iso = h.toISOString(); const on = exatos.includes(iso); return <button type="button" key={iso} aria-pressed={on} className={'btn peq ' + (on ? '' : 'sec')} onClick={() => alterna(iso)}>{horaTxt(minutos(h))}</button> })}
+              </div>
+            </div>
+          ))}
+        </div>
+        {aviso && <div className="sub" role="status" style={{ marginTop: 8 }}>{aviso}</div>}
+        {link && <div className="card" style={{ marginTop: 10, background: 'var(--green-soft)', border: '1px solid var(--green-ink)' }}>
+          <b>Link pronto</b>
+          <div className="sub" style={{ wordBreak: 'break-all', whiteSpace: 'normal', userSelect: 'all' }}>{link}</div>
+          <div className="acoes" style={{ marginTop: 8 }}>
+            <button className="btn sec peq" onClick={() => copiarLink(link)}>Copiar só o link</button>
+            <button className="btn peq" onClick={() => copiarLink(msgLink())}>Copiar mensagem com o link</button>
+          </div>
+        </div>}
+        {!!ofertas.length && <div style={{ marginTop: 10 }}>
+          <div className="sub">Links enviados</div>
+          {ofertas.map((x) => <div key={x.id} className="sub" style={{ whiteSpace: 'normal' }}>
+            {x.titulo} · {x.status === 'escolhida' ? <b style={{ color: 'var(--green-ink)' }}>{x.escolha?.nome} escolheu {new Date(x.escolha?.inicio).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</b> : x.status === 'cancelada' ? 'cancelado' : new Date(x.expira_em) < new Date() ? 'expirado' : 'aguardando resposta'}
+            {x.status === 'aberta' && new Date(x.expira_em) >= new Date() && <button type="button" className="btn sec peq" style={{ marginLeft: 8 }} onClick={() => supabase.from('ofertas_horario').update({ status: 'cancelada' }).eq('id', x.id)}>Cancelar link</button>}
+          </div>)}
+        </div>}
+        <div className="acoes">
+          <button className="btn sec" onClick={onFechar}>Fechar</button>
+          <button className="btn" onClick={gerarLink} disabled={criando || !exatos.length}>{criando ? 'Gerando…' : `Gerar link (${exatos.length})`}</button>
+        </div>
+        </>}
       </div>
     </div>
   )

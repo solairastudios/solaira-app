@@ -10,6 +10,7 @@ import Backups from './paginas/Backups'
 import Tarefas from './paginas/Tarefas'
 import AvisoAcustica from './componentes/TermoAcustica'
 import Seguranca from './paginas/Seguranca'
+import EscolherHorario from './paginas/EscolherHorario'
 import Equipe from './paginas/Equipe'
 import Telao from './paginas/Telao'
 import Orcamentos from './paginas/Orcamentos'
@@ -109,6 +110,7 @@ export default function App() {
   const verClientes = gestao
   const local = useLocation()
 
+  if (local.pathname.startsWith('/horarios/')) return <Routes><Route path="/horarios/:token" element={<EscolherHorario />} /></Routes> // link público, sem login
   if (carregando) return <div className="centro"><div className="sub">Carregando…</div></div>
   if (!sessao) return <Login />
   if (cliente) return <><FaixaSimulacao /><PortalCliente /></>
