@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import HorariosLivres from '../componentes/HorariosLivres'
 import { supabase } from '../supabase'
 import { useDados } from '../dados'
-import { addDias, DIAS, hora, inicioSemana, MESES } from '../util'
+import { addDias, dataCurta, DIAS, hora, inicioSemana, MESES } from '../util'
 import Semana from '../componentes/Semana'
 import Mes from '../componentes/Mes'
 import DiaAberto from '../componentes/DiaAberto'
@@ -19,16 +20,28 @@ export function useBase() {
   return { espacos, clientes, pessoas }
 }
 
+// celular: o calendário começa no dia de hoje e as setas andam uma semana por vez
+function useCelular() {
+  const [cel, setCel] = useState(() => window.innerWidth <= 860)
+  useEffect(() => { const m = window.matchMedia('(max-width: 860px)'); const f = () => setCel(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, [])
+  return cel
+}
+const hojeZero = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d }
+
 export default function Agenda() {
+  const cel = useCelular()
+  const [ancora, setAncora] = useState(hojeZero)
   const [modo, setModoBruto] = useState(() => { try { return localStorage.getItem('agenda-modo') || (window.innerWidth <= 860 ? 'mes' : 'semana') } catch { return 'semana' } })
   const setModo = (m) => { setModoBruto(m); try { localStorage.setItem('agenda-modo', m) } catch {} }
   const [inicio, setInicio] = useState(inicioSemana())
   const [ref, setRef] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1) })
-  const { parceiro, parceriaAte } = useSessao()
+  const { parceiro, parceriaAte, gestao } = useSessao()
+  const [livres, setLivres] = useState(false)
   const [aberto, setAberto] = useState(null)
   const [vendo, setVendo] = useState(null)
-  const iniMes = inicioSemana(ref)
-  const de = modo === 'mes' ? iniMes : inicio
+  const iniMes = cel ? ancora : inicioSemana(ref)
+  const iniSem = cel ? ancora : inicio
+  const de = modo === 'mes' ? iniMes : iniSem
   const fim = addDias(de, modo === 'mes' ? 42 : 7)
   const base = useBase()
   const { dados: jobs } = useDados(
@@ -49,13 +62,13 @@ export default function Agenda() {
   // parceiro edita os próprios; nos da Solaira só vê horário, salas, equipamentos e o aviso
   const abrir = (j) => { if (j.especial) setMarco(j); else if (!parceiro || j.meu) setAberto(j); else setVendo(j) }
 
-  const ult = addDias(inicio, 6)
-  const titulo = modo === 'mes' ? `${MESES[ref.getMonth()][0].toUpperCase() + MESES[ref.getMonth()].slice(1)} de ${ref.getFullYear()}` : `${inicio.getDate()}${inicio.getMonth() !== ult.getMonth() ? ' de ' + MESES[inicio.getMonth()] : ''} a ${ult.getDate()} de ${MESES[ult.getMonth()]}`
-  const voltar = () => (modo === 'mes' ? setRef(new Date(ref.getFullYear(), ref.getMonth() - 1, 1)) : setInicio(addDias(inicio, -7)))
-  const avancar = () => (modo === 'mes' ? setRef(new Date(ref.getFullYear(), ref.getMonth() + 1, 1)) : setInicio(addDias(inicio, 7)))
-  const irHoje = () => { const d = new Date(); setInicio(inicioSemana(d)); setRef(new Date(d.getFullYear(), d.getMonth(), 1)) }
-  const verSemana = (d) => { setInicio(inicioSemana(d)); setModo('semana') }
-  const mudarModo = (m) => { if (m === 'mes') setRef(new Date(inicio.getFullYear(), addDias(inicio, 3).getMonth(), 1)); else if (modo === 'mes') { const h = new Date(); setInicio(inicioSemana(h.getMonth() === ref.getMonth() && h.getFullYear() === ref.getFullYear() ? h : ref)) } setModo(m) }
+  const ult = addDias(iniSem, 6)
+  const titulo = cel ? (modo === 'mes' ? `${dataCurta(ancora)} a ${dataCurta(addDias(ancora, 41))}` : `${ancora.getDate()}${ancora.getMonth() !== ult.getMonth() ? ' de ' + MESES[ancora.getMonth()] : ''} a ${ult.getDate()} de ${MESES[ult.getMonth()]}`) : modo === 'mes' ? `${MESES[ref.getMonth()][0].toUpperCase() + MESES[ref.getMonth()].slice(1)} de ${ref.getFullYear()}` : `${inicio.getDate()}${inicio.getMonth() !== ult.getMonth() ? ' de ' + MESES[inicio.getMonth()] : ''} a ${ult.getDate()} de ${MESES[ult.getMonth()]}`
+  const voltar = () => cel ? setAncora(addDias(ancora, -7)) : (modo === 'mes' ? setRef(new Date(ref.getFullYear(), ref.getMonth() - 1, 1)) : setInicio(addDias(inicio, -7)))
+  const avancar = () => cel ? setAncora(addDias(ancora, 7)) : (modo === 'mes' ? setRef(new Date(ref.getFullYear(), ref.getMonth() + 1, 1)) : setInicio(addDias(inicio, 7)))
+  const irHoje = () => { setAncora(hojeZero()); const d = new Date(); setInicio(inicioSemana(d)); setRef(new Date(d.getFullYear(), d.getMonth(), 1)) }
+  const verSemana = (d) => { if (cel) { const x = new Date(d); x.setHours(0, 0, 0, 0); setAncora(x) } setInicio(inicioSemana(d)); setModo('semana') }
+  const mudarModo = (m) => { if (cel) return setModo(m); if (m === 'mes') setRef(new Date(inicio.getFullYear(), addDias(inicio, 3).getMonth(), 1)); else if (modo === 'mes') { const h = new Date(); setInicio(inicioSemana(h.getMonth() === ref.getMonth() && h.getFullYear() === ref.getFullYear() ? h : ref)) } setModo(m) }
   // os cartões grandes saem 24h depois que o evento acabou (continuam no calendário)
   const corte = Date.now() - 86400000
   const cartoes = (jobs || []).filter((j) => j.tipo !== 'pessoal' && base.espacos.find((e) => e.id === j.espaco_id)?.tipo !== 'pessoal' && new Date(j.fim) > corte && (!parceiro || j.meu))
@@ -69,9 +82,10 @@ export default function Agenda() {
         <div><div className="sub">Agendamentos do estúdio</div><h1>{titulo}</h1></div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <div className="seg">{[['semana', 'Semana'], ['mes', 'Mês']].map(([k, n]) => <button key={k} className={'btn peq ' + (modo === k ? '' : 'sec')} onClick={() => mudarModo(k)}>{n}</button>)}</div>
-          <button className="btn sec" onClick={voltar} aria-label={modo === 'mes' ? 'Mês anterior' : 'Semana anterior'}>‹</button>
+          {!cel && <button className="btn sec" onClick={voltar} aria-label={modo === 'mes' ? 'Mês anterior' : 'Semana anterior'}>‹</button>}
           <button className="btn sec" onClick={irHoje}>Hoje</button>
-          <button className="btn sec" onClick={avancar} aria-label={modo === 'mes' ? 'Próximo mês' : 'Próxima semana'}>›</button>
+          {!cel && <button className="btn sec" onClick={avancar} aria-label={modo === 'mes' ? 'Próximo mês' : 'Próxima semana'}>›</button>}
+          {gestao && !parceiro && <button className="btn sec" onClick={() => setLivres(true)}>Horários livres</button>}
           <button className="btn" onClick={() => setAberto({})}>+ Agendar</button>
         </div>
       </div>
@@ -98,7 +112,12 @@ export default function Agenda() {
         {base.espacos.filter((e) => !parceiro || e.tipo === 'sala').map((e) => <span key={e.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><i style={{ width: 11, height: 11, borderRadius: 3, background: e.cor }} />{e.nome}</span>)}
       </div>
       <div className="card">
-        {modo === 'mes' ? <Mes limite={parceiro ? parceriaAte : null} inicio={iniMes} mes={ref.getMonth()} jobs={jobsVis || []} espacos={base.espacos} onJob={abrir} onDia={setDia} onNovo={(ini) => setAberto({ inicio: ini.toISOString(), fim: new Date(ini.getTime() + 2 * 3600000).toISOString() })} /> : <Semana inicio={inicio} jobs={jobsVis || []} tarefas={[]} espacos={base.espacos} onJob={abrir} onDia={setDia} onNovo={(ini) => setAberto({ inicio: ini.toISOString(), fim: new Date(ini.getTime() + 2 * 3600000).toISOString() })} />}
+        {cel && <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+          <button className="btn sec" onClick={voltar} aria-label="Semana anterior">‹ Semana</button>
+          <b style={{ fontSize: 13.5, textAlign: 'center' }}>{titulo}</b>
+          <button className="btn sec" onClick={avancar} aria-label="Próxima semana">Semana ›</button>
+        </div>}
+        {modo === 'mes' ? <Mes limite={parceiro ? parceriaAte : null} inicio={iniMes} mes={cel ? null : ref.getMonth()} jobs={jobsVis || []} espacos={base.espacos} onJob={abrir} onDia={setDia} onNovo={(ini) => setAberto({ inicio: ini.toISOString(), fim: new Date(ini.getTime() + 2 * 3600000).toISOString() })} /> : <Semana inicio={iniSem} jobs={jobsVis || []} tarefas={[]} espacos={base.espacos} onJob={abrir} onDia={setDia} onNovo={(ini) => setAberto({ inicio: ini.toISOString(), fim: new Date(ini.getTime() + 2 * 3600000).toISOString() })} />}
       </div>
       {marco && <div className="modal-fundo" onClick={() => setMarco(null)}><div className="modal" style={{ width: 'min(440px, 100%)' }} onClick={(e) => e.stopPropagation()}>
         <div className="sub">{new Date(marco.inicio).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })}</div>
@@ -107,6 +126,7 @@ export default function Agenda() {
         <div className="acoes"><button className="btn sec" onClick={() => setMarco(null)}>Fechar</button></div>
       </div></div>}
       {dia && <DiaAberto dia={dia} jobs={jobsVis || []} espacos={base.espacos} parceiro={parceiro} onJob={abrir} onNovo={novoEm} onSemana={verSemana} onFechar={() => setDia(null)} />}
+      {livres && <HorariosLivres espacos={base.espacos} onFechar={() => setLivres(false)} />}
       {vendo && <CompromissoSolaira j={vendo} espacos={base.espacos} onFechar={() => setVendo(null)} />}
       {aberto && (parceiro ? <JobParceiro job={aberto} espacos={base.espacos} onFechar={() => setAberto(null)} /> : <JobModal job={aberto} {...base} onFechar={() => setAberto(null)} />)}
     </>
