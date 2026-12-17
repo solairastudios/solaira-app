@@ -98,9 +98,22 @@ export function useEventoAgora() {
   return { rolando, hoje: jobs }
 }
 
+// Estúdio 3: fundo infinito que ainda precisa ser pintado (próximos 4 dias)
+function useFundosAPintar() {
+  const lim = new Date(Date.now() + 4 * 86400000).toISOString().slice(0, 13)
+  return useDados(async () => {
+    const { data: js } = await supabase.from('jobs').select('id,titulo,inicio,fundo_infinito,fundo_tarefa,pintor:fundo_pintor(nome)').eq('fundo_pintado', false).neq('status', 'cancelado').gte('fim', new Date().toISOString()).lt('inicio', lim + ':00:00Z').order('inicio')
+    const ids = (js || []).map((j) => j.fundo_tarefa).filter(Boolean)
+    const { data: ts } = ids.length ? await supabase.from('tarefas').select('id,status').in('id', ids) : { data: [] }
+    const feitas = new Set((ts || []).filter((t) => t.status === 'feita').map((t) => t.id))
+    return { data: (js || []).filter((j) => !feitas.has(j.fundo_tarefa)) }
+  }, ['jobs', 'tarefas'], [lim]).dados || []
+}
+
 export function BotaoCampo({ grande, lateral, flutuante, jobId, titulo }) {
   const { rolando, hoje } = useEventoAgora()
   const [aberto, setAberto] = useState(false)
+  const pintar = useFundosAPintar()
   const alvo = jobId ? { id: jobId, titulo } : rolando
   return <>
     {grande && rolando && <button className="campo-botao" onClick={() => setAberto(true)}><span className="campo-mic"><Torre tamanho={26} /></span><span><b>Falar com a Torre</b><small>{rolando.titulo} · {rolando.captura === false ? 'fale um problema, uma reposição ou uma demanda' : 'fale a câmera, o cartão ou um problema'}</small></span></button>}
@@ -108,11 +121,11 @@ export function BotaoCampo({ grande, lateral, flutuante, jobId, titulo }) {
     {lateral && <button className={'atalho torre' + (rolando ? ' ao-vivo' : '')} onClick={() => setAberto(true)} aria-label="Falar com a Torre" title="Falar com a Torre"><Torre /></button>}
     {flutuante && <button className={'torre-flutuante' + (rolando ? ' ao-vivo' : '')} onClick={() => setAberto(true)} aria-label="Falar com a Torre" title="Falar com a Torre"><Torre tamanho={26} /></button>}
     {!grande && !lateral && !flutuante && <button type="button" className="btn sec" onClick={() => setAberto(true)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Torre tamanho={18} /> Falar com a Torre</button>}
-    {aberto && createPortal(<JanelaCampo jobPadrao={alvo} hoje={hoje} onFechar={() => setAberto(false)} />, document.body)}
+    {aberto && createPortal(<JanelaCampo jobPadrao={alvo} hoje={hoje} pintar={pintar} onFechar={() => setAberto(false)} />, document.body)}
   </>
 }
 
-function JanelaCampo({ jobPadrao, hoje, onFechar }) {
+function JanelaCampo({ jobPadrao, hoje, pintar = [], onFechar }) {
   const { perfil } = useSessao()
   const [texto, setTexto] = useState('')
   const [ouvindo, setOuvindo] = useState(false)
@@ -213,6 +226,9 @@ function JanelaCampo({ jobPadrao, hoje, onFechar }) {
           <h2 style={{ margin: 0, flex: 1, display: 'flex', alignItems: 'center', gap: 8 }}><Torre tamanho={24} /> Falar com a Torre</h2>
           <button className="btn sec peq" onClick={onFechar} aria-label="Fechar">✕</button>
         </div>
+        {pintar.map((j) => <div key={j.id} role="alert" style={{ background: '#3A2E0F', border: '1px solid #E0B04B', borderRadius: 12, padding: '10px 12px', fontSize: 13.5 }}>
+          <b>Peraí! Precisa pintar o fundo infinito</b> ({j.fundo_infinito === 'chroma' ? 'chroma key verde' : j.fundo_infinito}) · {j.titulo}, {dataCurta(j.inicio)} às {hora(j.inicio)}. {j.pintor?.nome ? `Quem vai pintar: ${j.pintor.nome.split(' ')[0]}.` : 'Ninguém escolhido ainda.'} Pintar até 1 dia antes, para secar.
+        </div>)}
         <label className="sub" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>Evento
           <select className="delegar" value={jobId} onChange={(e) => setJobId(e.target.value)}>
             <option value="">— nenhum (só para perguntas e demandas) —</option>

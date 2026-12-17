@@ -22,7 +22,7 @@ export default function Mes({ inicio, mes, jobs = [], espacos = [], onJob, onNov
   const hoje = new Date()
   const corDe = (id) => espacos.find((e) => e.id === id)?.cor || '#D9488A'
   const nomeDe = (id) => espacos.find((e) => e.id === id)?.nome || ''
-  const ordem = [1, 2, 3, 4, 5, 6, 0]
+  const ordem = Array.from({ length: 7 }, (_, i) => (inicio.getDay() + i) % 7) // começa no dia da semana de `inicio` (segunda no desktop, hoje no celular)
 
   // Monta os dias antes, para saber qual coluna precisa de mais largura
   const porDia = dias.map((d) => {
@@ -38,7 +38,7 @@ export default function Mes({ inicio, mes, jobs = [], espacos = [], onJob, onNov
       <div className="mes-cab" style={{ gridTemplateColumns: grade }}>{ordem.map((d) => <span key={d}>{DIAS[d]}</span>)}</div>
       <div className="mes-grade" style={{ gridTemplateColumns: grade }}>
         {porDia.map(({ d, linhas }) => {
-          const fora = d.getMonth() !== mes
+          const fora = mes != null && d.getMonth() !== mes
           const bloq = fimLimite && d > fimLimite
           const doDia = linhas.flatMap((l) => l.itens)
           const mostra = linhas.slice(0, 3)

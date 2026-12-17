@@ -10,6 +10,8 @@ import Backups from './paginas/Backups'
 import Tarefas from './paginas/Tarefas'
 import AvisoAcustica from './componentes/TermoAcustica'
 import Seguranca from './paginas/Seguranca'
+import EscolherHorario from './paginas/EscolherHorario'
+import OrcamentoPublico from './paginas/OrcamentoPublico'
 import Equipe from './paginas/Equipe'
 import Telao from './paginas/Telao'
 import Orcamentos from './paginas/Orcamentos'
@@ -17,6 +19,7 @@ import Financeiro from './paginas/Financeiro'
 import Fornecedores from './paginas/Fornecedores'
 import Faturas from './paginas/Faturas'
 import UsoEstudio from './paginas/UsoEstudio'
+import Adicionais from './paginas/Adicionais'
 import EmpresaParceiro from './paginas/EmpresaParceiro'
 import Parceiro from './paginas/Parceiro'
 import HistoricoPagina from './paginas/HistoricoPagina'
@@ -74,9 +77,10 @@ function Layout({ children }) {
           <div className="secao">GESTÃO</div>
           <NavLink className="nav" to="/clientes">Clientes</NavLink>
           <NavLink className="nav" to="/orcamentos">Orçamentos</NavLink>
-          <NavLink className="nav" to="/financeiro">Financeiro</NavLink>
+          {admin && <NavLink className="nav" to="/financeiro">Financeiro</NavLink>}
           <NavLink className="nav" to="/fornecedores">Fornecedores e despesas</NavLink>
           <NavLink className="nav" to="/uso">Uso do estúdio</NavLink>
+          <NavLink className="nav" to="/adicionais">Adicionais</NavLink>
           <NavLink className="nav" to="/faturas">Faturas de parceiros</NavLink>
           <NavLink className="nav" to="/historico">Histórico</NavLink>
           <NavLink className="nav" to="/telao">Modo telão</NavLink>
@@ -107,6 +111,8 @@ export default function App() {
   const verClientes = gestao
   const local = useLocation()
 
+  if (local.pathname.startsWith('/orcamento/')) return <Routes><Route path="/orcamento/:token" element={<OrcamentoPublico />} /></Routes> // link público, sem login
+  if (local.pathname.startsWith('/horarios/')) return <Routes><Route path="/horarios/:token" element={<EscolherHorario />} /></Routes> // link público, sem login
   if (carregando) return <div className="centro"><div className="sub">Carregando…</div></div>
   if (!sessao) return <Login />
   if (cliente) return <><FaixaSimulacao /><PortalCliente /></>
@@ -152,10 +158,11 @@ export default function App() {
             <Route path="/clientes" element={verClientes ? <Clientes /> : <Navigate to="/" />} />
             <Route path="/clientes/:id" element={verClientes ? <ClientePagina /> : <Navigate to="/" />} />
             <Route path="/orcamentos" element={gestao ? <Orcamentos /> : <Navigate to="/" />} />
-            <Route path="/financeiro" element={gestao ? <Financeiro /> : <Navigate to="/" />} />
+            <Route path="/financeiro" element={admin ? <Financeiro /> : <Navigate to="/" />} />
             <Route path="/fornecedores" element={gestao ? <Fornecedores /> : <Navigate to="/" />} />
             <Route path="/faturas" element={gestao ? <Faturas /> : <Navigate to="/" />} />
             <Route path="/uso" element={gestao ? <UsoEstudio /> : <Navigate to="/" />} />
+            <Route path="/adicionais" element={gestao ? <Adicionais /> : <Navigate to="/" />} />
             <Route path="/historico" element={gestao ? <HistoricoPagina /> : <Navigate to="/" />} />
             <Route path="/seguranca" element={<Seguranca />} />
             <Route path="/equipe" element={admin ? <Equipe /> : <Navigate to="/" />} />

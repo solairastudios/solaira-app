@@ -43,7 +43,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     espaco_id: job?.espaco_id || espacos[0]?.id || '',
     local_externo: job?.local_externo || '',
     inicio: paraInput(job?.inicio || agora),
-    fim: paraInput(job?.fim || new Date(agora.getTime() + 3 * 3600000)),
+    fim: paraInput(job?.fim || new Date(Math.min(agora.getTime() + 3 * 3600000, Math.max(new Date(agora.getFullYear(), agora.getMonth(), agora.getDate(), 22).getTime(), agora.getTime() + 1800000)))), // novo: 3h, sem passar das 22h
     montagem_inicio: job?.montagem_inicio ? paraInput(job.montagem_inicio) : '',
     reuniao_em: job?.reuniao_em ? paraInput(job.reuniao_em) : '',
     equipe_toda: job?.equipe_toda || false,
@@ -55,7 +55,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     cenario_montado: job?.cenario_montado || false,
     captura: job?.captura ?? CAPTURA.includes(job?.tipo || 'gravacao_video'),
     obs_parceiros: job?.obs_parceiros || '',
-    fundo_infinito: job?.fundo_infinito || '', fundo_pintado: job?.fundo_pintado ?? null, fundo_pintor: job?.fundo_pintor || '',
+    fundo_infinito: job?.fundo_infinito || '', fundo_pintado: job?.fundo_pintado ?? null, fundo_pintor: job?.fundo_pintor || '', fundo_pintou_por: job?.fundo_pintou_por || '', fundo_motivo: job?.fundo_motivo || '',
     tem_foto: job?.tem_foto || false,
     salas_extras: job?.salas_extras || [],
     tem_video: job?.tem_video || false,
@@ -91,6 +91,7 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
   const tipoEspaco = espacos.find((e) => e.id === f.espaco_id)?.tipo || 'sala'
   const externo = tipoEspaco === 'externo'
   const pessoal = tipoEspaco === 'pessoal' || f.tipo === 'pessoal'
+  const noEstudio = !pessoal && !externo // estúdio funciona das 7h às 22h
   const salas = espacos.filter((e) => e.tipo === 'sala')
   const [rep, setRep] = useState({ tipo: '', ate: '', dias: [] })
   const minAntes = antecedencia(f.tipo, tipoEspaco, f.cenario_montado)
@@ -181,12 +182,16 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
       fundo_infinito: usaE3 && f.fundo_infinito ? f.fundo_infinito : null,
       fundo_pintado: usaE3 && f.fundo_infinito ? f.fundo_pintado : null,
       fundo_pintor: usaE3 && f.fundo_infinito && f.fundo_pintado === false ? f.fundo_pintor || null : null,
+      fundo_pintou_por: usaE3 && f.fundo_infinito && f.fundo_pintado === true ? f.fundo_pintou_por.trim() || null : null,
+      fundo_motivo: usaE3 && !f.fundo_infinito ? f.fundo_motivo.trim() || null : null,
     }
     const bloqueado = cams.map((c) => cartoes.find((x) => x.id === c.cartao_id)).find((x) => x && x.status === 'sem_backup' && x.job_id !== job?.id)
     if (bloqueado) { setErro(`O cartão ${bloqueado.numero} tem material sem backup (${bloqueado.conteudo || ''}). Faça o backup antes de usar.`); setSalvando(false); return }
     if (new Date(dados.fim) <= new Date(dados.inicio)) { setErro('O fim precisa ser depois do início.'); setSalvando(false); return }
     if (dados.fundo_infinito && dados.fundo_pintado == null) { setErro('Estúdio 3: diga se o fundo infinito já está pintado.'); setSalvando(false); return }
     if (dados.fundo_infinito && dados.fundo_pintado === false && !dados.fundo_pintor) { setErro('Estúdio 3: escolha quem vai pintar o fundo infinito.'); setSalvando(false); return }
+    if (usaE3 && !dados.fundo_infinito && !dados.fundo_motivo) { setErro('Estúdio 3: explique por que não vai usar o fundo infinito (não precisa pintar).'); setSalvando(false); return }
+    if (dados.fundo_infinito && dados.fundo_pintado === true && !dados.fundo_pintou_por) { setErro('Estúdio 3: diga quem pintou o fundo infinito.'); setSalvando(false); return }
     const r22 = regra22h(dados, espacos, equips)
     if (r22 === 'bloqueio') { setErro(MSG_BARULHO_22H); setSalvando(false); return }
 
@@ -308,9 +313,9 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
         {job?.de_parceiro && <TermoDoJob job={job} />}
         <div className="form">
           <div className="form-secao">1 · Quando e onde</div>
-          <label className="campo">Início<DataHora required value={f.inicio} onChange={muda('inicio')} /></label>
-          <label className="campo">Fim<DataHora required value={f.fim} onChange={muda('fim')} /></label>
-          {!pessoal && <label className="campo">Chegada / montagem<DataHora value={f.montagem_inicio} onChange={(e) => { setChegadaManual(true); setF({ ...f, montagem_inicio: e.target.value }) }} />
+          <label className="campo">Início<DataHora required value={f.inicio} onChange={muda('inicio')} {...(noEstudio ? { de: '07:00', ate: '21:30' } : {})} /></label>
+          <label className="campo">Fim<DataHora required value={f.fim} onChange={muda('fim')} {...(noEstudio ? { de: '07:30', ate: '22:00' } : {})} /></label>
+          {!pessoal && <label className="campo">Chegada / montagem<DataHora value={f.montagem_inicio} {...(noEstudio ? { de: '07:00', ate: '21:30' } : {})} onChange={(e) => { setChegadaManual(true); setF({ ...f, montagem_inicio: e.target.value }) }} />
             <span className="sub">{chegadaManual ? <>ajustada à mão · <button type="button" className="link-btn" onClick={() => setChegadaManual(false)}>voltar ao padrão</button></> : minAntes ? `automático: ${minAntes >= 60 ? minAntes / 60 + 'h' : minAntes + ' min'} antes do início` : 'sem chegada antecipada'}</span></label>}
           {novo && <label className="campo">Repetir
             <select value={rep.tipo} onChange={(e) => setRep({ ...rep, tipo: e.target.value })}>

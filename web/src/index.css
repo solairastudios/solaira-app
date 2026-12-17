@@ -187,6 +187,8 @@ button, input, select, textarea { font: inherit; }
 .check input { width: 20px; height: 20px; accent-color: #12B76A; flex-shrink: 0; }
 .check.feito span { text-decoration: line-through; color: var(--muted); }
 .ev-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+/* no celular a agenda abre direto no calendário, sem os cartões em destaque no topo */
+@media (max-width: 860px) { .ev-lista { display: none; } }
 .ev-card { text-align: left; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; cursor: pointer; display: flex; gap: 14px; }
 .ev-card:hover { border-color: #3A404C; }
 .ev-data { width: 54px; flex-shrink: 0; text-align: center; border-radius: 12px; background: var(--soft); padding: 8px 0; }
@@ -762,3 +764,20 @@ html[data-tema="claro"] { --tr-col: #F1F2F4; --tr-col-sobre: #E2E6EC; --tr-card:
 .data-hora input[type=date] { flex: 1 1 auto; min-width: 0; }
 .data-hora select { min-height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 8px; font-size: 14px; background: var(--soft); color: var(--ink); }
 .data-hora span[aria-hidden] { font-weight: 700; color: var(--muted2); }
+
+/* orçamento no celular: 3 passos curtos */
+.orc-modal .so-cel { display: none; }
+@media (max-width: 860px) {
+  .orc-modal .so-desk { display: none; }
+  .orc-modal .so-cel { display: flex; }
+  .orc-modal .passos { display: block; font-size: 14px; color: var(--muted, #8a8f98); }
+  .orc-modal .passos-barra { height: 4px; border-radius: 2px; background: rgba(128,128,128,.25); margin-top: 6px; overflow: hidden; }
+  .orc-modal .passos-barra i { display: block; height: 100%; background: currentColor; border-radius: 2px; }
+  .orc-modal[data-passo="1"] [data-p]:not([data-p="1"]),
+  .orc-modal[data-passo="2"] [data-p]:not([data-p="2"]),
+  .orc-modal[data-passo="3"] [data-p]:not([data-p="3"]) { display: none !important; }
+  .orc-modal .passos-nav { position: sticky; bottom: 0; gap: 8px; padding: 10px 0; background: var(--card, var(--bg, #fff)); }
+  .orc-modal .passos-nav .btn { flex: 1; min-height: 48px; }
+}
+
+.orc-modal .so-cards { flex-direction: column; gap: 8px; }

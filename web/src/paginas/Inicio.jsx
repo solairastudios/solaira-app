@@ -18,6 +18,7 @@ import LiberarAcesso from '../componentes/LiberarAcesso'
 import PedidosTeatro, { jobDoPedido } from '../componentes/PedidosTeatro'
 import PainelDemandas from '../componentes/Demandas'
 import { PendenciasAcustica } from '../componentes/TermoAcustica'
+import FaturaLocacao from '../componentes/FaturaLocacao'
 import FecharEvento, { AvisoFechamento } from '../componentes/FecharEvento'
 
 // Fechar o evento fica guardado, mas desligado até a parte financeira estar definida
@@ -139,6 +140,7 @@ export default function Inicio() {
       {gestao && <Aprovar onJob={setAberto} admin={admin} />}
       <BotaoCampo grande />
       <ConviteAvisos />
+      {admin && <FaturaLocacao />}
       {gestao && <PendenciasAcustica />}
       <PedidosParaMim />
       <AlertaOrcamentos />
