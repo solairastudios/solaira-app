@@ -1,4 +1,5 @@
-import { addDias, DIAS, hora, mesmoDia } from '../util'
+import { useEffect, useRef } from 'react'
+import { addDias, DIAS, hora, MESES, mesmoDia } from '../util'
 
 // Calendário do mês inteiro: 6 semanas começando na segunda
 const montou = (j) => j.montagem_inicio && new Date(j.montagem_inicio) < new Date(j.inicio)
@@ -16,7 +17,58 @@ function emLinhas(doDia) {
   return linhas
 }
 
-export default function Mes({ inicio, mes, jobs = [], espacos = [], onJob, onNovo, onDia, limite }) {
+// Celular: os dias em fila, de cima para baixo (18, 19, 20, 21…), com todos os eventos escritos; passa de mês sozinho
+function MesVertical({ inicio, total, jobs, espacos, onJob, onNovo, onDia, onMais, limite }) {
+  const fimLimite = limite ? new Date(limite + 'T23:59:59') : null
+  const hoje = new Date()
+  const corDe = (id) => espacos.find((e) => e.id === id)?.cor || '#D9488A'
+  const nomeDe = (id) => espacos.find((e) => e.id === id)?.nome || ''
+  const fim = useRef(null)
+  useEffect(() => {
+    if (!onMais || !fim.current || !('IntersectionObserver' in window)) return
+    const o = new IntersectionObserver((es) => { if (es[0].isIntersecting) onMais() }, { rootMargin: '400px' })
+    o.observe(fim.current)
+    return () => o.disconnect()
+  }, [onMais, total])
+  const dias = Array.from({ length: total }, (_, i) => addDias(inicio, i))
+  return (
+    <div className="mes-v">
+      {dias.map((d, i) => {
+        const doDia = jobs.filter((j) => mesmoDia(new Date(j.inicio), d) || (new Date(j.inicio) < d && new Date(j.fim) > d)).sort((a, b) => new Date(a.inicio) - new Date(b.inicio))
+        const bloq = fimLimite && d > fimLimite
+        const novoMes = i === 0 || d.getDate() === 1
+        const novo = () => { if (onNovo && !bloq) { const x = new Date(d); x.setHours(9, 0, 0, 0); onNovo(x) } }
+        return (
+          <div key={+d}>
+            {novoMes && <div className="mes-v-mes">{MESES[d.getMonth()]} de {d.getFullYear()}</div>}
+            <div className={'mes-v-dia' + (mesmoDia(d, hoje) ? ' hoje' : '') + (doDia.length ? '' : ' vazio') + (bloq ? ' bloq' : '')}>
+              <button type="button" className="mes-v-num" onClick={() => onDia?.(d)} aria-label={`Ver o dia ${d.getDate()}`}><small>{DIAS[d.getDay()]}</small><b>{d.getDate()}</b></button>
+              <div className="mes-v-evs" onClick={(e) => { if (e.target === e.currentTarget) novo() }}>
+                {doDia.map((j) => {
+                  if (j.especial) return <button type="button" key={j.id} className={'mes-marco ' + j.especial} onClick={() => onJob?.(j)}>{j.especial === 'fim' ? 'Fim da parceria · retire seus equipamentos' : 'Último dia para agendar'}</button>
+                  const pes = j.meu === false || j.tipo === 'pessoal' || espacos.find((e) => e.id === j.espaco_id)?.tipo === 'pessoal'
+                  const onde = j.local_externo || nomeDe(j.espaco_id)
+                  return (
+                    <button type="button" key={j.id} className={'mes-vev' + (pes ? ' pes' : '')} style={pes ? undefined : { borderLeftColor: corDe(j.espaco_id) }} onClick={() => onJob?.(j)}>
+                      <span className="mv-h">{montou(j) && !pes ? `montagem ${hora(j.montagem_inicio)} · ` : ''}{hora(j.inicio)}–{hora(j.fim)}</span>
+                      <span className="mv-t">{j.de_parceiro && !pes ? 'Parceiro · ' : ''}{j.titulo}</span>
+                      {onde && <span className="mv-onde">{onde}</span>}
+                    </button>
+                  )
+                })}
+                {!doDia.length && <span className="mv-livre" onClick={novo}>livre</span>}
+              </div>
+            </div>
+          </div>
+        )
+      })}
+      <div ref={fim} style={{ height: 1 }} />
+    </div>
+  )
+}
+
+export default function Mes({ vertical, total = 42, onMais, inicio, mes, jobs = [], espacos = [], onJob, onNovo, onDia, limite }) {
+  if (vertical) return <MesVertical inicio={inicio} total={total} jobs={jobs} espacos={espacos} onJob={onJob} onNovo={onNovo} onDia={onDia} onMais={onMais} limite={limite} />
   const fimLimite = limite ? new Date(limite + 'T23:59:59') : null
   const dias = Array.from({ length: 42 }, (_, i) => addDias(inicio, i))
   const hoje = new Date()

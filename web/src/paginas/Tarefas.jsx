@@ -31,6 +31,7 @@ export default function Tarefas() {
   const { dados } = useDados(() => {
     let q = supabase.from('tarefas').select('*, responsavel:responsavel_id(nome,cor), quem:delegado_por(nome), feitoPor:concluida_por(nome), jobs!tarefas_job_id_fkey(titulo,fim), bloqueio:depende_de(titulo,status)').order(filtro === 'abertas' ? 'prazo' : 'concluida_em', { ascending: filtro === 'abertas', nullsFirst: false })
     if (filtro === 'abertas') q = q.in('status', ['a_fazer', 'fazendo', 'aguardando'])
+    else if (filtro === 'encerradas') q = q.eq('status', 'cancelada').limit(100)
     else q = q.eq('status', 'feita').limit(100)
     if (alvo === 'sem') q = q.is('responsavel_id', null)
     else if (alvo === 'delegadas') q = q.eq('delegado_por', perfil.id)
@@ -88,6 +89,7 @@ export default function Tarefas() {
         <div style={{ display: 'flex', gap: 8 }}>
           <button className={'btn ' + (filtro === 'abertas' ? '' : 'sec')} onClick={() => setFiltro('abertas')}>Em aberto</button>
           <button className={'btn ' + (filtro === 'feitas' ? '' : 'sec')} onClick={() => setFiltro('feitas')}>Feitas</button>
+          <button className={'btn ' + (filtro === 'encerradas' ? '' : 'sec')} onClick={() => setFiltro('encerradas')} title="Preparação de eventos que já passaram">Encerradas</button>
           {gestao && <button className="btn sec" onClick={() => setDemanda(true)}>+ Demanda</button>}
           <button className="btn" onClick={() => setNova({ titulo: '', categoria: 'geral', responsavel_id: '', prazo: paraInput(new Date(Date.now() + 86400000)), prioridade: 2 })}>+ Nova tarefa</button>
         </div>
