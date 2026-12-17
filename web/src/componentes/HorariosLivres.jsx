@@ -98,7 +98,7 @@ export default function HorariosLivres({ espacos = [], onFechar }) {
     return r
   }) })).filter((x) => x.hs.length), [lista, dur])
   const minutos = (d) => d.getHours() * 60 + d.getMinutes()
-  const escolhida = (id) => marcados[id] !== false
+  const escolhida = (id) => marcados[id] === true
   const texto = () => {
     const linhas = horas.map(({ d, hs }) => {
       const js = hs.filter((h) => escolhida(h.id)).map((h) => horaTxt(minutos(h.ini)))
@@ -160,11 +160,12 @@ export default function HorariosLivres({ espacos = [], onFechar }) {
             <div key={+d} style={{ padding: '8px 0', borderBottom: '1px solid var(--line2)' }}>
               <b style={{ textTransform: 'capitalize' }}>{DIAS_LONGOS[d.getDay()]}, {dm(d)}</b>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
-                {hs.map((h) => <button type="button" key={h.id} aria-pressed={escolhida(h.id)} className={'btn peq ' + (escolhida(h.id) ? '' : 'sec')} onClick={() => setMarcados({ ...marcados, [h.id]: !escolhida(h.id) })}>{horaTxt(minutos(h.ini))}</button>)}
+                {hs.map((h) => <button type="button" key={h.id} aria-pressed={escolhida(h.id)} className={'btn peq ' + (escolhida(h.id) ? '' : 'sec')} style={escolhida(h.id) ? { background: '#12B76A', color: '#04210F', borderColor: '#12B76A' } : undefined} onClick={() => setMarcados({ ...marcados, [h.id]: !escolhida(h.id) })}>{horaTxt(minutos(h.ini))}</button>)}
               </div>
             </div>
           ))}
         </div>
+        {gestao && <div className="sub" style={{ marginTop: 8 }}>Toque nos horários que quer enviar: ficam em verde. Só esses vão na mensagem. Escolhidos: <b>{total}</b></div>}
         {aviso && <div className="sub" role="status" style={{ marginTop: 8 }}>{aviso}</div>}
         <div className="acoes">
           <button className="btn sec" onClick={onFechar}>Fechar</button>
