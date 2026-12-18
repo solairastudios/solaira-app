@@ -7,13 +7,13 @@ export function useAliquota() {
   return Number(cfg?.valor?.valor || 0)
 }
 
-// Repasse a fornecedor: o imposto é cobrado "por dentro"
-// cobrar = valor ÷ (1 − alíquota)  →  imposto = cobrar − valor
+// Repasse a fornecedor: o imposto é somado por cima do valor
+// cobrar = valor × (1 + alíquota)  →  imposto = valor × alíquota
 export function repasse(valor, aliquota) {
   const v = Number(valor) || 0, a = (Number(aliquota) || 0) / 100
-  if (!v || a <= 0 || a >= 1) return { cobrar: v, imposto: 0 }
-  const cobrar = Math.round((v / (1 - a)) * 100) / 100
-  return { cobrar, imposto: Math.round((cobrar - v) * 100) / 100 }
+  if (!v || a <= 0) return { cobrar: v, imposto: 0 }
+  const imposto = Math.round(v * a * 100) / 100
+  return { cobrar: Math.round((v + imposto) * 100) / 100, imposto }
 }
 
 // quanto um pagamento consome do dinheiro recebido (valor + imposto do repasse)

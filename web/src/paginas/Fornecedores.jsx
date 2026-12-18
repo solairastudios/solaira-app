@@ -347,7 +347,7 @@ function Relatorio({ verbas, pagamentos, usado, eventosDe }) {
         <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2, fontSize: 13 }}>
           {v && v.valor_nota && Number(v.valor_nota) !== Number(v.valor) && <div>Valor da nota: <b>{brl(v.valor_nota)}</b> · retido: <b>{brl(v.retido)}</b></div>}
           {v && <div>Valor recebido: <b>{brl(v.valor)}</b></div>}
-          {temImp && <div style={{ fontSize: 11, color: '#666' }}>Nos repasses a fornecedores o imposto é calculado por dentro: total = valor pago ÷ (1 − alíquota).</div>}
+          {temImp && <div style={{ fontSize: 11, color: '#666' }}>Nos repasses a fornecedores o imposto é somado por cima: total = valor pago + alíquota.</div>}
           <div>Total {temImp ? 'pago + impostos dos repasses' : 'pago'}: <b>{brl(total)}</b></div>
           {v && <div>{Number(v.valor) - usado(v.id) >= 0 ? 'Saldo restante' : 'Diferença a receber'}: <b>{brl(Math.abs(Number(v.valor) - usado(v.id)))}</b></div>}
         </div>
