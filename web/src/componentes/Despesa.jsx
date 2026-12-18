@@ -32,6 +32,7 @@ export default function DespesaModal({ inicial = {}, onFechar }) {
   const verbas = useDados(() => supabase.from('verbas').select('id,pagador,descricao,valor,recebido_em,encerrada').eq('encerrada', false).order('recebido_em', { ascending: false }), ['verbas']).dados || []
   const aliq = useAliquota()
   const usos = useDados(() => supabase.from('fornecedor_pagamentos').select('verba_id,valor,imposto_repasse').not('verba_id', 'is', null), ['fornecedor_pagamentos']).dados || []
+  const servProprios = useDados(() => supabase.from('verba_servicos').select('verba_id,valor'), ['verba_servicos']).dados || []
   const fornecedores = useDados(() => supabase.from('fornecedores').select('id,nome').eq('ativo', true).order('nome'), ['fornecedores']).dados || []
   const pixes = useDados(() => supabase.from('pix_equipe').select('perfil_id,pix'), ['pix_equipe']).dados || []
   const pessoas = useDados(() => supabase.from('perfis').select('id,nome').eq('ativo', true).in('papel', ['admin', 'financeiro', 'equipe']).order('nome'), ['perfis']).dados || []
@@ -43,7 +44,7 @@ export default function DespesaModal({ inicial = {}, onFechar }) {
   const [salvando, setSalvando] = useState(false)
   const ref = useRef()
   const pixDe = (id) => pixes.find((x) => x.perfil_id === id)?.pix || ''
-  const saldo = (v) => Number(v.valor) - usos.filter((u) => u.verba_id === v.id).reduce((s, u) => s + custoTotal(u), 0)
+  const saldo = (v) => Number(v.valor) - usos.filter((u) => u.verba_id === v.id).reduce((s, u) => s + custoTotal(u), 0) - servProprios.filter((u) => u.verba_id === v.id).reduce((s, u) => s + Number(u.valor), 0)
 
   async function salvar(e) {
     e.preventDefault()
