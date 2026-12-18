@@ -21,13 +21,16 @@ function usarDados() {
   const fornecedores = useDados(() => supabase.from('fornecedores').select('*').order('nome'), ['fornecedores']).dados || []
   const verbas = useDados(() => supabase.from('verbas').select('*, job:job_id(titulo,inicio)').order('recebido_em', { ascending: false }), ['verbas']).dados || []
   const pagamentos = useDados(() => supabase.from('fornecedor_pagamentos').select('*, fornecedor:fornecedor_id(nome,pix,whatsapp), job:job_id(titulo,inicio), pagou:pago_por(nome)').order('pago_em', { ascending: false }).order('criado_em', { ascending: false }).limit(500), ['fornecedor_pagamentos']).dados || []
-  const usado = (vid) => pagamentos.filter((p) => p.verba_id === vid).reduce((s, p) => s + custoTotal(p), 0)
+  const servicos = useDados(() => supabase.from('verba_servicos').select('*').order('data', { ascending: false }), ['verba_servicos']).dados || []
+  // dinheiro da verba usado: pagamentos a fornecedores (com imposto) + o nosso próprio serviço abatido
+  const usado = (vid) => pagamentos.filter((p) => p.verba_id === vid).reduce((s, p) => s + custoTotal(p), 0) + servicos.filter((x) => x.verba_id === vid).reduce((s, x) => s + Number(x.valor), 0)
   // um pagamento pode valer para vários eventos (job_ids); job_id guarda o primeiro
   const idsDe = (p) => (p.job_ids?.length ? p.job_ids : p.job_id ? [p.job_id] : [])
-  const idsEv = [...new Set(pagamentos.flatMap(idsDe))]
+  const idsEv = [...new Set([...pagamentos.flatMap(idsDe), ...servicos.flatMap((x) => x.job_ids || [])])]
   const jobsTodos = useDados(() => idsEv.length ? supabase.from('jobs').select('id,titulo,inicio').in('id', idsEv) : Promise.resolve({ data: [] }), ['jobs'], [idsEv.join(',')]).dados || []
   const eventosDe = (p) => idsDe(p).map((id) => jobsTodos.find((j) => j.id === id)).filter(Boolean)
-  return { fornecedores, verbas, pagamentos, usado, eventosDe, idsDe }
+  const nomeJob = (id) => jobsTodos.find((j) => j.id === id)?.titulo || 'Evento'
+  return { fornecedores, verbas, pagamentos, servicos, usado, eventosDe, idsDe, nomeJob }
 }
 
 export default function Fornecedores() {
@@ -35,9 +38,10 @@ export default function Fornecedores() {
   const [pag, setPag] = useState(null)
   const [forn, setForn] = useState(null)
   const [verba, setVerba] = useState(null)
+  const [serv, setServ] = useState(null)
   const [busca, setBusca] = useState('')
   const d = usarDados()
-  const { fornecedores, verbas, pagamentos, usado, eventosDe } = d
+  const { fornecedores, verbas, pagamentos, servicos, usado, eventosDe, nomeJob } = d
   const mesIni = hojeISO().slice(0, 8) + '01'
   const pagoMes = pagamentos.filter((p) => p.status === 'pago' && p.pago_em >= mesIni).reduce((s, p) => s + Number(p.valor), 0)
   const aPagar = pagamentos.filter((p) => p.status === 'a_pagar')
@@ -122,8 +126,10 @@ export default function Fornecedores() {
             </div>
             <div style={{ height: 6, borderRadius: 4, background: 'var(--soft)' }}><div style={{ width: pct + '%', height: '100%', borderRadius: 4, background: saldo < 0 ? '#D92D20' : '#12B76A' }} /></div>
             {dela.map((p) => <div key={p.id} className="sub" style={{ display: 'flex', gap: 8 }}><span style={{ flex: 1 }}>{dia(p.pago_em)} · {p.fornecedor?.nome || p.categoria || 'Despesa'}{p.funcao ? ` (${p.funcao})` : ''} · {p.referente || eventosDe(p).map((j) => j.titulo).join(', ') || ''}</span><span style={{ textAlign: 'right' }}><b style={{ color: 'var(--ink)' }}>{brl(custoTotal(p))}</b>{Number(p.imposto_repasse) > 0 && <div className="sub" style={{ fontWeight: 400 }}>{brl(p.valor)} + {pctImp(p)} de imposto ({brl(p.imposto_repasse)})</div>}</span><button type="button" className="btn sec peq" onClick={() => setPag(p)}>Editar</button></div>)}
+            {servicos.filter((x) => x.verba_id === v.id).map((x) => <div key={x.id} className="sub" style={{ display: 'flex', gap: 8 }}><span style={{ flex: 1 }}>{dia(x.data)} · <b style={{ color: 'var(--ink)' }}>Solaira (nosso serviço)</b> · {(x.itens || []).map((i) => i.servico).join(', ')}{x.job_ids?.length ? ' · ' + x.job_ids.map((id) => nomeJob(id)).join(', ') : ''}{x.observacao ? ' · ' + x.observacao : ''}</span><b style={{ color: 'var(--ink)' }}>{brl(x.valor)}</b><button type="button" className="btn sec peq" onClick={() => setServ(x)}>Editar</button></div>)}
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               <button className="btn peq" onClick={() => setPag({ verba_id: v.id, origem: 'Verba recebida (abater)' })}>+ Pagamento desta verba</button>
+              <button className="btn sec peq" onClick={() => setServ({ verba_id: v.id })}>+ Serviço nosso</button>
               <button className="btn sec peq" onClick={() => setVerba(v)}>Editar</button>
               <button className="btn sec peq" onClick={() => setAba('relatorio') || sessionStorage.setItem('rel-verba', v.id)}>Relatório</button>
               <button className="btn sec peq" onClick={() => supabase.from('verbas').update({ encerrada: !v.encerrada }).eq('id', v.id)}>{v.encerrada ? 'Reabrir' : 'Encerrar'}</button>
@@ -138,6 +144,7 @@ export default function Fornecedores() {
       {pag && <PagamentoModal p={pag} {...d} onFechar={() => setPag(null)} onNovoFornecedor={() => setForn({ funcoes: [] })} />}
       {forn && <FornecedorModal f={forn} onFechar={() => setForn(null)} />}
       {verba && <VerbaModal v={verba} onFechar={() => setVerba(null)} />}
+      {serv && <ServicoModal s={serv} verbas={verbas} usado={usado} nomeJob={nomeJob} onFechar={() => setServ(null)} />}
     </>
   )
 }
@@ -215,6 +222,69 @@ function VerbaModal({ v: inicial, onFechar }) {
       <label className="campo" style={{ marginTop: 12 }}>Para que é este dinheiro<input value={v.descricao || ''} onChange={m('descricao')} placeholder="Ex.: Repasse dezembro · eventos Sesc e espetáculos" /></label>
       {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 10 }}>{erro}</div>}
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 14 }}><button type="button" className="btn sec" onClick={onFechar}>Cancelar</button><button className="btn">Salvar</button></div>
+    </form>
+  </div>
+}
+
+const SERVICOS_NOSSOS = ['Sonorização', 'Iluminação', 'Projeção', 'Consultoria de áudio', 'Transmissão', 'Gravação / captação', 'Operação técnica']
+
+// Nosso próprio trabalho abatido de uma verba (sem imposto de repasse: o imposto é nosso, com nota nossa)
+function ServicoModal({ s: inicial, verbas, usado, nomeJob, onFechar }) {
+  const [s, setS] = useState({ data: hojeISO(), observacao: '', ...inicial, job_ids: inicial.job_ids || [], itens: (inicial.itens || []).map((i) => ({ servico: i.servico, valor: String(i.valor ?? '').replace('.', ',') })) })
+  const [erro, setErro] = useState('')
+  const [salvando, setSalvando] = useState(false)
+  const desde = new Date(Date.now() - 240 * 86400000).toISOString(), ate = new Date(Date.now() + 30 * 86400000).toISOString()
+  const jobs = useDados(() => supabase.from('jobs').select('id,titulo,inicio').neq('tipo', 'pessoal').gte('inicio', desde).lte('inicio', ate).order('inicio', { ascending: false }), ['jobs']).dados || []
+  const verba = verbas.find((v) => v.id === s.verba_id)
+  const total = s.itens.reduce((t, i) => t + num(i.valor), 0)
+  const tem = (nome) => s.itens.some((i) => i.servico === nome)
+  const alterna = (nome) => setS({ ...s, itens: tem(nome) ? s.itens.filter((i) => i.servico !== nome) : [...s.itens, { servico: nome, valor: '' }] })
+  const valorDe = (nome, v) => setS({ ...s, itens: s.itens.map((i) => (i.servico === nome ? { ...i, valor: v } : i)) })
+  const [outro, setOutro] = useState('')
+  const saldo = verba ? Number(verba.valor) - usado(verba.id) + (inicial.id ? Number(inicial.valor || 0) : 0) : 0
+  async function salvar(e) {
+    e.preventDefault(); setErro('')
+    if (!s.itens.length) return setErro('Marque pelo menos um serviço.')
+    if (!total) return setErro('Informe o valor de cada serviço.')
+    setSalvando(true)
+    const dados = { verba_id: s.verba_id, data: s.data, job_ids: s.job_ids, itens: s.itens.map((i) => ({ servico: i.servico, valor: num(i.valor) })), valor: total, observacao: s.observacao?.trim() || null }
+    const { error } = s.id ? await supabase.from('verba_servicos').update(dados).eq('id', s.id) : await supabase.from('verba_servicos').insert(dados)
+    setSalvando(false)
+    if (error) return setErro(error.message)
+    onFechar()
+  }
+  async function apagar() {
+    if (!confirm('Apagar este serviço? O valor volta para o saldo da verba.')) return
+    await supabase.from('verba_servicos').delete().eq('id', s.id); onFechar()
+  }
+  return <div className="modal-fundo" onClick={onFechar}>
+    <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={salvar}>
+      <h2>{s.id ? 'Serviço nosso' : 'Abater serviço nosso'}</h2>
+      <div className="sub" style={{ marginBottom: 8 }}>Verba: <b style={{ color: 'var(--ink)' }}>{verba?.descricao || verba?.pagador}</b> · saldo {brl(saldo)}. É o nosso trabalho no evento: desconta da verba, não é gasto e não leva imposto de repasse.</div>
+      <div className="campo">O que fizemos
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
+          {[...SERVICOS_NOSSOS, ...s.itens.map((i) => i.servico).filter((n) => !SERVICOS_NOSSOS.includes(n))].map((n) => <button type="button" key={n} className={tem(n) ? 'btn peq' : 'btn sec peq'} onClick={() => alterna(n)}>{tem(n) ? '✓ ' : ''}{n}</button>)}
+        </div>
+        <div style={{ display: 'flex', gap: 6, marginTop: 6 }}><input value={outro} onChange={(e) => setOutro(e.target.value)} placeholder="Outro serviço…" /><button type="button" className="btn sec peq" onClick={() => { const n = outro.trim(); if (n && !tem(n)) setS({ ...s, itens: [...s.itens, { servico: n, valor: '' }] }); setOutro('') }}>Adicionar</button></div>
+      </div>
+      {!!s.itens.length && <div className="form" style={{ marginTop: 8 }}>
+        {s.itens.map((i) => <label key={i.servico} className="campo">{i.servico} (R$)<input inputMode="decimal" value={i.valor} onChange={(e) => valorDe(i.servico, e.target.value)} placeholder="0,00" /></label>)}
+      </div>}
+      <div style={{ marginTop: 8, fontWeight: 700 }}>Total do nosso serviço: {brl(total)}</div>
+      <div className="form" style={{ marginTop: 10 }}>
+        <label className="campo">Data<input type="date" value={s.data} onChange={(e) => setS({ ...s, data: e.target.value })} /></label>
+        <div className="campo">Evento(s)
+          {!!s.job_ids.length && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '4px 0' }}>{s.job_ids.map((id) => <span key={id} className="pill p-gry" style={{ whiteSpace: 'normal' }}>{jobs.find((j) => j.id === id)?.titulo || nomeJob(id)} <button type="button" aria-label="Tirar este evento" onClick={() => setS({ ...s, job_ids: s.job_ids.filter((x) => x !== id) })} style={{ all: 'unset', cursor: 'pointer', marginLeft: 4 }}>×</button></span>)}</div>}
+          <select value="" onChange={(e) => e.target.value && setS({ ...s, job_ids: [...s.job_ids, e.target.value] })}><option value="">{s.job_ids.length ? '+ juntar outro evento…' : '— escolha o evento —'}</option>{jobs.filter((j) => !s.job_ids.includes(j.id)).map((j) => <option key={j.id} value={j.id}>{dia(j.inicio.slice(0, 10))} · {j.titulo}</option>)}</select>
+        </div>
+      </div>
+      <label className="campo" style={{ marginTop: 10 }}>Observação<input value={s.observacao || ''} onChange={(e) => setS({ ...s, observacao: e.target.value })} placeholder="Ex.: pacote completo do espetáculo" /></label>
+      {erro && <div className="pill p-red" style={{ whiteSpace: 'normal', padding: 8, marginTop: 10 }}>{erro}</div>}
+      <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 14, flexWrap: 'wrap' }}>
+        {s.id && <button type="button" className="btn sec" style={{ marginRight: 'auto' }} onClick={apagar}>Apagar</button>}
+        <button type="button" className="btn sec" onClick={onFechar}>Cancelar</button>
+        <button className="btn" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar'}</button>
+      </div>
     </form>
   </div>
 }
@@ -357,21 +427,22 @@ function Relatorio({ verbas, pagamentos, usado, eventosDe }) {
   </div>
 }
 
-function PorEvento({ verbas, pagamentos, eventosDe, idsDe }) {
+function PorEvento({ verbas, pagamentos, servicos = [], eventosDe, idsDe, nomeJob }) {
   const cfg = useDados(() => supabase.from('configuracoes').select('valor').eq('chave', 'imposto_percentual').maybeSingle(), ['configuracoes']).dados
   const [imp, setImp] = useState(null)
   const pct = imp ?? Number(cfg?.valor?.valor || 0)
   const [aberto, setAberto] = useState(null)
-  const ids = [...new Set([...pagamentos.flatMap(idsDe), ...verbas.filter((v) => v.job_id).map((v) => v.job_id)])]
+  const ids = [...new Set([...pagamentos.flatMap(idsDe), ...verbas.filter((v) => v.job_id).map((v) => v.job_id), ...servicos.flatMap((x) => x.job_ids || [])])]
   const fatia = (p) => 1 / Math.max(1, idsDe(p).length) // pagamento de vários eventos: cada um fica com uma parte igual
   const linhas = ids.map((id) => {
     const desp = pagamentos.filter((p) => idsDe(p).includes(id) && ['pago', 'a_pagar'].includes(p.status))
     const rec = verbas.filter((v) => v.job_id === id)
-    const job = desp.map((p) => eventosDe(p).find((j) => j.id === id)).find(Boolean) || rec.find((v) => v.job)?.job || { titulo: 'Evento', inicio: '' }
+    const nosso = servicos.filter((x) => (x.job_ids || []).includes(id)).map((x) => ({ ...x, parte: Number(x.valor) / Math.max(1, x.job_ids.length) }))
+    const job = desp.map((p) => eventosDe(p).find((j) => j.id === id)).find(Boolean) || rec.find((v) => v.job)?.job || (nosso.length ? { titulo: nomeJob(id), inicio: '' } : null) || { titulo: 'Evento', inicio: '' }
     const recebido = rec.reduce((s, v) => s + Number(v.valor_nota || v.valor), 0), gasto = desp.reduce((s, p) => s + Number(p.valor) * fatia(p), 0)
     const impRepasse = desp.reduce((s, p) => s + Number(p.imposto_repasse || 0) * fatia(p), 0)
     const imposto = recebido * pct / 100
-    return { id, job, desp, rec, recebido, gasto, imposto, impRepasse, resultado: recebido - gasto - imposto }
+    return { id, job, desp, rec, nosso, recebido, gasto, imposto, impRepasse, resultado: recebido - gasto - imposto }
   }).sort((a, b) => String(b.job.inicio).localeCompare(String(a.job.inicio)))
   async function salvarPct(v) { setImp(v); await supabase.from('configuracoes').upsert({ chave: 'imposto_percentual', valor: { valor: v } }) }
   return <div className="grade">
@@ -388,6 +459,7 @@ function PorEvento({ verbas, pagamentos, eventosDe, idsDe }) {
       </button>
       {aberto === l.id && <div style={{ display: 'flex', flexDirection: 'column', gap: 4, borderTop: '1px solid var(--line)', paddingTop: 8 }}>
         {l.rec.map((v) => <div key={v.id} className="sub" style={{ display: 'flex', gap: 8 }}><span style={{ flex: 1 }}>{dia(v.recebido_em)} · {v.pagador}{v.descricao ? ' · ' + v.descricao : ''}</span><b style={{ color: '#0E7A5F' }}>{brl(v.valor)}</b></div>)}
+        {l.nosso.map((x) => <div key={x.id} className="sub" style={{ display: 'flex', gap: 8 }}><span style={{ flex: 1 }}>{dia(x.data)} · Solaira (nosso serviço) · {(x.itens || []).map((i) => i.servico).join(', ')}{x.job_ids.length > 1 ? ` (dividido em ${x.job_ids.length} eventos)` : ''} · abatido da verba, não é gasto</span><b style={{ color: '#0E7A5F' }}>{brl(x.parte)}</b></div>)}
         {l.desp.map((p) => <div key={p.id} className="sub" style={{ display: 'flex', gap: 8 }}><span style={{ flex: 1 }}>{p.status === 'a_pagar' ? '⏳' : ''} {dia(p.pago_em)} · {p.fornecedor?.nome || p.categoria || 'Despesa'} · {p.referente || ''}{p.status === 'a_pagar' ? ' (a pagar)' : ''}{idsDe(p).length > 1 ? ` (dividido em ${idsDe(p).length} eventos)` : ''}</span><b style={{ color: 'var(--ink)' }}>{brl(Number(p.valor) * fatia(p))}</b></div>)}
         {!!pct && <div className="sub" style={{ display: 'flex', gap: 8 }}><span style={{ flex: 1 }}>Imposto ({String(pct).replace('.', ',')}% da nota){l.impRepasse ? ` · ${brl(l.impRepasse)} dele é dos repasses (cobrado do cliente) e ${brl(l.imposto - l.impRepasse)} é do seu serviço` : ''}</span><b style={{ color: 'var(--ink)' }}>{brl(l.imposto)}</b></div>}
       </div>}
