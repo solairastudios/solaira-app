@@ -6,6 +6,7 @@ import { addDias } from '../util'
 
 const DIAS_LONGOS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
 const DURACOES = [[0.5, '30 min'], [1, '1 hora'], [1.5, '1h30'], [2, '2 horas'], [3, '3 horas'], [4, '4 horas'], [6, '6 horas']]
+const SERVICOS = [['foto', 'Sessão de fotos'], ['podcast', 'Podcast'], ['gravacao_audio', 'Gravação de áudio'], ['gravacao_video', 'Gravação de vídeo'], ['locacao', 'Locação do estúdio'], ['mixagem', 'Mixagem'], ['outro', 'Outro serviço']]
 const horaTxt = (m) => { const h = Math.floor(m / 60), mm = m % 60; return String(h).padStart(2, '0') + 'h' + (mm ? String(mm).padStart(2, '0') : '') }
 const dm = (d) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`
 
@@ -25,10 +26,13 @@ export default function HorariosLivres({ espacos = [], onFechar }) {
   const [exatos, setExatos] = useState([]) // inícios escolhidos (ISO) no modo link
   const [assunto, setAssunto] = useState('Reunião')
   const [formato, setFormato] = useState('online')
+  const [tipoServ, setTipoServ] = useState('foto')
   const [linkChamada, setLinkChamada] = useState('')
   const [link, setLink] = useState('')
   const [criando, setCriando] = useState(false)
   const alvo = onde || salas[0]?.id || ''
+  const salaAlvo = salas.find((e) => e.id === alvo)
+  const tituloLink = salaAlvo ? (SERVICOS.find(([v]) => v === tipoServ)?.[1] || 'Serviço') : assunto // no link, sala = serviço em sala (pré-reserva); 'Minha agenda' = reunião
   const hoje = new Date(); hoje.setHours(0, 0, 0, 0)
   const limite = addDias(hoje, dias + 1)
   const consulta = useDados(() => supabase.from('jobs').select('id,inicio,fim,montagem_inicio,espaco_id,salas_extras,equipe_toda,tipo,job_equipe(perfil_id)')
@@ -83,12 +87,12 @@ export default function HorariosLivres({ espacos = [], onFechar }) {
   async function gerarLink() {
     if (!exatos.length) return setAviso('Toque nos horários que quer oferecer.')
     setCriando(true); setAviso('')
-    const { data, error } = await supabase.rpc('oferta_criar', { p_titulo: assunto, p_formato: formato, p_duracao_min: Math.round(dur * 60), p_inicios: [...exatos].sort(), p_link: formato === 'presencial' ? null : linkChamada || null })
+    const { data, error } = await supabase.rpc('oferta_criar', { p_titulo: tituloLink, p_formato: salaAlvo ? 'presencial' : formato, p_duracao_min: Math.round(dur * 60), p_inicios: [...exatos].sort(), p_link: salaAlvo || formato === 'presencial' ? null : linkChamada || null, p_espaco: salaAlvo?.id || null, p_tipo: salaAlvo ? tipoServ : null })
     setCriando(false)
     if (error) return setAviso('Não consegui criar o link: ' + error.message)
     setLink(`${window.location.origin}/horarios/${data}`)
   }
-  const msgLink = () => `Olá! Aqui estão alguns horários para a nossa ${assunto.toLowerCase()}. É só tocar no que for melhor para você:\n${link}`
+  const msgLink = () => salaAlvo ? `Olá! Aqui estão os horários disponíveis para ${tituloLink.toLowerCase()} no ${salaAlvo.nome}. É só tocar no que for melhor para você:\n${link}` : `Olá! Aqui estão alguns horários para a nossa ${assunto.toLowerCase()}. É só tocar no que for melhor para você:\n${link}`
   async function copiarLink(txt) { try { await navigator.clipboard.writeText(txt); setAviso('Copiado. É só colar no WhatsApp.') } catch { setAviso('Não consegui copiar. Selecione o link abaixo.') } }
   const ofertas = useDados(() => supabase.from('ofertas_horario').select('id,titulo,status,slots,escolha,criado_em,expira_em').order('criado_em', { ascending: false }).limit(5), ['ofertas_horario']).dados || []
   // hora a hora: cada início em hora cheia dentro das faixas livres (reunião de até 1h)
@@ -130,14 +134,14 @@ export default function HorariosLivres({ espacos = [], onFechar }) {
         <h2>Horários livres</h2>
         {gestao && <div className="seg" style={{ marginBottom: 10 }}>
           <button type="button" className={'btn peq ' + (modo === 'faixas' ? '' : 'sec')} onClick={() => { setModo('faixas'); setAviso('') }}>Copiar faixas livres</button>
-          <button type="button" className={'btn peq ' + (modo === 'link' ? '' : 'sec')} onClick={() => { setModo('link'); setAviso(''); setDur(1); setOnde('eu') }}>Gerar link para o cliente</button>
+          <button type="button" className={'btn peq ' + (modo === 'link' ? '' : 'sec')} onClick={() => { setModo('link'); setAviso(''); setDur(1); if (alvo === 'equipe') setOnde('eu') }}>Gerar link para o cliente</button>
         </div>}
         <div className="grade-form" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 10 }}>
           <label className="campo">Onde
             <select value={alvo} onChange={(e) => setOnde(e.target.value)}>
               {salas.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}
               <option value="eu">Minha agenda</option>
-              <option value="equipe">Equipe toda (todos livres)</option>
+              {modo === 'faixas' && <option value="equipe">Equipe toda (todos livres)</option>}
             </select>
           </label>
           <label className="campo">{modo === 'link' ? 'Duração da reunião' : 'Duração mínima'}
@@ -177,15 +181,18 @@ export default function HorariosLivres({ espacos = [], onFechar }) {
         </div>
         </> : <>
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 10, marginTop: 10 }}>
-          <label className="campo">Assunto<input value={assunto} onChange={(e) => { setAssunto(e.target.value); setLink('') }} maxLength={60} /></label>
-          <label className="campo">Formato
+          {salaAlvo ? <label className="campo">Serviço
+            <select value={tipoServ} onChange={(e) => { setTipoServ(e.target.value); setAssunto(SERVICOS.find(([v]) => v === e.target.value)?.[1] || 'Serviço'); setLink('') }}>{SERVICOS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
+          </label> : <label className="campo">Assunto<input value={assunto} onChange={(e) => { setAssunto(e.target.value); setLink('') }} maxLength={60} /></label>}
+          {!salaAlvo && <label className="campo">Formato
             <select value={formato} onChange={(e) => { setFormato(e.target.value); setLink('') }}>
               <option value="online">Online</option><option value="presencial">Presencial</option><option value="tanto_faz">Cliente escolhe</option>
             </select>
-          </label>
+          </label>}
         </div>
-        {formato !== 'presencial' && <label className="campo" style={{ marginTop: 8 }}>Link da videochamada (opcional)<input value={linkChamada} onChange={(e) => { setLinkChamada(e.target.value); setLink('') }} placeholder="Cole o link do Meet, Zoom ou WhatsApp" inputMode="url" maxLength={300} /></label>}
-        {formato === 'online' && <div className="sub" style={{ marginTop: 6 }}>Online reserva só o seu horário, sem ocupar sala. Aparece no calendário como "{assunto} online".</div>}
+        {!salaAlvo && formato !== 'presencial' && <label className="campo" style={{ marginTop: 8 }}>Link da videochamada (opcional)<input value={linkChamada} onChange={(e) => { setLinkChamada(e.target.value); setLink('') }} placeholder="Cole o link do Meet, Zoom ou WhatsApp" inputMode="url" maxLength={300} /></label>}
+        {!salaAlvo && formato === 'online' && <div className="sub" style={{ marginTop: 6 }}>Online reserva só o seu horário, sem ocupar sala. Aparece no calendário como "{assunto} online".</div>}
+        {salaAlvo && <div className="sub" style={{ marginTop: 6 }}>O cliente escolhe o horário e o pedido entra na agenda do {salaAlvo.nome} como pré-reserva. Só vale depois que a gestão confirmar.</div>}
         <div className="sub" style={{ marginTop: 10 }}>Toque nos horários que quer oferecer (até 8). Escolhidos: <b>{exatos.length}</b></div>
         <div style={{ flexShrink: 0, minHeight: 150, maxHeight: '34vh', overflowY: 'auto', marginTop: 6, borderTop: '1px solid var(--line)' }}>
           {!chips.length && <div className="vazio">Nenhum horário livre com esses filtros.</div>}
