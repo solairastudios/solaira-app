@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import { supabase } from '../supabase'
 import { useDados } from '../dados'
 import { useSessao } from '../sessao'
@@ -39,6 +39,12 @@ export default function Fornecedores() {
   const [forn, setForn] = useState(null)
   const [verba, setVerba] = useState(null)
   const [serv, setServ] = useState(null)
+  const [sel, setSel] = useState({})
+  async function excluirMarcados(lista) {
+    if (!confirm(`Excluir ${lista.length} item(ns) marcado(s)? Isso não pode ser desfeito e o valor volta para o saldo da verba.`)) return
+    for (const i of lista) await supabase.from(i.tipo === 's' ? 'verba_servicos' : 'fornecedor_pagamentos').delete().eq('id', i.obj.id)
+    setSel({})
+  }
   const [busca, setBusca] = useState('')
   const d = usarDados()
   const { fornecedores, verbas, pagamentos, servicos, usado, eventosDe, nomeJob } = d
@@ -119,14 +125,34 @@ export default function Fornecedores() {
         {verbas.map((v) => {
           const u = usado(v.id), saldo = Number(v.valor) - u, pct = Math.min(100, (u / Number(v.valor || 1)) * 100)
           const dela = pagamentos.filter((p) => p.verba_id === v.id)
+          const itens = [
+            ...dela.map((p) => ({ k: 'p' + p.id, tipo: 'p', obj: p, data: p.pago_em, texto: `${dia(p.pago_em)} · ${p.fornecedor?.nome || p.categoria || 'Despesa'}${p.funcao ? ` (${p.funcao})` : ''} · ${p.referente || eventosDe(p).map((j) => j.titulo).join(', ') || ''}`, valor: Number(p.valor), imposto: Number(p.imposto_repasse || 0), pct: Number(p.imposto_repasse) > 0 ? pctImp(p) + ' de imposto' : '' })),
+            ...servicos.filter((x) => x.verba_id === v.id).map((x) => ({ k: 's' + x.id, tipo: 's', obj: x, data: x.data, texto: `${dia(x.data)} · Solaira (nosso serviço) · ${(x.itens || []).map((i) => i.servico).join(', ')}${x.job_ids?.length ? ' · ' + x.job_ids.map((id) => nomeJob(id)).join(', ') : ''}${x.observacao ? ' · ' + x.observacao : ''}`, valor: Number(x.valor), imposto: 0, pct: '' })),
+          ].sort((a, b) => String(b.data).localeCompare(String(a.data)))
+          const marcados = itens.filter((i) => sel[i.k])
           return <div key={v.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8, opacity: v.encerrada ? 0.6 : 1 }}>
             <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', flexWrap: 'wrap' }}>
               <div style={{ flex: 1 }}><b style={{ fontSize: 16 }}>{v.descricao || v.pagador}</b><div className="sub">{v.pagador} · entrou em {dia(v.recebido_em)}{v.job ? ` · ${v.job.titulo}` : ''}{v.encerrada ? ' · encerrada' : ''}</div></div>
               <div style={{ textAlign: 'right' }}><div className="sub">{v.valor_nota ? `nota ${brl(v.valor_nota)}${Number(v.retido) ? ` · retido ${brl(v.retido)}` : ''} · ` : ''}caiu {brl(v.valor)} · usado {brl(u)}</div><b style={{ fontSize: 18, color: saldo < 0 ? '#D92D20' : saldo === 0 ? undefined : '#0E7A5F' }}>{saldo < 0 ? 'Faltam ' + brl(-saldo) : saldo === 0 ? 'Zerada ✓' : 'Sobra ' + brl(saldo)}</b></div>
             </div>
             <div style={{ height: 6, borderRadius: 4, background: 'var(--soft)' }}><div style={{ width: pct + '%', height: '100%', borderRadius: 4, background: saldo < 0 ? '#D92D20' : '#12B76A' }} /></div>
-            {dela.map((p) => <div key={p.id} className="sub" style={{ display: 'flex', gap: 8 }}><span style={{ flex: 1 }}>{dia(p.pago_em)} · {p.fornecedor?.nome || p.categoria || 'Despesa'}{p.funcao ? ` (${p.funcao})` : ''} · {p.referente || eventosDe(p).map((j) => j.titulo).join(', ') || ''}</span><span style={{ textAlign: 'right' }}><b style={{ color: 'var(--ink)' }}>{brl(custoTotal(p))}</b>{Number(p.imposto_repasse) > 0 && <div className="sub" style={{ fontWeight: 400 }}>{brl(p.valor)} + {pctImp(p)} de imposto ({brl(p.imposto_repasse)})</div>}</span><button type="button" className="btn sec peq" onClick={() => setPag(p)}>Editar</button></div>)}
-            {servicos.filter((x) => x.verba_id === v.id).map((x) => <div key={x.id} className="sub" style={{ display: 'flex', gap: 8 }}><span style={{ flex: 1 }}>{dia(x.data)} · <b style={{ color: 'var(--ink)' }}>Solaira (nosso serviço)</b> · {(x.itens || []).map((i) => i.servico).join(', ')}{x.job_ids?.length ? ' · ' + x.job_ids.map((id) => nomeJob(id)).join(', ') : ''}{x.observacao ? ' · ' + x.observacao : ''}</span><b style={{ color: 'var(--ink)' }}>{brl(x.valor)}</b><button type="button" className="btn sec peq" onClick={() => setServ(x)}>Editar</button></div>)}
+            {!!itens.length && <div style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto auto auto', columnGap: 12, rowGap: 6, alignItems: 'center' }}>
+              <input type="checkbox" aria-label="Marcar todos" checked={marcados.length === itens.length} onChange={(e) => setSel((a) => { const n = { ...a }; itens.forEach((i) => { if (e.target.checked) n[i.k] = true; else delete n[i.k] }); return n })} style={{ width: 18, height: 18, minHeight: 0 }} />
+              <span className="sub"><b>Pagamentos e serviços</b></span><span className="sub" style={{ textAlign: 'right' }}>Valor</span><span className="sub" style={{ textAlign: 'right' }}>Imposto</span><span className="sub" style={{ textAlign: 'right' }}>Total</span>
+              {itens.map((i) => <Fragment key={i.k}>
+                <input type="checkbox" aria-label="Marcar" checked={!!sel[i.k]} onChange={(e) => setSel((a) => { const n = { ...a }; if (e.target.checked) n[i.k] = true; else delete n[i.k]; return n })} style={{ width: 18, height: 18, minHeight: 0 }} />
+                <span className="sub" style={{ color: 'var(--ink)' }}>{i.texto}{i.pct && <span className="sub"> · {i.pct}</span>}</span>
+                <span className="sub" style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{brl(i.valor)}</span>
+                <span className="sub" style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{brl(i.imposto)}</span>
+                <b style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{brl(i.valor + i.imposto)}</b>
+              </Fragment>)}
+            </div>}
+            {!!marcados.length && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+              <span className="sub">{marcados.length} marcado(s)</span>
+              <button className="btn peq" disabled={marcados.length !== 1} onClick={() => { const i = marcados[0]; setSel({}); i.tipo === 's' ? setServ(i.obj) : setPag(i.obj) }}>Editar</button>
+              <button className="btn sec peq" onClick={() => excluirMarcados(marcados)}>Excluir</button>
+              <button className="btn sec peq" onClick={() => setSel({})}>Limpar</button>
+            </div>}
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               <button className="btn peq" onClick={() => setPag({ verba_id: v.id, origem: 'Verba recebida (abater)' })}>+ Pagamento desta verba</button>
               <button className="btn sec peq" onClick={() => setServ({ verba_id: v.id })}>+ Serviço nosso</button>
