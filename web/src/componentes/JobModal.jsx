@@ -69,6 +69,14 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
   const [produtosTxt, setProdutosTxt] = useState((job?.produtos || []).join(', '))
   const [chegadaManual, setChegadaManual] = useState(!!job?.montagem_inicio)
   const [equipe, setEquipe] = useState(job?.job_equipe?.map((e) => e.perfil_id) || [])
+  // fornecedores que precisamos neste evento (só a gestão escreve; a equipe vê no detalhe)
+  const [fornCad, setFornCad] = useState([])
+  const [forns, setForns] = useState([])
+  useEffect(() => {
+    if (!gestao) return
+    supabase.from('fornecedores').select('id,nome,funcoes').eq('ativo', true).order('nome').then(({ data }) => setFornCad(data || []))
+    if (job?.id) supabase.from('job_fornecedores').select('*').eq('job_id', job.id).order('criado_em').then(({ data }) => setForns((data || []).map((x) => ({ fornecedor_id: x.fornecedor_id || '', nome: x.nome, funcao: x.funcao || '', observacao: x.observacao || '', confirmado: !!x.confirmado }))))
+  }, [gestao, job?.id])
   const [contatos, setContatos] = useState([])
   useEffect(() => {
     if (!f.cliente_id) { setContatos([]); return }
@@ -227,6 +235,11 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
     if (novo && aoSalvar) await aoSalvar(salvo)
     await supabase.from('job_equipe').delete().eq('job_id', salvo.id)
     if (equipe.length) await supabase.from('job_equipe').insert(equipe.map((p) => ({ job_id: salvo.id, perfil_id: p })))
+    if (gestao) {
+      await supabase.from('job_fornecedores').delete().eq('job_id', salvo.id)
+      const linhas = forns.filter((x) => x.nome?.trim()).map((x) => ({ job_id: salvo.id, fornecedor_id: x.fornecedor_id || null, nome: x.nome.trim(), funcao: x.funcao?.trim() || null, observacao: x.observacao?.trim() || null, confirmado: !!x.confirmado }))
+      if (linhas.length) await supabase.from('job_fornecedores').insert(linhas)
+    }
     // câmeras e cartões
     const usados = cams.filter((c) => c.cartao_id)
     const antes = cartoes.filter((c) => c.job_id === salvo.id && c.status === 'em_uso' && !usados.some((u) => u.cartao_id === c.id))
@@ -450,6 +463,27 @@ export default function JobModal({ job, espacos = [], clientes = [], pessoas = [
             {!pessoas.length && <span className="vazio">Libere a equipe em "Equipe e acessos" para escalar pessoas.</span>}
           </div>
         </div>
+        {gestao && !pessoal && <div className="campo">Fornecedores que precisamos neste evento
+          {forns.map((x, i) => {
+            const muda = (c) => setForns(forns.map((y, k) => (k === i ? { ...y, ...c } : y)))
+            const cad = fornCad.find((c) => c.id === x.fornecedor_id)
+            return <div key={i} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.2fr) minmax(0,1fr)', gap: 6, margin: '6px 0', padding: 8, border: '1px solid var(--line)', borderRadius: 10 }}>
+              <select value={x.fornecedor_id || (x.nome ? '_outro' : '')} onChange={(e) => { const v = e.target.value; if (v === '_outro') return muda({ fornecedor_id: '', nome: x.fornecedor_id ? '' : x.nome }); const c = fornCad.find((k) => k.id === v); muda({ fornecedor_id: v, nome: c?.nome || '', funcao: x.funcao || c?.funcoes?.[0] || '' }) }}>
+                <option value="">— escolha o fornecedor —</option>
+                {fornCad.map((c) => <option key={c.id} value={c.id}>{c.nome}{c.funcoes?.length ? ' · ' + c.funcoes.join(', ') : ''}</option>)}
+                <option value="_outro">Outra pessoa (digitar o nome)</option>
+              </select>
+              <input value={x.funcao} onChange={(e) => muda({ funcao: e.target.value })} placeholder="Função (ex.: drone, iluminação)" list="funcoes-forn" />
+              {!x.fornecedor_id && <input style={{ gridColumn: '1 / -1' }} value={x.nome} onChange={(e) => muda({ nome: e.target.value })} placeholder="Nome (se não está no cadastro)" />}
+              <input style={{ gridColumn: '1 / -1' }} value={x.observacao} onChange={(e) => muda({ observacao: e.target.value })} placeholder="Preciso de… (ex.: chegar às 18h, trazer a bateria extra)" />
+              <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={x.confirmado} onChange={(e) => muda({ confirmado: e.target.checked })} style={{ minHeight: 0, width: 18, height: 18 }} /> Já confirmou presença</label>
+              <button type="button" className="btn sec peq" style={{ justifySelf: 'end' }} onClick={() => setForns(forns.filter((_, k) => k !== i))}>Tirar</button>
+            </div>
+          })}
+          <datalist id="funcoes-forn">{['Drone', 'Iluminação', 'Brigadista', 'Eletricista', 'Carregador', 'Consultoria de áudio'].map((n) => <option key={n} value={n} />)}</datalist>
+          <div><button type="button" className="btn sec peq" onClick={() => setForns([...forns, { fornecedor_id: '', nome: '', funcao: '', observacao: '', confirmado: false }])}>+ Adicionar fornecedor</button></div>
+          <span className="sub">Quem de fora precisamos neste evento. Aparece no detalhe do evento para a equipe. O pagamento continua em Fornecedores e despesas.</span>
+        </div>}
         {!pessoal && (f.captura || cams.length > 0) && <div className="campo">Câmeras e cartões
           {cams.map((c, i) => {
             const opcoes = cartoes.filter((x) => x.status === 'livre' || x.job_id === job?.id || x.id === c.cartao_id)

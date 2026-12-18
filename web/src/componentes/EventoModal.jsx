@@ -17,7 +17,7 @@ const zap = (t) => { let n = (t || '').replace(/\D/g, ''); if (!n) return null; 
 
 // Tudo sobre um evento, para consultar (e o botão para editar)
 export default function EventoModal({ id, onEditar, onFechar }) {
-  const j = useDados(() => supabase.from('jobs').select('*, clientes(nome,telefone), contato:contato_id(nome,cargo,telefone,email), espacos(nome,tipo,cor), job_equipe(perfil_id, perfis(nome,cor,funcao)), prep:preparo_por(nome)').eq('id', id).single(), ['jobs', 'job_equipe'], [id]).dados
+  const j = useDados(() => supabase.from('jobs').select('*, clientes(nome,telefone), contato:contato_id(nome,cargo,telefone,email), espacos(nome,tipo,cor), job_equipe(perfil_id, perfis(nome,cor,funcao)), job_fornecedores(id,nome,funcao,observacao,confirmado), prep:preparo_por(nome)').eq('id', id).single(), ['jobs', 'job_equipe', 'job_fornecedores'], [id]).dados
   const espacos = useDados(() => supabase.from('espacos').select('id,nome'), ['espacos']).dados || []
   const equips = useDados(() => supabase.from('equipamentos').select('id,nome,situacao,fora_destino'), ['equipamentos']).dados || []
   const tarefas = useDados(() => supabase.from('tarefas').select('id,titulo,categoria,status,prazo,produto,resp:responsavel_id(nome)').eq('job_id', id).order('prazo', { nullsFirst: false }), ['tarefas'], [id]).dados || []
@@ -75,6 +75,12 @@ export default function EventoModal({ id, onEditar, onFechar }) {
         {!!j.job_equipe?.length && (
           <div><div className="rotulo" style={{ fontSize: 11, marginBottom: 6 }}>EQUIPE</div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{j.job_equipe.map((e) => <span key={e.perfil_id} className="pill p-gry" style={{ padding: '6px 10px' }}><i style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 9, background: e.perfis?.cor || '#888', marginRight: 6 }} />{e.perfis?.nome}</span>)}</div>
+          </div>
+        )}
+
+        {!!j.job_fornecedores?.length && (
+          <div><div className="rotulo" style={{ fontSize: 11, marginBottom: 6 }}>FORNECEDORES</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{j.job_fornecedores.map((x) => <div key={x.id} style={{ fontSize: 14 }}><b>{x.nome}</b>{x.funcao ? ` · ${x.funcao}` : ''} <span className={'pill ' + (x.confirmado ? 'p-grn' : 'p-amb')}>{x.confirmado ? 'confirmado' : 'a confirmar'}</span>{x.observacao && <div className="sub">{x.observacao}</div>}</div>)}</div>
           </div>
         )}
 
