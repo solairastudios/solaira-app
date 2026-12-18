@@ -40,10 +40,10 @@ export default function EscolherHorario() {
   const caixa = (filho) => <div className="centro"><div className="card" style={{ width: 'min(480px, 100%)' }}><div className="sub" style={{ letterSpacing: 1, textTransform: 'uppercase' }}>Solaira Studios</div>{filho}</div></div>
   if (!o) return caixa(<div className="sub">Carregando…</div>)
   if (feito) return caixa(<>
-    <h2 style={{ marginTop: 6 }}>Horário confirmado ✅</h2>
+    <h2 style={{ marginTop: 6 }}>{feito.pendente ? 'Pedido recebido ✅' : 'Horário confirmado ✅'}</h2>
     <p style={{ fontSize: 16, margin: '6px 0' }}><b style={{ textTransform: 'capitalize' }}>{fmtDia(feito.inicio)}</b>, às <b>{fmtHora(feito.inicio)}</b> ({FORMATO[feito.formato] || 'a combinar'})</p>
     {feito.link && <p style={{ margin: '8px 0', wordBreak: 'break-all' }}>Link da reunião: <a href={/^https?:\/\//i.test(feito.link) ? feito.link : undefined} target="_blank" rel="noreferrer" style={{ color: 'var(--green-ink)' }}>{feito.link}</a></p>}
-    <div className="sub" style={{ whiteSpace: 'normal' }}>{o.quem} já foi avisado e entra em contato pelo WhatsApp para os detalhes. Obrigado!</div>
+    <div className="sub" style={{ whiteSpace: 'normal' }}>{feito.pendente ? `Você escolheu o ${feito.sala}. ${o.quem} e a equipe confirmam com você pelo WhatsApp em breve, e o horário só fica garantido depois dessa confirmação. Obrigado!` : `${o.quem} já foi avisado e entra em contato pelo WhatsApp para os detalhes. Obrigado!`}</div>
   </>)
   if (o.estado === 'escolhida') return caixa(<>
     <h2 style={{ marginTop: 6 }}>Horário já confirmado</h2>
@@ -56,7 +56,7 @@ export default function EscolherHorario() {
   }
   return caixa(
     <form onSubmit={confirmar}>
-      <h2 style={{ marginTop: 6 }}>{o.titulo}</h2>
+      <h2 style={{ marginTop: 6 }}>{o.titulo}{o.sala ? ` · ${o.sala}` : ''}</h2>
       <div className="sub" style={{ whiteSpace: 'normal', marginBottom: 12 }}>{o.quem} sugeriu estes horários ({o.duracao_min >= 60 ? `${o.duracao_min / 60 % 1 ? (o.duracao_min / 60).toFixed(1).replace('.', ',') : o.duracao_min / 60} h` : `${o.duracao_min} min`}). Toque no melhor para você.</div>
       <div style={{ display: 'grid', gap: 8 }} role="radiogroup" aria-label="Horários disponíveis">
         {o.slots.map((s) => (

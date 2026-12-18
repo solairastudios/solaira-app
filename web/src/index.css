@@ -782,18 +782,16 @@ html[data-tema="claro"] { --tr-col: #F1F2F4; --tr-col-sobre: #E2E6EC; --tr-card:
 .orc-modal .so-cards { flex-direction: column; gap: 8px; }
 
 /* celular: o mês em fila vertical, um dia embaixo do outro */
-.mes-v-mes { font-size: 15px; font-weight: 700; padding: 14px 0 6px; color: var(--ink); }
-.mes-v-dia { display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
-.mes-v-num { all: unset; cursor: pointer; width: 44px; flex: none; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.mes-v-num small { font-size: 10.5px; font-weight: 700; letter-spacing: 1px; color: var(--muted2); }
-.mes-v-num b { font-size: 17px; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-.mes-v-dia.hoje .mes-v-num b { background: #F4F2EE; color: #0B0C0E; }
-.mes-v-evs { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; min-height: 30px; }
-.mes-vev { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 1px; cursor: pointer; border-left: 4px solid #D9488A; background: rgba(255,255,255,.05); border-radius: 8px; padding: 8px 10px; }
-.mes-vev.pes { border-left: 2px dotted var(--line); color: var(--muted); background: transparent; }
-.mes-vev .mv-h { font-size: 12px; color: var(--muted2); font-variant-numeric: tabular-nums; }
-.mes-vev .mv-t { font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
-.mes-vev .mv-onde { font-size: 12px; color: var(--muted2); }
-.mv-livre { font-size: 12px; color: var(--muted); padding: 6px 0; cursor: copy; }
-.mes-v-dia.bloq { opacity: .45; }
-.mes-v-mes::first-letter { text-transform: uppercase; }
+/* Calendário do mês no celular: quadradinhos, um mês embaixo do outro */
+.mes-g-mes { font-size: 15px; font-weight: 700; padding: 14px 2px 6px; }
+.mes-g-mes::first-letter { text-transform: uppercase; }
+.mes-g-dow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: 10px; color: var(--muted2); padding-bottom: 4px; }
+.mes-g-grade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.mes-g-dia { all: unset; box-sizing: border-box; cursor: pointer; min-height: 66px; padding: 3px 2px; border-radius: 7px; background: rgba(255,255,255,.05); overflow: hidden; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mes-g-dia.nada { background: none; cursor: default; }
+.mes-g-dia.bloq { opacity: .45; }
+.mg-n { font-size: 10px; color: var(--muted2); text-align: center; line-height: 17px; }
+.mes-g-dia.hoje .mg-n { background: #F4F2EE; color: #0B0C0E; border-radius: 50%; width: 17px; height: 17px; margin: 0 auto; font-weight: 700; }
+.mg-ev { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 8px; line-height: 9px; padding: 1px 2px; border-left: 3px solid var(--line); background: rgba(255,255,255,.06); border-radius: 3px; word-break: break-word; }
+.mg-ev.pes { border-left-style: dotted; color: var(--muted); }
+.mg-mais { font-size: 8px; color: var(--muted2); text-align: center; }

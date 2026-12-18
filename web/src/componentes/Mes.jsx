@@ -17,47 +17,54 @@ function emLinhas(doDia) {
   return linhas
 }
 
-// Celular: os dias em fila, de cima para baixo (18, 19, 20, 21…), com todos os eventos escritos; passa de mês sozinho
+// Celular: calendário em quadradinhos (domingo a sábado), um mês embaixo do outro, rolando só na vertical.
+// Cada dia mostra tarjas coloridas com a hora e o começo do nome; tocar no dia abre o detalhe por inteiro.
 function MesVertical({ inicio, total, jobs, espacos, onJob, onNovo, onDia, onMais, limite }) {
   const fimLimite = limite ? new Date(limite + 'T23:59:59') : null
   const hoje = new Date()
   const corDe = (id) => espacos.find((e) => e.id === id)?.cor || '#D9488A'
-  const nomeDe = (id) => espacos.find((e) => e.id === id)?.nome || ''
   const fim = useRef(null)
   useEffect(() => {
     if (!onMais || !fim.current || !('IntersectionObserver' in window)) return
-    const o = new IntersectionObserver((es) => { if (es[0].isIntersecting) onMais() }, { rootMargin: '400px' })
+    const o = new IntersectionObserver((es) => { if (es[0].isIntersecting) onMais() }, { rootMargin: '600px' })
     o.observe(fim.current)
     return () => o.disconnect()
   }, [onMais, total])
-  const dias = Array.from({ length: total }, (_, i) => addDias(inicio, i))
+  const ini0 = new Date(inicio); ini0.setHours(0, 0, 0, 0)
+  const ultimo = addDias(ini0, total - 1)
+  const meses = []
+  for (let a = new Date(ini0.getFullYear(), ini0.getMonth(), 1); a <= ultimo; a = new Date(a.getFullYear(), a.getMonth() + 1, 1)) meses.push(a)
   return (
-    <div className="mes-v">
-      {dias.map((d, i) => {
-        const doDia = jobs.filter((j) => mesmoDia(new Date(j.inicio), d) || (new Date(j.inicio) < d && new Date(j.fim) > d)).sort((a, b) => new Date(a.inicio) - new Date(b.inicio))
-        const bloq = fimLimite && d > fimLimite
-        const novoMes = i === 0 || d.getDate() === 1
-        const novo = () => { if (onNovo && !bloq) { const x = new Date(d); x.setHours(9, 0, 0, 0); onNovo(x) } }
+    <div className="mes-g">
+      {meses.map((m) => {
+        const dm = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate()
+        const cels = [...Array(m.getDay()).fill(null), ...Array.from({ length: dm }, (_, i) => new Date(m.getFullYear(), m.getMonth(), i + 1))]
+        while (cels.length % 7) cels.push(null)
+        // semanas inteiras que já passaram não aparecem (o calendário começa na semana de hoje)
+        for (let k = 0; k < cels.length; k += 7) if (cels.slice(k, k + 7).every((x) => !x || x < ini0)) { cels.splice(k, 7); k -= 7 }
         return (
-          <div key={+d}>
-            {novoMes && <div className="mes-v-mes">{MESES[d.getMonth()]} de {d.getFullYear()}</div>}
-            <div className={'mes-v-dia' + (mesmoDia(d, hoje) ? ' hoje' : '') + (doDia.length ? '' : ' vazio') + (bloq ? ' bloq' : '')}>
-              <button type="button" className="mes-v-num" onClick={() => onDia?.(d)} aria-label={`Ver o dia ${d.getDate()}`}><small>{DIAS[d.getDay()]}</small><b>{d.getDate()}</b></button>
-              <div className="mes-v-evs" onClick={(e) => { if (e.target === e.currentTarget) novo() }}>
-                {doDia.map((j) => {
-                  if (j.especial) return <button type="button" key={j.id} className={'mes-marco ' + j.especial} onClick={() => onJob?.(j)}>{j.especial === 'fim' ? 'Fim da parceria · retire seus equipamentos' : 'Último dia para agendar'}</button>
-                  const pes = j.meu === false || j.tipo === 'pessoal' || espacos.find((e) => e.id === j.espaco_id)?.tipo === 'pessoal'
-                  const onde = j.local_externo || nomeDe(j.espaco_id)
-                  return (
-                    <button type="button" key={j.id} className={'mes-vev' + (pes ? ' pes' : '')} style={pes ? undefined : { borderLeftColor: corDe(j.espaco_id) }} onClick={() => onJob?.(j)}>
-                      <span className="mv-h">{montou(j) && !pes ? `montagem ${hora(j.montagem_inicio)} · ` : ''}{hora(j.inicio)}–{hora(j.fim)}</span>
-                      <span className="mv-t">{j.de_parceiro && !pes ? 'Parceiro · ' : ''}{j.titulo}</span>
-                      {onde && <span className="mv-onde">{onde}</span>}
-                    </button>
-                  )
-                })}
-                {!doDia.length && <span className="mv-livre" onClick={novo}>livre</span>}
-              </div>
+          <div key={+m}>
+            <div className="mes-g-mes">{MESES[m.getMonth()]} de {m.getFullYear()}</div>
+            <div className="mes-g-dow">{['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((x, i) => <span key={i}>{x}</span>)}</div>
+            <div className="mes-g-grade">
+              {cels.map((d, i) => {
+                if (!d || d < ini0 || d > ultimo) return <div key={i} className="mes-g-dia nada" />
+                const doDia = jobs.filter((j) => mesmoDia(new Date(j.inicio), d) || (new Date(j.inicio) < d && new Date(j.fim) > d)).sort((x, y) => new Date(x.inicio) - new Date(y.inicio))
+                const bloq = fimLimite && d > fimLimite
+                const mostra = doDia.slice(0, 2)
+                const sobra = doDia.length - mostra.length
+                return (
+                  <button type="button" key={i} className={'mes-g-dia' + (mesmoDia(d, hoje) ? ' hoje' : '') + (bloq ? ' bloq' : '')} onClick={() => onDia?.(d)} aria-label={`Ver o dia ${d.getDate()}, ${doDia.length} compromisso(s)`}>
+                    <span className="mg-n">{d.getDate()}</span>
+                    {mostra.map((j) => {
+                      if (j.especial) return <span key={j.id} className={'mg-ev ' + j.especial}>{j.especial === 'fim' ? 'Fim' : 'Último'}</span>
+                      const pes = j.meu === false || j.tipo === 'pessoal' || espacos.find((e) => e.id === j.espaco_id)?.tipo === 'pessoal'
+                      return <span key={j.id} className={'mg-ev' + (pes ? ' pes' : '')} style={pes ? undefined : { borderLeftColor: corDe(j.espaco_id) }}>{hora(j.inicio).replace(':00', 'h')} {j.titulo}</span>
+                    })}
+                    {sobra > 0 && <span className="mg-mais">+{sobra}</span>}
+                  </button>
+                )
+              })}
             </div>
           </div>
         )
