@@ -106,7 +106,10 @@ export default function HorariosLivres({ espacos = [], onFechar }) {
     }).filter(Boolean)
     if (!linhas.length) return ''
     if (alvo === 'equipe') return `Horários em que a equipe toda está livre (${DURACOES.find(([v]) => v === dur)?.[1] || dur + ' h'}):\n\n${linhas.join('\n')}`
-    return `Olá! Estes são os horários que tenho disponíveis (reunião de ${DURACOES.find(([v]) => v === dur)?.[1] || dur + ' h'}):\n\n${linhas.join('\n')}\n\nMe diga qual prefere que eu já deixo reservado.`
+    const nomeDur = DURACOES.find(([v]) => v === dur)?.[1] || dur + ' h'
+    const sala = salas.find((e) => e.id === alvo)
+    if (sala) return `Olá! Estes são os horários que tenho disponíveis no ${sala.nome} (a partir de ${nomeDur}):\n\n${linhas.join('\n')}\n\nMe diga qual prefere que eu já deixo reservado.`
+    return `Olá! Estes são os horários que tenho disponíveis (reunião de ${nomeDur}):\n\n${linhas.join('\n')}\n\nMe diga qual prefere que eu já deixo reservado.`
   }
   async function copiar() {
     const t = texto()
